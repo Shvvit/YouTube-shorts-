@@ -14,13 +14,14 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import math
 import time
 import urllib.parse
 from datetime import datetime, timezone
 from pathlib import Path
 
 import requests
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).parent
 STATE_FILE = ROOT / "used_topics.json"
@@ -39,7 +40,11 @@ LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://api.groq.com/openai/v1")
 SHORTS_PER_RUN = int(os.getenv("SHORTS_PER_RUN", "1"))
 DRY_RUN = os.getenv("DRY_RUN", "0") == "1"
 PRIVACY = os.getenv("PRIVACY_STATUS", "public")  # public / unlisted / private
-USE_AI_IMAGES = os.getenv("USE_AI_IMAGES", "1") == "1"
+USE_AI_IMAGES = os.getenv("USE_AI_IMAGES", "1") == "1"  # awaryjnie, gdy render 3D zawiedzie
+RENDERER = os.getenv("RENDERER", "blender").lower()  # blender / ai / simple
+RENDER_W = int(os.getenv("RENDER_W", "720"))
+RENDER_H = int(os.getenv("RENDER_H", "1280"))
+RENDER_SAMPLES = int(os.getenv("RENDER_SAMPLES", "48"))
 FPS = 30
 W, H = 1080, 1920
 
@@ -95,10 +100,20 @@ animals, school, shopping, sleeping, transport...), the hero and the type of twi
 DO NOT reuse or closely echo these recent rules:
 {avoid}
 
-VISUALS: the video is drawn in a colorful toy-like blocky 3D style (cube heads, simple limbs, bright
-plastic look). For every scene give a short English "visual" description (one sentence) of what is on screen,
-with clear emotions/gestures. Never put text, logos or brand names in visuals. Give "hero_look": a
-fixed English description of the hero's appearance (colors, clothes, hair) so he looks the same in every scene.
+VISUALS: the video is rendered in 3D as colorful toy-like blocky characters (cube heads, simple limbs) in a toy town.
+You must describe every scene with STRUCTURED fields from these allowed values only:
+- location: street, city, park, house, shop, school, beach
+- time: day, sunset, night
+- camera: wide, medium, close (use close for emotional moments, wide to show the setting)
+- expression: happy, laugh, shocked, angry, sad, smug, scared, confused, neutral
+- pose: idle, wave, point, arms_up, cheer, jump, facepalm, cover, shrug, run, shock, angry, dance, sad
+- props (0-3 per scene): crate, cone, balloon, tree, ball, car, bench, lamp, umbrella, cake, sign, fence
+- colors: red, blue, green, yellow, orange, purple, pink, white, black, gray, brown, teal, navy, lime
+- hat: none, cap, tophat, crown, beanie, hair_brown, hair_black, hair_blonde, hair_red
+- skin: yellow, tan, brown, pale
+Define a "cast" of 2-3 characters (the hero first). Every scene lists 1-3 characters from the cast with the
+expression and pose that match the narration at that moment. Change location/camera when the story moves.
+Never put text, logos or brand names in anything visual.
 
 Return ONLY valid JSON:
 {{
@@ -106,8 +121,9 @@ Return ONLY valid JSON:
  "rule": "the town rule in one short English sentence",
  "description": "1-2 sentence description",
  "tags": ["5-8 short tags"],
- "hero_look": "...",
- "scenes": [{{"text": "narration sentence", "visual": "what we see"}}]
+ "cast": [{{"id": "hero", "name": "Bob", "shirt": "red", "pants": "navy", "skin": "yellow", "hat": "cap", "hat_color": "blue"}}],
+ "scenes": [{{"text": "narration sentence", "location": "street", "time": "day", "camera": "medium",
+   "characters": [{{"id": "hero", "expression": "shocked", "pose": "arms_up"}}], "props": ["cone"]}}]
 }}"""
 
 
@@ -157,13 +173,13 @@ def gemini_script(recent):  # nazwa historyczna: działa z każdym dostawcą
 
 
 def validate_script(d):
-    for k in ("title", "rule", "description", "tags", "hero_look", "scenes"):
+    for k in ("title", "rule", "description", "tags", "scenes"):
         if k not in d:
             raise ValueError(f"brak pola {k}")
     if not 6 <= len(d["scenes"]) <= 12:
         raise ValueError("zła liczba scen")
     for s in d["scenes"]:
-        if not s.get("text") or not s.get("visual"):
+        if not s.get("text"):
             raise ValueError("pusta scena")
     if not d["scenes"][0]["text"].lower().startswith(HOOK[LANGUAGE].lower().rstrip(",")):
         raise ValueError("scena 1 nie zaczyna się od hooka")
@@ -259,9 +275,172 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     Path(path).write_text(header + "\n".join(lines) + "\n", encoding="utf-8")
 
 
+# ------------------------------------------------------- twarze i render 3D ---
+EXPRESSIONS = ["happy", "laugh", "shocked", "angry", "sad", "smug", "scared", "confused", "neutral"]
+
+
+def make_face(expr, path):
+    """Rysuje twarz (przezroczyste PNG) w stylu klockowych postaci."""
+    S = 1024
+    img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    K, Wh, R, B = (25, 20, 20, 255), (255, 255, 255, 255), (170, 40, 50, 255), (90, 170, 255, 255)
+
+    def oval(cx, cy, rx, ry, fill=K, outline=None, width=0):
+        d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=fill, outline=outline, width=width)
+
+    def brow(x1, y1, x2, y2):
+        d.line([(x1, y1), (x2, y2)], fill=K, width=34)
+        oval(x1, y1, 17, 17)
+        oval(x2, y2, 17, 17)
+
+    LX, RX, EY = 330, 694, 420
+    if expr == "laugh":
+        for cx in (LX, RX):
+            d.arc([cx - 75, EY - 50, cx + 75, EY + 50], 200, 340, fill=K, width=32)
+        d.chord([290, 520, 734, 880], 0, 180, fill=R, outline=K, width=22)
+        d.rectangle([330, 530, 694, 585], fill=Wh)
+    elif expr in ("shocked", "scared"):
+        for cx in (LX, RX):
+            oval(cx, EY, 78, 92, Wh, K, 14)
+            oval(cx, EY + (6 if expr == "shocked" else 0), 26 if expr == "shocked" else 16, 34 if expr == "shocked" else 22)
+        if expr == "shocked":
+            oval(512, 720, 62, 88)
+            brow(250, 270, 410, 255)
+            brow(614, 255, 774, 270)
+        else:
+            d.chord([330, 600, 694, 860], 0, 180, fill=K)
+            d.rectangle([380, 600, 644, 640], fill=Wh)
+            brow(250, 330, 410, 270)
+            brow(614, 270, 774, 330)
+            d.polygon([(810, 300), (780, 380), (840, 380)], fill=B)
+            oval(810, 385, 31, 31, B)
+    elif expr == "angry":
+        for cx in (LX, RX):
+            oval(cx, EY + 15, 36, 58)
+        brow(240, 300, 430, 390)
+        brow(594, 390, 784, 300)
+        d.arc([330, 640, 694, 860], 205, 335, fill=K, width=30)
+    elif expr == "sad":
+        for cx in (LX, RX):
+            oval(cx, EY, 38, 66)
+        brow(250, 390, 430, 320)
+        brow(594, 320, 774, 390)
+        d.arc([340, 660, 684, 860], 205, 335, fill=K, width=30)
+        oval(LX - 30, EY + 125, 22, 34, B)
+    elif expr == "smug":
+        for cx in (LX, RX):
+            d.chord([cx - 55, EY - 65, cx + 55, EY + 65], 0, 180, fill=K)
+            d.line([(cx - 62, EY), (cx + 62, EY)], fill=K, width=22)
+        brow(250, 335, 420, 345)
+        brow(604, 285, 774, 330)
+        d.arc([330, 560, 720, 770], 15, 100, fill=K, width=28)
+    elif expr == "confused":
+        oval(LX, EY, 34, 58)
+        oval(RX, EY - 5, 48, 76)
+        brow(250, 340, 420, 300)
+        brow(604, 260, 774, 285)
+        pts = [(340 + i * 22, 700 + 22 * math.sin(i * 0.9)) for i in range(0, 17)]
+        d.line(pts, fill=K, width=26)
+    elif expr == "neutral":
+        for cx in (LX, RX):
+            oval(cx, EY, 36, 64)
+        d.line([(380, 690), (644, 690)], fill=K, width=28)
+    else:  # happy
+        for cx in (LX, RX):
+            oval(cx, EY, 38, 70)
+        d.arc([290, 500, 734, 830], 20, 160, fill=K, width=30)
+    img.resize((512, 512), Image.LANCZOS).save(path)
+
+
+def blender_cmd():
+    return shutil.which("blender")
+
+
+def safe_choice(value, allowed, default):
+    v = str(value or "").lower().strip().replace(" ", "_")
+    return v if v in allowed else default
+
+
+def build_scene_specs(data, work, seed):
+    """Zamienia scenariusz z LLM na specyfikacje dla render3d.py (z bezpiecznymi domyślnymi)."""
+    fdir = work / "faces"
+    fdir.mkdir(exist_ok=True)
+    faces = {}
+
+    def face(expr):
+        expr = safe_choice(expr, EXPRESSIONS, "happy")
+        if expr not in faces:
+            make_face(expr, fdir / f"{expr}.png")
+            faces[expr] = str(fdir / f"{expr}.png")
+        return faces[expr]
+
+    cast = [c for c in data.get("cast", []) if isinstance(c, dict)] or [
+        {"id": "hero", "name": "Hero", "shirt": "red", "pants": "navy", "skin": "yellow", "hat": "hair_brown"}]
+    by_key = {}
+    for c in cast:
+        for k in (c.get("id"), c.get("name")):
+            if k:
+                by_key[str(k).lower()] = c
+    face("happy")
+    specs, last_loc = [], "street"
+    for i, sc in enumerate(data["scenes"]):
+        chars = []
+        raw = sc.get("characters") or [{"id": str(cast[0].get("id", "hero"))}]
+        for ch in raw[:3]:
+            if isinstance(ch, str):
+                ch = {"id": ch}
+            base = by_key.get(str(ch.get("id", ch.get("name", ""))).lower(), cast[0])
+            c = dict(base)
+            c["pose"] = ch.get("pose", "idle")
+            c["face"] = face(ch.get("expression", "happy"))
+            chars.append(c)
+        loc = str(sc.get("location") or last_loc).lower()
+        last_loc = loc
+        specs.append({
+            "location": loc,
+            "time": safe_choice(sc.get("time"), ["day", "sunset", "night"], safe_choice(data.get("time"), ["day", "sunset", "night"], "day")),
+            "camera": safe_choice(sc.get("camera"), ["wide", "medium", "close"], "medium"),
+            "characters": chars,
+            "props": [str(p) for p in (sc.get("props") or [])][:4],
+            "faces": {"happy": faces["happy"]},
+            "seed": (seed + sum(ord(ch) for ch in loc)) % 1_000_000,
+            "out": str(work / f"r3d_{i}.png"),
+        })
+    return specs
+
+
+def render_3d(data, work, seed):
+    """Zwraca {indeks_sceny: ścieżka_png} dla scen wyrenderowanych w Blenderze."""
+    if RENDERER != "blender" or not blender_cmd():
+        log("Blender niedostępny - pomijam render 3D.")
+        return {}
+    specs = build_scene_specs(data, work, seed)
+    spec_path = work / "spec.json"
+    spec_path.write_text(json.dumps({"width": RENDER_W, "height": RENDER_H, "samples": RENDER_SAMPLES,
+                                     "scenes": specs}), encoding="utf-8")
+    cmd = [blender_cmd(), "-b", "--factory-startup", "-noaudio", "-P", str(ROOT / "render3d.py"),
+           "--", str(spec_path)]
+    log("Render 3D w Blenderze...")
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=1500)
+    for line in r.stdout.splitlines():
+        if line.startswith("RENDER_"):
+            log(line)
+    if r.returncode != 0:
+        log("Blender zakończył się błędem:", r.stderr[-800:])
+    done = {}
+    for i, sp in enumerate(specs):
+        p = Path(sp["out"])
+        if p.exists() and p.stat().st_size > 1000:
+            done[i] = p
+    return done
+
+
 # ---------------------------------------------------------------- obrazy ---
-def fit_image(src, dst):
+def fit_image(src, dst, smooth=False):
     img = Image.open(src).convert("RGB")
+    if smooth:  # lekkie wygładzenie ziarna z renderu (brak denoisera w Blenderze z apt)
+        img = img.filter(ImageFilter.MedianFilter(3))
     scale = max(W / img.width, H / img.height)
     img = img.resize((int(img.width * scale) + 1, int(img.height * scale) + 1), Image.LANCZOS)
     left, top = (img.width - W) // 2, (img.height - H) // 2
@@ -354,17 +533,26 @@ def fallback_image(dst, idx, seed):
 
 def make_images(data, work, seed):
     paths = []
-    ai_ok = USE_AI_IMAGES
+    try:
+        rendered = render_3d(data, work, seed)
+    except Exception as e:  # noqa: BLE001
+        log(f"Render 3D nieudany: {e}")
+        rendered = {}
+    ai_ok = USE_AI_IMAGES and len(rendered) < len(data["scenes"])
     for i, sc in enumerate(data["scenes"]):
         dst = work / f"img_{i}.png"
-        prompt = f"{sc['visual']}. Main character: {data['hero_look']}"
+        if i in rendered:
+            fit_image(rendered[i], dst, smooth=True)
+            paths.append(dst)
+            continue
+        prompt = f"{sc.get('visual', sc['text'])}. Main character: {data.get('hero_look', '')}"
         if not (ai_ok and ai_image(prompt, seed, dst)):
             if ai_ok:
                 log("Generator obrazów niedostępny - przełączam na tryb awaryjny dla reszty scen.")
             ai_ok = False
             fallback_image(dst, i, seed)
         paths.append(dst)
-        time.sleep(1.5)
+        time.sleep(1.0 if ai_ok else 0)
     return paths
 
 
