@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generator YouTube Shorts w formacie "In this town..." (GitHub Actions).
-
+ 
 Pipeline: Gemini (scenariusz) -> edge-tts (głos + czasy słów) -> obrazy
 (Pollinations, a gdy zawiodą: rysowane lokalnie klockowe postacie) -> ffmpeg
 (ruch kamery, napisy słowo po słowie, muzyka) -> YouTube Data API (upload).
@@ -18,15 +18,15 @@ import time
 import urllib.parse
 from datetime import datetime, timezone
 from pathlib import Path
-
+ 
 import requests
 from PIL import Image, ImageDraw
-
+ 
 ROOT = Path(__file__).parent
 STATE_FILE = ROOT / "used_topics.json"
 MUSIC_DIR = ROOT / "assets" / "music"
 OUT_DIR = ROOT / "out"
-
+ 
 LANGUAGE = os.getenv("LANGUAGE", "en").lower()  # "en" albo "pl"
 VOICES = {
     "en": os.getenv("TTS_VOICE", "en-US-GuyNeural"),
@@ -42,21 +42,21 @@ PRIVACY = os.getenv("PRIVACY_STATUS", "public")  # public / unlisted / private
 USE_AI_IMAGES = os.getenv("USE_AI_IMAGES", "1") == "1"
 FPS = 30
 W, H = 1080, 1920
-
+ 
 HOOK = {"en": "In this town,", "pl": "W tym mieście,"}
-
-
+ 
+ 
 def log(*a):
     print(*a, flush=True)
-
-
+ 
+ 
 def run(cmd, **kw):
     r = subprocess.run(cmd, capture_output=True, text=True, **kw)
     if r.returncode != 0:
         raise RuntimeError(f"Błąd polecenia {' '.join(map(str, cmd[:3]))}...:\n{r.stderr[-1500:]}")
     return r.stdout
-
-
+ 
+ 
 # ----------------------------------------------------------------- stan ----
 def load_state():
     if STATE_FILE.exists():
@@ -65,41 +65,41 @@ def load_state():
         except json.JSONDecodeError:
             pass
     return []
-
-
+ 
+ 
 def save_state(state):
     STATE_FILE.write_text(json.dumps(state[-200:], ensure_ascii=False, indent=1), encoding="utf-8")
-
-
+ 
+ 
 # ------------------------------------------------------------ scenariusz ---
 def build_prompt(recent):
     lang = "English" if LANGUAGE == "en" else "Polish"
     hook = HOOK[LANGUAGE]
     avoid = "\n".join(f"- {r}" for r in recent[-40:]) or "- (none yet)"
     return f"""You write scripts for viral 35-45 second vertical comedy shorts in the "In this town..." format.
-
+ 
 Language of all narration: {lang}.
-
+ 
 STRUCTURE (strict):
 1. Scene 1 starts exactly with "{hook}" and states ONE absurd, funny, family-friendly rule of the town.
 2. Scenes 2-3: introduce a specific hero (a name + one trait) for whom the rule is a real problem.
 3. Scenes 4-6: the hero tries to deal with it, escalating and funny.
 4. Around 70% of the story: a surprising TWIST that complicates things.
 5. Last 1-2 scenes: resolve the story with a punchline that clearly calls back to the rule from scene 1.
-
+ 
 STYLE: short punchy sentences (max 14 words each), 8 to 10 scenes, 90-115 words total, fast comedic rhythm,
 no violence, no real people, no real brands, no politics, no sexual content.
 Make every episode feel different: vary the kind of rule (food, colors, clothing, noise, jobs, weather,
 animals, school, shopping, sleeping, transport...), the hero and the type of twist.
-
+ 
 DO NOT reuse or closely echo these recent rules:
 {avoid}
-
+ 
 VISUALS: the video is drawn in a colorful toy-like blocky 3D style (cube heads, simple limbs, bright
 plastic look). For every scene give a short English "visual" description (one sentence) of what is on screen,
 with clear emotions/gestures. Never put text, logos or brand names in visuals. Give "hero_look": a
 fixed English description of the hero's appearance (colors, clothes, hair) so he looks the same in every scene.
-
+ 
 Return ONLY valid JSON:
 {{
  "title": "catchy title, max 70 chars, no hashtags",
@@ -109,8 +109,8 @@ Return ONLY valid JSON:
  "hero_look": "...",
  "scenes": [{{"text": "narration sentence", "visual": "what we see"}}]
 }}"""
-
-
+ 
+ 
 def call_llm(prompt):
     """Zwraca surowy tekst odpowiedzi modelu (powinien być JSON-em)."""
     if LLM_PROVIDER == "gemini":
@@ -129,8 +129,8 @@ def call_llm(prompt):
                       headers={"Authorization": f"Bearer {os.environ['LLM_API_KEY']}"}, timeout=90)
     r.raise_for_status()
     return r.json()["choices"][0]["message"]["content"]
-
-
+ 
+ 
 def gemini_script(recent):  # nazwa historyczna: działa z każdym dostawcą
     last = None
     for attempt in range(4):
@@ -145,8 +145,8 @@ def gemini_script(recent):  # nazwa historyczna: działa z każdym dostawcą
             log(f"LLM próba {attempt + 1} nieudana: {e}")
             time.sleep(4 * (attempt + 1))
     raise RuntimeError(f"Nie udało się wygenerować scenariusza: {last}")
-
-
+ 
+ 
 def validate_script(d):
     for k in ("title", "rule", "description", "tags", "hero_look", "scenes"):
         if k not in d:
@@ -158,12 +158,12 @@ def validate_script(d):
             raise ValueError("pusta scena")
     if not d["scenes"][0]["text"].lower().startswith(HOOK[LANGUAGE].lower().rstrip(",")):
         raise ValueError("scena 1 nie zaczyna się od hooka")
-
-
+ 
+ 
 # ------------------------------------------------------------------ głos ---
 async def tts_scene(text, voice, out):
     import edge_tts
-
+ 
     try:
         comm = edge_tts.Communicate(text, voice, rate=TTS_RATE, boundary="WordBoundary")
     except TypeError:  # starsza wersja biblioteki (domyślnie word boundary)
@@ -176,14 +176,14 @@ async def tts_scene(text, voice, out):
             elif ch["type"] == "WordBoundary":
                 words.append((ch["offset"] / 1e7, ch["duration"] / 1e7, ch["text"]))
     return words
-
-
+ 
+ 
 def audio_duration(path):
     out = run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
                "-of", "default=nw=1:nk=1", str(path)])
     return float(out.strip())
-
-
+ 
+ 
 def make_voice(scenes, work):
     """Zwraca listę (plik_mp3, czas_trwania, słowa[(start, dur, tekst)])."""
     voice = VOICES[LANGUAGE]
@@ -208,27 +208,27 @@ def make_voice(scenes, work):
             words = [(k * step, step, t) for k, t in enumerate(toks)]
         result.append((mp3, dur, words))
     return result
-
-
+ 
+ 
 # ---------------------------------------------------------------- napisy ---
 def ass_time(t):
     t = max(t, 0)
     h, rem = divmod(t, 3600)
     m, s = divmod(rem, 60)
     return f"{int(h)}:{int(m):02d}:{s:05.2f}"
-
-
+ 
+ 
 def build_ass(voice_parts, path):
     header = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {W}
 PlayResY: {H}
 WrapStyle: 2
-
+ 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Default,DejaVu Sans,118,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,1,0,0,0,100,100,0,0,1,9,2,5,60,60,0,1
-
+ 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
@@ -248,8 +248,8 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             lines.append(f"Dialogue: 0,{ass_time(s)},{ass_time(e)},Default,,0,0,0,,{pop}{token}")
         offset += dur
     Path(path).write_text(header + "\n".join(lines) + "\n", encoding="utf-8")
-
-
+ 
+ 
 # ---------------------------------------------------------------- obrazy ---
 def fit_image(src, dst):
     img = Image.open(src).convert("RGB")
@@ -257,8 +257,8 @@ def fit_image(src, dst):
     img = img.resize((int(img.width * scale) + 1, int(img.height * scale) + 1), Image.LANCZOS)
     left, top = (img.width - W) // 2, (img.height - H) // 2
     img.crop((left, top, left + W, top + H)).save(dst)
-
-
+ 
+ 
 def ai_image(prompt, seed, dst):
     full = (f"{prompt}. Colorful toy-like blocky 3D characters with cube heads and simple limbs, "
             "bright plastic look, cheerful toy town, vertical composition, no text, no logo, no watermark")
@@ -279,8 +279,8 @@ def ai_image(prompt, seed, dst):
         time.sleep(4 * (attempt + 1))
         seed += 1
     return False
-
-
+ 
+ 
 def _char(d, cx, base_y, s, rnd):
     skin = rnd.choice([(255, 220, 120), (240, 190, 140), (200, 150, 110), (255, 205, 160)])
     shirt = rnd.choice([(230, 60, 60), (60, 120, 230), (250, 170, 40), (150, 80, 220), (40, 180, 120)])
@@ -309,8 +309,8 @@ def _char(d, cx, base_y, s, rnd):
         d.ellipse([cx - 22, my - 14, cx + 22, my + 24], fill=(120, 20, 30), outline=(0, 0, 0), width=3)
     else:
         d.arc([cx - 32, my - 22, cx + 32, my + 20], 20, 160, fill=(0, 0, 0), width=6)
-
-
+ 
+ 
 def fallback_image(dst, idx, seed):
     """Lokalnie rysowana klockowa scenka - gdy generator obrazów nie działa."""
     rnd = random.Random(seed * 1000 + idx)
@@ -341,8 +341,8 @@ def fallback_image(dst, idx, seed):
     for cx in spots:
         _char(d, cx, 1700 + rnd.randint(-30, 30), rnd.uniform(1.0, 1.35), rnd)
     img.save(dst)
-
-
+ 
+ 
 def make_images(data, work, seed):
     paths = []
     ai_ok = USE_AI_IMAGES
@@ -357,8 +357,8 @@ def make_images(data, work, seed):
         paths.append(dst)
         time.sleep(1.5)
     return paths
-
-
+ 
+ 
 # ---------------------------------------------------------------- montaż ---
 def make_clip(img, dur, out, idx):
     frames = int(dur * FPS) + 2
@@ -367,8 +367,8 @@ def make_clip(img, dur, out, idx):
           f":d={frames}:s={W}x{H}:fps={FPS},format=yuv420p")
     run(["ffmpeg", "-y", "-i", str(img), "-vf", vf, "-frames:v", str(frames),
          "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", str(out)])
-
-
+ 
+ 
 def assemble(voice_parts, images, work, out_path):
     total = sum(d for _, d, _ in voice_parts)
     clips = []
@@ -382,7 +382,7 @@ def assemble(voice_parts, images, work, out_path):
     run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", "alist.txt",
          "-ar", "44100", "-ac", "2", "voice.wav"], cwd=work)
     build_ass(voice_parts, work / "subs.ass")
-
+ 
     tracks = sorted(MUSIC_DIR.glob("*.mp3")) + sorted(MUSIC_DIR.glob("*.m4a")) + sorted(MUSIC_DIR.glob("*.wav"))
     cmd = ["ffmpeg", "-y", "-i", "video.mp4", "-i", "voice.wav"]
     if tracks:
@@ -399,15 +399,15 @@ def assemble(voice_parts, images, work, out_path):
             "-movflags", "+faststart", str(out_path.resolve())]
     run(cmd, cwd=work)
     return total
-
-
+ 
+ 
 # ---------------------------------------------------------------- YouTube --
 def upload(path, data):
     from google.oauth2.credentials import Credentials
     from googleapiclient.discovery import build
     from googleapiclient.errors import HttpError
     from googleapiclient.http import MediaFileUpload
-
+ 
     creds = Credentials(
         None,
         refresh_token=os.environ["YT_REFRESH_TOKEN"],
@@ -428,7 +428,7 @@ def upload(path, data):
         "status": {"privacyStatus": PRIVACY, "selfDeclaredMadeForKids": False,
                    "containsSyntheticMedia": True},
     }
-
+ 
     def attempt(b):
         media = MediaFileUpload(str(path), mimetype="video/mp4", chunksize=-1, resumable=True)
         req = yt.videos().insert(part="snippet,status", body=b, media_body=media)
@@ -436,7 +436,7 @@ def upload(path, data):
         while resp is None:
             _, resp = req.next_chunk()
         return resp
-
+ 
     try:
         resp = attempt(body)
     except HttpError as e:
@@ -446,8 +446,8 @@ def upload(path, data):
         else:
             raise
     return resp["id"]
-
-
+ 
+ 
 # ------------------------------------------------------------------ main ---
 def make_one(state):
     recent = [s.get("rule", "") for s in state]
@@ -460,8 +460,8 @@ def make_one(state):
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         voice_parts = make_voice(data["scenes"], work)
-        images = make_images(data, work, seed)
-                total = assemble(voice_parts, images, work, out_path)
+        images = make_im(data, work, seed)
+        total = assemble(voice_parts, images, work, out_path)
     log(f"Wideo gotowe: {out_path} ({total:.1f}s)")
     if DRY_RUN:
         log("DRY_RUN - pomijam upload.")
