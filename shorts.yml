@@ -1,0 +1,65 @@
+name: Generate and upload Short
+
+on:
+  schedule:
+    - cron: "17 7,13,19 * * *"   # 3 filmy dziennie (UTC), godziny orientacyjne
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Tylko wygeneruj wideo (bez uploadu) i dołącz je jako plik"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: shorts
+  cancel-in-progress: false
+
+jobs:
+  make-short:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install system deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+
+      - name: Install Python deps
+        run: pip install -r requirements.txt
+
+      - name: Generate (and upload) Short
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          DRY_RUN: ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) && '1' || '0' }}
+          LANGUAGE: ${{ vars.LANGUAGE || 'en' }}
+          PRIVACY_STATUS: ${{ vars.PRIVACY_STATUS || 'public' }}
+        run: python main.py
+
+      - name: Save dry-run video
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: short-preview
+          path: out/*.mp4
+          retention-days: 3
+
+      - name: Commit used topics
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        run: |
+          git config user.name "shorts-bot"
+          git config user.email "shorts-bot@users.noreply.github.com"
+          git add used_topics.json
+          git diff --cached --quiet || (git commit -m "Update used topics" && git push)
