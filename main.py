@@ -461,4 +461,26 @@ def make_one(state):
         work = Path(tmp)
         voice_parts = make_voice(data["scenes"], work)
         images = make_images(data, work, seed)
-        total = assemble(voice_parts, images, wor
+                total = assemble(voice_parts, images, work, out_path)
+    log(f"Wideo gotowe: {out_path} ({total:.1f}s)")
+    if DRY_RUN:
+        log("DRY_RUN - pomijam upload.")
+        return
+    vid = upload(out_path, data)
+    log(f"Wysłano: https://youtube.com/shorts/{vid}")
+    state.append({"date": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                  "title": data["title"], "rule": data["rule"], "video_id": vid})
+    save_state(state)
+    out_path.unlink(missing_ok=True)
+
+
+def main():
+    if not shutil.which("ffmpeg"):
+        sys.exit("Brak ffmpeg w PATH.")
+    state = load_state()
+    for _ in range(SHORTS_PER_RUN):
+        make_one(state)
+
+
+if __name__ == "__main__":
+    main()
