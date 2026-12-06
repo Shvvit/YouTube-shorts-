@@ -1,0 +1,464 @@
+#!/usr/bin/env python3
+"""Generator YouTube Shorts w formacie "In this town..." (GitHub Actions).
+
+Pipeline: Gemini (scenariusz) -> edge-tts (głos + czasy słów) -> obrazy
+(Pollinations, a gdy zawiodą: rysowane lokalnie klockowe postacie) -> ffmpeg
+(ruch kamery, napisy słowo po słowie, muzyka) -> YouTube Data API (upload).
+"""
+import asyncio
+import json
+import os
+import random
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.parse
+from datetime import datetime, timezone
+from pathlib import Path
+
+import requests
+from PIL import Image, ImageDraw
+
+ROOT = Path(__file__).parent
+STATE_FILE = ROOT / "used_topics.json"
+MUSIC_DIR = ROOT / "assets" / "music"
+OUT_DIR = ROOT / "out"
+
+LANGUAGE = os.getenv("LANGUAGE", "en").lower()  # "en" albo "pl"
+VOICES = {
+    "en": os.getenv("TTS_VOICE", "en-US-GuyNeural"),
+    "pl": os.getenv("TTS_VOICE", "pl-PL-MarekNeural"),
+}
+TTS_RATE = os.getenv("TTS_RATE", "+15%")
+LLM_PROVIDER = os.getenv("LLM_PROVIDER", "groq").lower()  # groq / gemini / openai (dowolne API zgodne z OpenAI)
+LLM_MODEL = os.getenv("LLM_MODEL", "")
+LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://api.groq.com/openai/v1")
+SHORTS_PER_RUN = int(os.getenv("SHORTS_PER_RUN", "1"))
+DRY_RUN = os.getenv("DRY_RUN", "0") == "1"
+PRIVACY = os.getenv("PRIVACY_STATUS", "public")  # public / unlisted / private
+USE_AI_IMAGES = os.getenv("USE_AI_IMAGES", "1") == "1"
+FPS = 30
+W, H = 1080, 1920
+
+HOOK = {"en": "In this town,", "pl": "W tym mieście,"}
+
+
+def log(*a):
+    print(*a, flush=True)
+
+
+def run(cmd, **kw):
+    r = subprocess.run(cmd, capture_output=True, text=True, **kw)
+    if r.returncode != 0:
+        raise RuntimeError(f"Błąd polecenia {' '.join(map(str, cmd[:3]))}...:\n{r.stderr[-1500:]}")
+    return r.stdout
+
+
+# ----------------------------------------------------------------- stan ----
+def load_state():
+    if STATE_FILE.exists():
+        try:
+            return json.loads(STATE_FILE.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            pass
+    return []
+
+
+def save_state(state):
+    STATE_FILE.write_text(json.dumps(state[-200:], ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+# ------------------------------------------------------------ scenariusz ---
+def build_prompt(recent):
+    lang = "English" if LANGUAGE == "en" else "Polish"
+    hook = HOOK[LANGUAGE]
+    avoid = "\n".join(f"- {r}" for r in recent[-40:]) or "- (none yet)"
+    return f"""You write scripts for viral 35-45 second vertical comedy shorts in the "In this town..." format.
+
+Language of all narration: {lang}.
+
+STRUCTURE (strict):
+1. Scene 1 starts exactly with "{hook}" and states ONE absurd, funny, family-friendly rule of the town.
+2. Scenes 2-3: introduce a specific hero (a name + one trait) for whom the rule is a real problem.
+3. Scenes 4-6: the hero tries to deal with it, escalating and funny.
+4. Around 70% of the story: a surprising TWIST that complicates things.
+5. Last 1-2 scenes: resolve the story with a punchline that clearly calls back to the rule from scene 1.
+
+STYLE: short punchy sentences (max 14 words each), 8 to 10 scenes, 90-115 words total, fast comedic rhythm,
+no violence, no real people, no real brands, no politics, no sexual content.
+Make every episode feel different: vary the kind of rule (food, colors, clothing, noise, jobs, weather,
+animals, school, shopping, sleeping, transport...), the hero and the type of twist.
+
+DO NOT reuse or closely echo these recent rules:
+{avoid}
+
+VISUALS: the video is drawn in a colorful toy-like blocky 3D style (cube heads, simple limbs, bright
+plastic look). For every scene give a short English "visual" description (one sentence) of what is on screen,
+with clear emotions/gestures. Never put text, logos or brand names in visuals. Give "hero_look": a
+fixed English description of the hero's appearance (colors, clothes, hair) so he looks the same in every scene.
+
+Return ONLY valid JSON:
+{{
+ "title": "catchy title, max 70 chars, no hashtags",
+ "rule": "the town rule in one short English sentence",
+ "description": "1-2 sentence description",
+ "tags": ["5-8 short tags"],
+ "hero_look": "...",
+ "scenes": [{{"text": "narration sentence", "visual": "what we see"}}]
+}}"""
+
+
+def call_llm(prompt):
+    """Zwraca surowy tekst odpowiedzi modelu (powinien być JSON-em)."""
+    if LLM_PROVIDER == "gemini":
+        model = LLM_MODEL or "gemini-2.5-flash"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        body = {"contents": [{"parts": [{"text": prompt}]}],
+                "generationConfig": {"temperature": 1.1, "responseMimeType": "application/json"}}
+        r = requests.post(url, json=body, headers={"x-goog-api-key": os.environ["LLM_API_KEY"]}, timeout=90)
+        r.raise_for_status()
+        return r.json()["candidates"][0]["content"]["parts"][0]["text"]
+    model = LLM_MODEL or "llama-3.3-70b-versatile"
+    body = {"model": model, "temperature": 1.0,
+            "response_format": {"type": "json_object"},
+            "messages": [{"role": "user", "content": prompt}]}
+    r = requests.post(LLM_BASE_URL.rstrip("/") + "/chat/completions", json=body,
+                      headers={"Authorization": f"Bearer {os.environ['LLM_API_KEY']}"}, timeout=90)
+    r.raise_for_status()
+    return r.json()["choices"][0]["message"]["content"]
+
+
+def gemini_script(recent):  # nazwa historyczna: działa z każdym dostawcą
+    last = None
+    for attempt in range(4):
+        try:
+            text = call_llm(build_prompt(recent))
+            text = re.sub(r"^```(?:json)?|```$", "", text.strip(), flags=re.M).strip()
+            data = json.loads(text)
+            validate_script(data)
+            return data
+        except Exception as e:  # noqa: BLE001
+            last = e
+            log(f"LLM próba {attempt + 1} nieudana: {e}")
+            time.sleep(4 * (attempt + 1))
+    raise RuntimeError(f"Nie udało się wygenerować scenariusza: {last}")
+
+
+def validate_script(d):
+    for k in ("title", "rule", "description", "tags", "hero_look", "scenes"):
+        if k not in d:
+            raise ValueError(f"brak pola {k}")
+    if not 6 <= len(d["scenes"]) <= 12:
+        raise ValueError("zła liczba scen")
+    for s in d["scenes"]:
+        if not s.get("text") or not s.get("visual"):
+            raise ValueError("pusta scena")
+    if not d["scenes"][0]["text"].lower().startswith(HOOK[LANGUAGE].lower().rstrip(",")):
+        raise ValueError("scena 1 nie zaczyna się od hooka")
+
+
+# ------------------------------------------------------------------ głos ---
+async def tts_scene(text, voice, out):
+    import edge_tts
+
+    try:
+        comm = edge_tts.Communicate(text, voice, rate=TTS_RATE, boundary="WordBoundary")
+    except TypeError:  # starsza wersja biblioteki (domyślnie word boundary)
+        comm = edge_tts.Communicate(text, voice, rate=TTS_RATE)
+    words = []
+    with open(out, "wb") as f:
+        async for ch in comm.stream():
+            if ch["type"] == "audio":
+                f.write(ch["data"])
+            elif ch["type"] == "WordBoundary":
+                words.append((ch["offset"] / 1e7, ch["duration"] / 1e7, ch["text"]))
+    return words
+
+
+def audio_duration(path):
+    out = run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+               "-of", "default=nw=1:nk=1", str(path)])
+    return float(out.strip())
+
+
+def make_voice(scenes, work):
+    """Zwraca listę (plik_mp3, czas_trwania, słowa[(start, dur, tekst)])."""
+    voice = VOICES[LANGUAGE]
+    result = []
+    for i, sc in enumerate(scenes):
+        mp3 = work / f"voice_{i}.mp3"
+        words = []
+        for attempt in range(3):
+            try:
+                words = asyncio.run(tts_scene(sc["text"], voice, mp3))
+                if mp3.exists() and mp3.stat().st_size > 1000:
+                    break
+            except Exception as e:  # noqa: BLE001
+                log(f"edge-tts próba {attempt + 1} nieudana: {e}")
+                time.sleep(3)
+        else:
+            raise RuntimeError("edge-tts nie działa")
+        dur = audio_duration(mp3)
+        if not words:  # brak znaczników -> rozłóż słowa równomiernie
+            toks = sc["text"].split()
+            step = dur / max(len(toks), 1)
+            words = [(k * step, step, t) for k, t in enumerate(toks)]
+        result.append((mp3, dur, words))
+    return result
+
+
+# ---------------------------------------------------------------- napisy ---
+def ass_time(t):
+    t = max(t, 0)
+    h, rem = divmod(t, 3600)
+    m, s = divmod(rem, 60)
+    return f"{int(h)}:{int(m):02d}:{s:05.2f}"
+
+
+def build_ass(voice_parts, path):
+    header = f"""[Script Info]
+ScriptType: v4.00+
+PlayResX: {W}
+PlayResY: {H}
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,118,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,1,0,0,0,100,100,0,0,1,9,2,5,60,60,0,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+"""
+    lines = []
+    offset = 0.0
+    for _, dur, words in voice_parts:
+        cleaned = []
+        for start, wdur, text in words:
+            token = re.sub(r"[^\w'\-]", "", text, flags=re.UNICODE).upper()
+            if token:
+                cleaned.append([offset + start, offset + start + wdur, token])
+        # słowo wisi do startu następnego (bez migania), ostatnie do końca sceny
+        for k, w in enumerate(cleaned):
+            w[1] = cleaned[k + 1][0] if k + 1 < len(cleaned) else offset + dur
+        for s, e, token in cleaned:
+            pop = r"{\t(0,90,\fscx112\fscy112)\t(90,180,\fscx100\fscy100)}"
+            lines.append(f"Dialogue: 0,{ass_time(s)},{ass_time(e)},Default,,0,0,0,,{pop}{token}")
+        offset += dur
+    Path(path).write_text(header + "\n".join(lines) + "\n", encoding="utf-8")
+
+
+# ---------------------------------------------------------------- obrazy ---
+def fit_image(src, dst):
+    img = Image.open(src).convert("RGB")
+    scale = max(W / img.width, H / img.height)
+    img = img.resize((int(img.width * scale) + 1, int(img.height * scale) + 1), Image.LANCZOS)
+    left, top = (img.width - W) // 2, (img.height - H) // 2
+    img.crop((left, top, left + W, top + H)).save(dst)
+
+
+def ai_image(prompt, seed, dst):
+    full = (f"{prompt}. Colorful toy-like blocky 3D characters with cube heads and simple limbs, "
+            "bright plastic look, cheerful toy town, vertical composition, no text, no logo, no watermark")
+    url = ("https://image.pollinations.ai/prompt/" + urllib.parse.quote(full)
+           + f"?width=720&height=1280&nologo=true&seed={seed}&model=flux")
+    for attempt in range(3):
+        try:
+            r = requests.get(url, timeout=120)
+            if r.status_code == 200 and r.headers.get("content-type", "").startswith("image"):
+                tmp = Path(str(dst) + ".raw")
+                tmp.write_bytes(r.content)
+                fit_image(tmp, dst)
+                tmp.unlink(missing_ok=True)
+                return True
+            log(f"Obraz: HTTP {r.status_code}")
+        except Exception as e:  # noqa: BLE001
+            log(f"Obraz próba {attempt + 1} nieudana: {e}")
+        time.sleep(4 * (attempt + 1))
+        seed += 1
+    return False
+
+
+def _char(d, cx, base_y, s, rnd):
+    skin = rnd.choice([(255, 220, 120), (240, 190, 140), (200, 150, 110), (255, 205, 160)])
+    shirt = rnd.choice([(230, 60, 60), (60, 120, 230), (250, 170, 40), (150, 80, 220), (40, 180, 120)])
+    pants = rnd.choice([(40, 50, 90), (60, 60, 60), (90, 60, 40)])
+    lw, lh = int(60 * s), int(170 * s)
+    tw, th = int(190 * s), int(220 * s)
+    hs = int(170 * s)
+    aw, ah = int(55 * s), int(200 * s)
+    y_leg = base_y - lh
+    y_torso = y_leg - th
+    y_head = y_torso - hs - 6
+    d.rectangle([cx - lw - 4, y_leg, cx - 4, base_y], fill=pants)
+    d.rectangle([cx + 4, y_leg, cx + lw + 4, base_y], fill=pants)
+    d.rectangle([cx - tw // 2, y_torso, cx + tw // 2, y_leg], fill=shirt)
+    lift = rnd.randint(0, 1)  # jedna ręka w górze = gestykulacja
+    d.rectangle([cx - tw // 2 - aw, y_torso - (ah // 2 if lift else 0), cx - tw // 2,
+                 y_torso + ah - (ah // 2 if lift else 0)], fill=skin)
+    d.rectangle([cx + tw // 2, y_torso, cx + tw // 2 + aw, y_torso + ah], fill=skin)
+    d.rectangle([cx - hs // 2, y_head, cx + hs // 2, y_head + hs], fill=skin, outline=(40, 30, 20), width=4)
+    ey = y_head + hs // 3
+    for ex in (cx - hs // 4, cx + hs // 4):
+        d.ellipse([ex - 12, ey - 14, ex + 12, ey + 14], fill=(255, 255, 255), outline=(0, 0, 0), width=3)
+        d.ellipse([ex - 5, ey - 5, ex + 5, ey + 7], fill=(0, 0, 0))
+    my = y_head + int(hs * 0.72)
+    if rnd.random() < 0.5:
+        d.ellipse([cx - 22, my - 14, cx + 22, my + 24], fill=(120, 20, 30), outline=(0, 0, 0), width=3)
+    else:
+        d.arc([cx - 32, my - 22, cx + 32, my + 20], 20, 160, fill=(0, 0, 0), width=6)
+
+
+def fallback_image(dst, idx, seed):
+    """Lokalnie rysowana klockowa scenka - gdy generator obrazów nie działa."""
+    rnd = random.Random(seed * 1000 + idx)
+    img = Image.new("RGB", (W, H))
+    d = ImageDraw.Draw(img)
+    top = rnd.choice([(110, 190, 255), (255, 180, 120), (170, 150, 255), (120, 220, 200)])
+    for y in range(H):
+        t = y / H
+        d.line([(0, y), (W, y)], fill=tuple(int(top[i] * (1 - t) + 245 * t) for i in range(3)))
+    horizon = 1180
+    d.rectangle([0, horizon, W, H], fill=(105, 195, 95))
+    d.rectangle([0, 1480, W, 1760], fill=(95, 95, 110))
+    for x in range(0, W, 140):
+        d.rectangle([x, 1610, x + 70, 1626], fill=(240, 240, 240))
+    x = -60
+    while x < W:
+        w, h = rnd.randint(230, 320), rnd.randint(300, 560)
+        col = rnd.choice([(250, 120, 120), (250, 200, 90), (120, 200, 250), (170, 130, 240), (255, 160, 200)])
+        roof = rnd.choice([(150, 60, 60), (80, 80, 150), (60, 120, 80)])
+        d.rectangle([x, horizon - h, x + w, horizon], fill=col, outline=(60, 40, 40), width=5)
+        d.polygon([(x - 18, horizon - h), (x + w // 2, horizon - h - 120), (x + w + 18, horizon - h)], fill=roof)
+        for wy in range(horizon - h + 50, horizon - 90, 130):
+            for wx in range(x + 35, x + w - 70, 95):
+                d.rectangle([wx, wy, wx + 55, wy + 70], fill=(255, 250, 210), outline=(60, 40, 40), width=4)
+        x += w + rnd.randint(10, 60)
+    n = rnd.randint(1, 3)
+    spots = {1: [W // 2], 2: [W // 3, 2 * W // 3], 3: [W // 4, W // 2, 3 * W // 4]}[n]
+    for cx in spots:
+        _char(d, cx, 1700 + rnd.randint(-30, 30), rnd.uniform(1.0, 1.35), rnd)
+    img.save(dst)
+
+
+def make_images(data, work, seed):
+    paths = []
+    ai_ok = USE_AI_IMAGES
+    for i, sc in enumerate(data["scenes"]):
+        dst = work / f"img_{i}.png"
+        prompt = f"{sc['visual']}. Main character: {data['hero_look']}"
+        if not (ai_ok and ai_image(prompt, seed, dst)):
+            if ai_ok:
+                log("Generator obrazów niedostępny - przełączam na tryb awaryjny dla reszty scen.")
+            ai_ok = False
+            fallback_image(dst, i, seed)
+        paths.append(dst)
+        time.sleep(1.5)
+    return paths
+
+
+# ---------------------------------------------------------------- montaż ---
+def make_clip(img, dur, out, idx):
+    frames = int(dur * FPS) + 2
+    z = "min(1+0.0009*on,1.2)" if idx % 2 == 0 else "max(1.2-0.0009*on,1.0)"
+    vf = (f"scale=1620:2880,zoompan=z='{z}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
+          f":d={frames}:s={W}x{H}:fps={FPS},format=yuv420p")
+    run(["ffmpeg", "-y", "-i", str(img), "-vf", vf, "-frames:v", str(frames),
+         "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", str(out)])
+
+
+def assemble(voice_parts, images, work, out_path):
+    total = sum(d for _, d, _ in voice_parts)
+    clips = []
+    for i, ((_, dur, _), img) in enumerate(zip(voice_parts, images)):
+        c = work / f"clip_{i}.mp4"
+        make_clip(img, dur, c, i)
+        clips.append(c)
+    (work / "vlist.txt").write_text("".join(f"file '{c.name}'\n" for c in clips))
+    (work / "alist.txt").write_text("".join(f"file '{p.name}'\n" for p, _, _ in voice_parts))
+    run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", "vlist.txt", "-c", "copy", "video.mp4"], cwd=work)
+    run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", "alist.txt",
+         "-ar", "44100", "-ac", "2", "voice.wav"], cwd=work)
+    build_ass(voice_parts, work / "subs.ass")
+
+    tracks = sorted(MUSIC_DIR.glob("*.mp3")) + sorted(MUSIC_DIR.glob("*.m4a")) + sorted(MUSIC_DIR.glob("*.wav"))
+    cmd = ["ffmpeg", "-y", "-i", "video.mp4", "-i", "voice.wav"]
+    if tracks:
+        track = random.choice(tracks)
+        log(f"Muzyka: {track.name}")
+        cmd += ["-stream_loop", "-1", "-i", str(track.resolve())]
+        fc = ("[1:a]volume=1.0[v];[2:a]volume=0.13[m];"
+              "[v][m]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[a]")
+    else:
+        fc = "[1:a]anull[a]"
+    cmd += ["-filter_complex", fc, "-vf", "ass=subs.ass", "-map", "0:v", "-map", "[a]",
+            "-t", f"{total:.2f}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
+            "-pix_fmt", "yuv420p", "-r", str(FPS), "-c:a", "aac", "-b:a", "160k",
+            "-movflags", "+faststart", str(out_path.resolve())]
+    run(cmd, cwd=work)
+    return total
+
+
+# ---------------------------------------------------------------- YouTube --
+def upload(path, data):
+    from google.oauth2.credentials import Credentials
+    from googleapiclient.discovery import build
+    from googleapiclient.errors import HttpError
+    from googleapiclient.http import MediaFileUpload
+
+    creds = Credentials(
+        None,
+        refresh_token=os.environ["YT_REFRESH_TOKEN"],
+        token_uri="https://oauth2.googleapis.com/token",
+        client_id=os.environ["YT_CLIENT_ID"],
+        client_secret=os.environ["YT_CLIENT_SECRET"],
+        scopes=["https://www.googleapis.com/auth/youtube.upload"],
+    )
+    yt = build("youtube", "v3", credentials=creds, cache_discovery=False)
+    title = data["title"][:90].rstrip() + " #shorts"
+    desc = (data["description"].strip() + "\n\n#shorts #story #funny\n"
+            "Wideo wygenerowane z pomocą AI (scenariusz, głos i obrazy)." if LANGUAGE == "pl" else
+            data["description"].strip() + "\n\n#shorts #story #funny\n"
+            "Made with AI (script, voice and visuals).")
+    body = {
+        "snippet": {"title": title, "description": desc, "tags": data["tags"][:10],
+                    "categoryId": "24", "defaultLanguage": LANGUAGE, "defaultAudioLanguage": LANGUAGE},
+        "status": {"privacyStatus": PRIVACY, "selfDeclaredMadeForKids": False,
+                   "containsSyntheticMedia": True},
+    }
+
+    def attempt(b):
+        media = MediaFileUpload(str(path), mimetype="video/mp4", chunksize=-1, resumable=True)
+        req = yt.videos().insert(part="snippet,status", body=b, media_body=media)
+        resp = None
+        while resp is None:
+            _, resp = req.next_chunk()
+        return resp
+
+    try:
+        resp = attempt(body)
+    except HttpError as e:
+        if e.resp.status == 400 and "containsSyntheticMedia" in str(e):
+            body["status"].pop("containsSyntheticMedia")
+            resp = attempt(body)
+        else:
+            raise
+    return resp["id"]
+
+
+# ------------------------------------------------------------------ main ---
+def make_one(state):
+    recent = [s.get("rule", "") for s in state]
+    data = gemini_script(recent)
+    log(f"Scenariusz: {data['title']} | reguła: {data['rule']}")
+    seed = random.randint(1, 10_000_000)
+    OUT_DIR.mkdir(exist_ok=True)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    out_path = OUT_DIR / f"short-{stamp}.mp4"
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp)
+        voice_parts = make_voice(data["scenes"], work)
+        images = make_images(data, work, seed)
+        total = assemble(voice_parts, images, wor
