@@ -56,6 +56,10 @@ class LLMClientTests(unittest.TestCase):
         self.assertNotIn("enum", scene_props["location"])
         self.assertNotIn("enum", scene_props["time"])
         self.assertNotIn("enum", scene_props["camera"])
+        self.assertEqual(scene_props["visual"]["type"], "string")
+        self.assertEqual(scene_props["action"]["type"], "string")
+        self.assertIn("visual", SCRIPT_SCHEMA["properties"]["scenes"]["items"]["required"])
+        self.assertIn("action", SCRIPT_SCHEMA["properties"]["scenes"]["items"]["required"])
         character_props = scene_props["characters"]["items"]["properties"]
         self.assertNotIn("enum", character_props["expression"])
         self.assertNotIn("enum", character_props["pose"])
