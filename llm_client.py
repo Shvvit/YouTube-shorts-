@@ -1,7 +1,6 @@
 """Robust OpenAI-compatible LLM calls used by the Shorts generator."""
 import json
 
-import requests
 
 
 DEFAULT_GROQ_MODELS = (
@@ -34,7 +33,9 @@ def call_openai_compatible(prompt, api_key, base_url, model=None, provider="groq
     is wanted. If a provider rejects JSON mode with json_validate_failed,
     retry that same model once with an explicit JSON-only prompt.
     """
-    post = post or requests.post
+    if post is None:
+        import requests
+        post = requests.post
     if model:
         models = [model]
     elif provider.lower() == "groq":
