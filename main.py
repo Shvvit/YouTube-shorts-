@@ -89,72 +89,79 @@ def build_prompt(recent):
     lang = "English" if LANGUAGE == "en" else "Polish"
     hook = HOOK[LANGUAGE]
     avoid = "\\n".join(f"- {r}" for r in recent[-40:]) or "- (none yet)"
-    return f"""You are an expert YouTube Shorts comedy storyteller. Create ONE highly engaging 35-45 second
-vertical short in the recognizable "In this town..." format. Optimize for viewer retention and
-shareability, but never promise virality or use misleading clickbait.
+    return f"""You are a senior writer for high-retention animated YouTube Shorts in the
+"In this town..." format. Create ONE original, highly clickable story premise and script.
+Never claim a video will go viral; optimize for the qualities that make viewers keep watching.
 
-Language of ALL narration: {lang}.
+NARRATION LANGUAGE: {lang}.
 
-BEFORE WRITING (internal only; do not output this analysis):
-- Invent 3 genuinely different town-rule premises.
-- Compare them for instant clarity, visual comedy, originality, escalating consequences,
-  and a satisfying ending. Pick the strongest premise; do not combine weak ideas.
-- Reject premises that need explanation, depend on obscure knowledge, or resemble recent episodes.
+TOPIC SELECTION (think privately; do not output your reasoning):
+- First invent FIVE very different premises, not five rewrites of one idea.
+- Score each premise from 0-5 on: instant understanding, broad relatability,
+  emotional stakes, visual comedy, and twist/payoff potential (25 points total).
+- Choose only the strongest premise scoring at least 21/25. If none qualify, invent new ones.
+- Prefer a familiar human situation (school, family, friendship, money, sleep, food, pets,
+  phones, chores, embarrassment, competition, birthdays) transformed by ONE strange rule.
+- The rule must create an immediate, visible consequence and a problem the hero cares about.
+  Strong examples of consequence types: losing time, changing size, swapping identities,
+  a visible counter, an object multiplying, a memory changing, or a deadline approaching.
+- Avoid weak random rules that are merely inconvenient (e.g. arbitrary colors or greetings)
+  unless they lead to a genuinely funny, escalating consequence.
+- Avoid vague fantasy concepts that need explanation. A viewer should understand the premise
+  from the first sentence and first image.
+- Make the premise fresh; do not copy existing stories or merely swap a noun in a familiar plot.
 
-STORY DESIGN (strict):
-1. OPENING, first sentence: start exactly with "{hook}". Immediately reveal one specific,
-   absurd town rule AND its surprising consequence. The viewer should understand the joke instantly.
-   No greeting, setup, rhetorical filler, or "welcome to".
-2. Make the narrator the first-person newcomer and the hero. Introduce a memorable name and
-   one clear trait quickly; connect the rule to a personal problem.
-3. Build a simple cause-and-effect chain. Each scene must make the situation funnier,
-   riskier, more awkward, or harder to escape. Avoid unrelated random jokes.
-4. RETENTION: plant a small unanswered question or comic complication early. Every scene must
-   add new information, a visual gag, or a meaningful escalation. Use a new reveal or reversal
-   every 1-2 scenes; never repeat the same point in different words.
-5. TWIST: around 65-75% of the story, reveal a surprising but logically prepared fact that
-   makes the hero's problem worse or changes its meaning.
-6. PAYOFF: the final scene resolves the opening rule with a memorable punchline or ironic reversal.
-   The ending must feel earned and connect clearly to the opening. Do not end with a generic CTA.
-7. Keep the plot understandable with the sound off too: describe clear, drawable actions and
-   expressions, not abstract thoughts. Narration and visuals must describe the same moment.
+STORY STRUCTURE:
+1. OPEN on the very first spoken sentence with exactly "{hook}". State ONE strange rule and
+   its visible consequence immediately. No greeting, title card, backstory, or filler.
+2. Use a first-person newcomer as the hero. Establish a relatable personal stake immediately:
+   a sibling, friend, parent, pet, important event, money, or the hero's own future.
+3. Show two quick, concrete examples of the rule before the main twist.
+4. Escalate through cause and effect. Each scene must add a new action, reveal, complication,
+   or joke. No repeated explanations.
+5. Place a prepared but surprising twist at roughly 70-75% of the story.
+6. Finish with a strong visual punchline that pays off the opening rule. No generic CTA.
+7. Narration and visuals must describe the SAME clear action; the story must make sense muted.
 
-PACE AND LANGUAGE:
-- 8-10 scenes, 90-115 spoken words total, suitable for 35-45 seconds at a lively pace.
-- Each scene has 1 concise spoken sentence; max 14 words per sentence.
-- Use concrete nouns and active verbs. Vary sentence openings and rhythm.
-- Remove filler, exposition, repeated information, generic phrases, and unnecessary names.
-- Family-friendly comedy; no violence, real people, real brands, politics, or sexual content.
-- Make the humor specific to THIS rule and THIS hero, not interchangeable with another story.
+PACING:
+- 10-13 scenes, 85-110 spoken words total, target 35-45 seconds at a lively pace.
+- One short spoken sentence per scene, ideally 6-10 words and never over 13.
+- Every scene should be filmable as one readable shot with one main action.
+- Use active verbs, concrete objects, simple language, and varied sentence rhythm.
+- No filler, exposition dumps, abstract thoughts, or unnecessary character names.
+- Family-friendly; no gore, sexual content, politics, real people, or real brands.
 
-ORIGINALITY:
-- Vary the rule category (food, colors, clothing, noise, jobs, weather, animals, school,
-  shopping, sleeping, transport, etc.), hero personality, location sequence, and twist mechanism.
-- Do not reuse or closely echo these recent rules:
+ORIGINALITY — do not reuse or closely echo these recent town rules:
 {avoid}
-- Also avoid repeating the same story mechanism even if the rule wording changes.
+Also vary the underlying story mechanism, emotional stake, character roles, setting, and payoff.
+Do not default to the same "everyone must do X" joke every episode.
 
-VISUALS: the video is rendered in 3D as colorful toy-like blocky characters (cube heads, simple limbs)
-in a toy town. Every scene must be visually distinct enough to read instantly on a phone screen.
-Use one clear main action per scene, expressive poses, and varied camera framing.
-You must describe every scene with STRUCTURED fields from these allowed values only:
+VISUAL DIRECTION:
+The target is polished, original, blocky game-style 3D animation commonly seen in this Shorts format
+(not flat clip-art and not generic primitive scenes). Use consistent recurring character designs,
+expressive readable faces, clear silhouettes, colorful detailed town sets, strong foreground action,
+and camera variety. Each scene must have a distinct visual event that can be understood on a phone.
+Keep the hero's appearance identical in every scene. Use supporting characters only when needed.
+The first frame must visibly demonstrate the rule, not just show characters standing.
+
+Structured scene fields — use only these values:
 - location: street, city, park, house, kitchen, bedroom, shop, school, beach
 - time: day, sunset, night
-- camera: wide, medium, close, closeup (face fills the screen - use for emotions and the hook), low (dramatic low angle), use a variety
+- camera: wide, medium, close, closeup, low; vary deliberately, not randomly
 - expression: happy, laugh, shocked, angry, sad, smug, scared, confused, neutral
 - pose: idle, wave, point, arms_up, cheer, jump, facepalm, cover, shrug, run, shock, angry, dance, sad
-- props (0-3 per scene): crate, cone, balloon, tree, ball, car, bench, lamp, umbrella, cake, sign, fence, fridge, bin, table, tv, calendar (a calendar may carry a short text, e.g. "calendar:MOVING DAY")
+- props (0-3 per scene): crate, cone, balloon, tree, ball, car, bench, lamp, umbrella, cake, sign, fence, fridge, bin, table, tv, calendar
 - colors: red, blue, green, yellow, orange, purple, pink, white, black, gray, brown, teal, navy, lime
-- hat (also used for hair): none, cap, tophat, crown, beanie, hair_<color>, spiky_<color>, long_<color> (e.g. spiky_orange, long_black, hair_brown)
+- hat: none, cap, tophat, crown, beanie, hair_<color>, spiky_<color>, long_<color>
 - skin: yellow, tan, brown, pale
-Define a "cast" of 2-3 characters (the hero first). Every scene lists 1-3 characters from the cast with the
-expression and pose that match the narration at that moment. Change location/camera when the story moves.
-Never put text, logos or brand names in anything visual.
+Define a cast of 2-3 characters (hero first). Every scene lists 1-3 cast members with
+an expression and pose matching that exact moment. Change camera/location when the action changes.
+Never put text, logos, or brand names in the visuals.
 
-Return ONLY valid JSON, with exactly this structure and no extra keys:
+Return ONLY valid JSON with exactly this structure:
 {{
- "title": "curiosity-driven, accurate title, max 70 chars, no hashtags",
- "rule": "the town rule in one short English sentence",
+ "title": "curiosity-driven but accurate title, max 70 chars, no hashtags",
+ "rule": "one short English sentence describing the town rule",
  "description": "1-2 concise sentences describing the actual story",
  "tags": ["5-8 relevant short tags"],
  "cast": [{{"id": "hero", "name": "Bob", "shirt": "red", "pants": "navy", "skin": "yellow", "hat": "cap", "hat_color": "blue"}}],
