@@ -34,6 +34,7 @@ VOICES = {
     "pl": os.getenv("TTS_VOICE", "pl-PL-MarekNeural"),
 }
 TTS_RATE = os.getenv("TTS_RATE", "+15%")
+TTS_PITCH = os.getenv("TTS_PITCH", "+6Hz")  # lekko podniesiony głos jak w oryginalnych filmach
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "groq").lower()  # groq / gemini / openai (dowolne API zgodne z OpenAI)
 LLM_MODEL = os.getenv("LLM_MODEL", "")
 LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://api.groq.com/openai/v1")
@@ -41,7 +42,10 @@ SHORTS_PER_RUN = int(os.getenv("SHORTS_PER_RUN", "1"))
 DRY_RUN = os.getenv("DRY_RUN", "0") == "1"
 PRIVACY = os.getenv("PRIVACY_STATUS", "public")  # public / unlisted / private
 USE_AI_IMAGES = os.getenv("USE_AI_IMAGES", "1") == "1"  # awaryjnie, gdy render 3D zawiedzie
-RENDERER = os.getenv("RENDERER", "blender").lower()  # blender / ai / simple
+RENDERER = os.getenv("RENDERER", "three").lower()  # three (animacja 3D) / blender (stopklatki) / simple
+ANIM_W = int(os.getenv("ANIM_W", "720"))
+ANIM_H = int(os.getenv("ANIM_H", "1280"))
+ANIM_FPS = int(os.getenv("ANIM_FPS", "30"))
 RENDER_W = int(os.getenv("RENDER_W", "720"))
 RENDER_H = int(os.getenv("RENDER_H", "1280"))
 RENDER_SAMPLES = int(os.getenv("RENDER_SAMPLES", "48"))
@@ -87,7 +91,7 @@ Language of all narration: {lang}.
 
 STRUCTURE (strict):
 1. Scene 1 starts exactly with "{hook}" and states ONE absurd, funny, family-friendly rule of the town.
-2. Scenes 2-3: introduce a specific hero (a name + one trait) for whom the rule is a real problem.
+2. The narrator is the hero in FIRST PERSON ("I"), a newcomer to the town. Scenes 2-3: introduce yourself (name + one trait) and show why the rule is a real problem for you.
 3. Scenes 4-6: the hero tries to deal with it, escalating and funny.
 4. Around 70% of the story: a surprising TWIST that complicates things.
 5. Last 1-2 scenes: resolve the story with a punchline that clearly calls back to the rule from scene 1.
@@ -190,9 +194,9 @@ async def tts_scene(text, voice, out):
     import edge_tts
 
     try:
-        comm = edge_tts.Communicate(text, voice, rate=TTS_RATE, boundary="WordBoundary")
+        comm = edge_tts.Communicate(text, voice, rate=TTS_RATE, pitch=TTS_PITCH, boundary="WordBoundary")
     except TypeError:  # starsza wersja biblioteki (domyślnie word boundary)
-        comm = edge_tts.Communicate(text, voice, rate=TTS_RATE)
+        comm = edge_tts.Communicate(text, voice, rate=TTS_RATE, pitch=TTS_PITCH)
     words = []
     with open(out, "wb") as f:
         async for ch in comm.stream():
@@ -252,7 +256,7 @@ WrapStyle: 2
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,DejaVu Sans,118,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,1,0,0,0,100,100,0,0,1,9,2,5,60,60,0,1
+Style: Default,DejaVu Sans,118,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,1,0,0,0,100,100,0,0,1,9,2,2,60,60,470,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -362,7 +366,7 @@ def safe_choice(value, allowed, default):
     return v if v in allowed else default
 
 
-def build_scene_specs(data, work, seed):
+def build_scene_specs(data, work, seed, with_faces=True):
     """Zamienia scenariusz z LLM na specyfikacje dla render3d.py (z bezpiecznymi domyślnymi)."""
     fdir = work / "faces"
     fdir.mkdir(exist_ok=True)
@@ -370,6 +374,8 @@ def build_scene_specs(data, work, seed):
 
     def face(expr):
         expr = safe_choice(expr, EXPRESSIONS, "happy")
+        if not with_faces:
+            return expr
         if expr not in faces:
             make_face(expr, fdir / f"{expr}.png")
             faces[expr] = str(fdir / f"{expr}.png")
@@ -382,7 +388,8 @@ def build_scene_specs(data, work, seed):
         for k in (c.get("id"), c.get("name")):
             if k:
                 by_key[str(k).lower()] = c
-    face("happy")
+    if with_faces:
+        face("happy")
     specs, last_loc = [], "street"
     for i, sc in enumerate(data["scenes"]):
         chars = []
@@ -394,6 +401,7 @@ def build_scene_specs(data, work, seed):
             c = dict(base)
             c["pose"] = ch.get("pose", "idle")
             c["face"] = face(ch.get("expression", "happy"))
+            c["expression"] = safe_choice(ch.get("expression", "happy"), EXPRESSIONS, "happy")
             chars.append(c)
         loc = str(sc.get("location") or last_loc).lower()
         last_loc = loc
@@ -403,7 +411,7 @@ def build_scene_specs(data, work, seed):
             "camera": safe_choice(sc.get("camera"), ["wide", "medium", "close"], "medium"),
             "characters": chars,
             "props": [str(p) for p in (sc.get("props") or [])][:4],
-            "faces": {"happy": faces["happy"]},
+            "faces": {"happy": faces["happy"]} if with_faces else {},
             "seed": (seed + sum(ord(ch) for ch in loc)) % 1_000_000,
             "out": str(work / f"r3d_{i}.png"),
         })
@@ -556,6 +564,74 @@ def make_images(data, work, seed):
     return paths
 
 
+def render_animation(data, voice_parts, work, seed):
+    """Prawdziwa animacja 3D: three.js w headless Chromium, klatka po klatce -> ffmpeg. Zwraca ścieżkę mp4 lub None."""
+    if RENDERER != "three":
+        return None
+    try:
+        import base64
+        import socket
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        log("Brak playwright - pomijam animację 3D.")
+        return None
+    if not (ROOT / "engine.html").exists() or not (ROOT / "node_modules" / "three").exists():
+        log("Brak engine.html lub node_modules/three - pomijam animację 3D.")
+        return None
+    specs = build_scene_specs(data, work, seed, with_faces=False)
+    t = 0.0
+    for sp, (_, dur, _) in zip(specs, voice_parts):
+        sp["t0"], sp["t1"] = t, t + dur
+        t += dur
+    total = t
+    timeline = {"w": ANIM_W, "h": ANIM_H, "fps": ANIM_FPS, "scenes": specs}
+    sock = socket.socket()
+    sock.bind(("127.0.0.1", 0))
+    port = sock.getsockname()[1]
+    sock.close()
+    server = subprocess.Popen([sys.executable, "-m", "http.server", str(port), "--bind", "127.0.0.1"],
+                              cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    out = work / "video.mp4"
+    ff = None
+    try:
+        time.sleep(1.0)
+        args = ["--use-angle=swiftshader", "--use-gl=angle", "--enable-unsafe-swiftshader",
+                "--ignore-gpu-blocklist", "--no-sandbox"]
+        with sync_playwright() as p:
+            browser = p.chromium.launch(args=args)
+            page = browser.new_page(viewport={"width": ANIM_W, "height": ANIM_H})
+            errors = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(f"http://127.0.0.1:{port}/engine.html")
+            page.wait_for_function("window.__ready===true", timeout=60000)
+            page.evaluate("tl => setup(tl)", timeline)
+            ff = subprocess.Popen(
+                ["ffmpeg", "-y", "-f", "image2pipe", "-framerate", str(ANIM_FPS), "-c:v", "mjpeg", "-i", "-",
+                 "-vf", f"scale={W}:{H}:flags=lanczos,format=yuv420p", "-c:v", "libx264", "-preset", "veryfast",
+                 "-crf", "20", "-r", str(ANIM_FPS), str(out)],
+                stdin=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            frames = int(math.ceil(total * ANIM_FPS))
+            log(f"Render animacji 3D: {frames} klatek ({ANIM_W}x{ANIM_H})...")
+            for f in range(frames):
+                ff.stdin.write(base64.b64decode(page.evaluate(f"frame({f / ANIM_FPS:.5f})")))
+                if f and f % 300 == 0:
+                    log(f"  klatka {f}/{frames}")
+            ff.stdin.close()
+            ff.wait(timeout=300)
+            browser.close()
+            if errors:
+                log("Błędy strony:", errors[:3])
+        if out.exists() and out.stat().st_size > 10000:
+            return out
+    except Exception as e:  # noqa: BLE001
+        log(f"Animacja 3D nieudana: {e}")
+    finally:
+        if ff and ff.poll() is None:
+            ff.kill()
+        server.terminate()
+    return None
+
+
 # ---------------------------------------------------------------- montaż ---
 def make_clip(img, dur, out, idx):
     frames = int(dur * FPS) + 2
@@ -566,16 +642,17 @@ def make_clip(img, dur, out, idx):
          "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", str(out)])
 
 
-def assemble(voice_parts, images, work, out_path):
+def assemble(voice_parts, images, work, out_path, video=None):
     total = sum(d for _, d, _ in voice_parts)
-    clips = []
-    for i, ((_, dur, _), img) in enumerate(zip(voice_parts, images)):
-        c = work / f"clip_{i}.mp4"
-        make_clip(img, dur, c, i)
-        clips.append(c)
-    (work / "vlist.txt").write_text("".join(f"file '{c.name}'\n" for c in clips))
     (work / "alist.txt").write_text("".join(f"file '{p.name}'\n" for p, _, _ in voice_parts))
-    run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", "vlist.txt", "-c", "copy", "video.mp4"], cwd=work)
+    if video is None:
+        clips = []
+        for i, ((_, dur, _), img) in enumerate(zip(voice_parts, images)):
+            c = work / f"clip_{i}.mp4"
+            make_clip(img, dur, c, i)
+            clips.append(c)
+        (work / "vlist.txt").write_text("".join(f"file '{c.name}'\n" for c in clips))
+        run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", "vlist.txt", "-c", "copy", "video.mp4"], cwd=work)
     run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", "alist.txt",
          "-ar", "44100", "-ac", "2", "voice.wav"], cwd=work)
     build_ass(voice_parts, work / "subs.ass")
@@ -657,8 +734,9 @@ def make_one(state):
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         voice_parts = make_voice(data["scenes"], work)
-        images = make_images(data, work, seed)
-        total = assemble(voice_parts, images, work, out_path)
+        video = render_animation(data, voice_parts, work, seed)
+        images = [] if video else make_images(data, work, seed)
+        total = assemble(voice_parts, images, work, out_path, video=video)
     log(f"Wideo gotowe: {out_path} ({total:.1f}s)")
     if DRY_RUN:
         log("DRY_RUN - pomijam upload.")
