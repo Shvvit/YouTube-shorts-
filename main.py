@@ -456,7 +456,8 @@ def build_scene_specs(data, work, seed, with_faces=True):
             "visual": str(sc.get("visual") or sc.get("text") or "")[:500],
             "action": str(sc.get("action") or sc.get("visual") or sc.get("text") or "")[:300],
             "faces": {"happy": faces["happy"]} if with_faces else {},
-            "seed": (seed + sum(ord(ch) for ch in loc)) % 1_000_000,
+            # Unique deterministic environment per scene, even when the story stays in one place.
+            "seed": (seed + i * 7919 + sum(ord(ch) for ch in loc)) % 1_000_000,
             "out": str(work / f"r3d_{i}.png"),
         })
     return specs
