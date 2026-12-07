@@ -184,6 +184,8 @@ function animChar(ch,t,idx){
   });
   const la=run?Math.sin(t*11)*38*w:(P.LA||0)*w, lb=run?-Math.sin(t*11)*38*w:(P.LB||0)*w;
   ch.legs[0].rotation.x=la*D;ch.legs[1].rotation.x=lb*D;
+  if(run) ch.root.position.x=(ch.homeX||0)+Math.sin(t*2.8+idx)*0.55;
+  else ch.root.position.x=ch.homeX||0;
   const f=run?11:5.2, bounce=Math.abs(Math.sin(t*f/2+idx*0.8))*(run?0.15:0.09);
   const jump=ch.pose==='jump'?Math.abs(Math.sin(t*4+idx))*0.7:0;
   ch.body.position.y=(P.lift||0)*w*(ch.pose==='jump'?0:1)+bounce+jump;
@@ -311,7 +313,6 @@ function disposeGroup(g){if(!g)return;g.traverse(o=>{if(o.geometry)o.geometry.di
 let storyGroup=null, storyMotion=[];
 
 function buildStoryVisual(sc){
-  if(storyGroup) disposeGroup(storyGroup);
   storyMotion=[];
   storyGroup=new THREE.Group();
   group.add(storyGroup);
@@ -376,6 +377,7 @@ function buildScene(i){
   const xs={1:[0],2:[-sp*.62,sp*.62],3:[-sp,0,sp],4:[-sp*1.4,-sp*.47,sp*.47,sp*1.4]}[n]||[0];
   list.forEach((c,k)=>{const ch=makeChar(c,group),x=xs[k]??0;
     ch.root.position.set(x,0,k%2===0?0:-0.5);
+    ch.homeX=x;
     ch.root.rotation.y=(x<-0.1?0.32:x>0.1?-0.32:(rnd()-0.5)*0.2)+(rnd()-0.5)*0.16;ch.idx=k;chars.push(ch);});
   const slots=[[-4.2,-1.2],[4.2,-1.4],[-2.6,-2.4],[2.8,-2.4],[-6.5,-3.0],[6.5,-3.0]];let q=0;
   for(const nm0 of (sc.props||[]).slice(0,4)){const parts=String(nm0).split(':');const kd=normProp(parts[0]);
