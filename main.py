@@ -88,7 +88,7 @@ def save_state(state):
 def build_prompt(recent):
     lang = "English" if LANGUAGE == "en" else "Polish"
     hook = HOOK[LANGUAGE]
-    avoid = "\\n".join(f"- {r}" for r in recent[-40:]) or "- (none yet)"
+    avoid = "\n".join(f"- {r}" for r in recent[-40:]) or "- (none yet)"
     return f"""You are a senior writer for high-retention animated YouTube Shorts in the
 "In this town..." format. Create ONE original, highly clickable story premise and script.
 Never claim a video will go viral; optimize for the qualities that make viewers keep watching.
@@ -218,11 +218,18 @@ def validate_script(d):
     for k in ("title", "rule", "description", "tags", "scenes"):
         if k not in d:
             raise ValueError(f"brak pola {k}")
-    if not 6 <= len(d["scenes"]) <= 12:
-        raise ValueError("zła liczba scen")
+    if not 10 <= len(d["scenes"]) <= 13:
+        raise ValueError("scenariusz musi mieć 10-13 scen")
+    spoken = []
     for s in d["scenes"]:
         if not s.get("text"):
             raise ValueError("pusta scena")
+        words = s["text"].split()
+        if len(words) > 13:
+            raise ValueError("zdanie w scenie jest za długie (maks. 13 słów)")
+        spoken.extend(words)
+    if not 85 <= len(spoken) <= 110:
+        raise ValueError(f"scenariusz musi mieć 85-110 słów, ma {len(spoken)}")
     if not d["scenes"][0]["text"].lower().startswith(HOOK[LANGUAGE].lower().rstrip(",")):
         raise ValueError("scena 1 nie zaczyna się od hooka")
 
