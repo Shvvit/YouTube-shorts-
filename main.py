@@ -25,7 +25,7 @@ from pathlib import Path
 import requests
 from PIL import Image, ImageDraw, ImageFilter
 from video_quality import validate_video
-from llm_client import call_openai_compatible, extract_json_object
+from llm_client import call_openai_compatible, extract_json_object, normalize_script_visuals
 
 ROOT = Path(__file__).parent
 STATE_FILE = ROOT / "used_topics.json"
@@ -165,6 +165,9 @@ def gemini_script(recent):  # nazwa historyczna: działa z każdym dostawcą
     # four times after schema/validation failures.
     response_text = call_llm(build_prompt(recent))
     data = extract_json_object(response_text)
+    normalized = normalize_script_visuals(data)
+    if normalized:
+        log(f"Normalizacja pól wizualnych: {normalized} wartości dopasowano do obsługiwanego zestawu.")
     validate_script(data)
     return data
 
