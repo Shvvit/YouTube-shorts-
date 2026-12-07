@@ -87,88 +87,56 @@ def save_state(state):
 
 # ------------------------------------------------------------ scenariusz ---
 def build_prompt(recent):
+    """Krótki prompt: zachowuje wymagania kreatywne, ale ogranicza koszt TPM."""
     lang = "English" if LANGUAGE == "en" else "Polish"
     hook = HOOK[LANGUAGE]
-    avoid = "\n".join(f"- {r}" for r in recent[-40:]) or "- (none yet)"
-    return f"""You are a senior writer for high-retention animated YouTube Shorts in the
-"In this town..." format. Create ONE original, highly clickable story premise and script.
-Never claim a video will go viral; optimize for the qualities that make viewers keep watching.
-
-NARRATION LANGUAGE: {lang}.
-
-TOPIC SELECTION (think privately; do not output your reasoning):
-- First invent FIVE very different premises, not five rewrites of one idea.
-- Score each premise from 0-5 on: instant understanding, broad relatability,
-  emotional stakes, visual comedy, and twist/payoff potential (25 points total).
-- Choose only the strongest premise scoring at least 21/25. If none qualify, invent new ones.
-- Prefer a familiar human situation (school, family, friendship, money, sleep, food, pets,
-  phones, chores, embarrassment, competition, birthdays) transformed by ONE strange rule.
-- The rule must create an immediate, visible consequence and a problem the hero cares about.
-  Strong examples of consequence types: losing time, changing size, swapping identities,
-  a visible counter, an object multiplying, a memory changing, or a deadline approaching.
-- Avoid weak random rules that are merely inconvenient (e.g. arbitrary colors or greetings)
-  unless they lead to a genuinely funny, escalating consequence.
-- Avoid vague fantasy concepts that need explanation. A viewer should understand the premise
-  from the first sentence and first image.
-- Make the premise fresh; do not copy existing stories or merely swap a noun in a familiar plot.
-
-STORY STRUCTURE:
-1. OPEN on the very first spoken sentence with exactly "{hook}". State ONE strange rule and
-   its visible consequence immediately. No greeting, title card, backstory, or filler.
-2. Use a first-person newcomer as the hero. Establish a relatable personal stake immediately:
-   a sibling, friend, parent, pet, important event, money, or the hero's own future.
-3. Show two quick, concrete examples of the rule before the main twist.
-4. Escalate through cause and effect. Each scene must add a new action, reveal, complication,
-   or joke. No repeated explanations.
-5. Place a prepared but surprising twist at roughly 70-75% of the story.
-6. Finish with a strong visual punchline that pays off the opening rule. No generic CTA.
-7. Narration and visuals must describe the SAME clear action; the story must make sense muted.
-
-PACING:
-- 10-13 scenes, 85-110 spoken words total, target 35-45 seconds at a lively pace.
-- One short spoken sentence per scene, ideally 6-10 words and never over 13.
-- Every scene should be filmable as one readable shot with one main action.
-- Use active verbs, concrete objects, simple language, and varied sentence rhythm.
-- No filler, exposition dumps, abstract thoughts, or unnecessary character names.
-- Family-friendly; no gore, sexual content, politics, real people, or real brands.
-
-ORIGINALITY — do not reuse or closely echo these recent town rules:
+    avoid = "\\n".join(f"- {r}" for r in recent[-15:] if r) or "- none"
+    return f"""Write one original, high-retention animated YouTube Short in the "In this town..." format.
+Narration language: {lang}. First spoken sentence must start exactly with "{hook}".
+Create a clear, instantly understandable strange town rule with a visible consequence.
+Use a relatable first-person newcomer as hero, with an immediate personal stake.
+Choose a fresh premise; do not copy or closely echo these recent rules:
 {avoid}
-Also vary the underlying story mechanism, emotional stake, character roles, setting, and payoff.
-Do not default to the same "everyone must do X" joke every episode.
 
-VISUAL DIRECTION:
-The target is polished, original, blocky game-style 3D animation commonly seen in this Shorts format
-(not flat clip-art and not generic primitive scenes). Use consistent recurring character designs,
-expressive readable faces, clear silhouettes, colorful detailed town sets, strong foreground action,
-and camera variety. Each scene must have a distinct visual event that can be understood on a phone.
-Keep the hero's appearance identical in every scene. Use supporting characters only when needed.
-The first frame must visibly demonstrate the rule, not just show characters standing.
+STORY: 10-13 scenes; 85-110 spoken words total; 6-10 words per scene ideally,
+never more than 13. Open with the rule and its consequence, show two concrete examples,
+escalate through cause and effect, add a surprising twist around 70-75%, and end with
+a visual punchline paying off the rule. Every scene adds a new action or reveal.
+No filler, generic CTA, gore, sexual content, politics, real people, or real brands.
 
-Structured scene fields — use only these values:
-- location: street, city, park, house, kitchen, bedroom, shop, school, beach
-- time: day, sunset, night
-- camera: wide, medium, close, closeup, low; vary deliberately, not randomly
-- expression: happy, laugh, shocked, angry, sad, smug, scared, confused, neutral
-- pose: idle, wave, point, arms_up, cheer, jump, facepalm, cover, shrug, run, shock, angry, dance, sad
-- props (0-3 per scene): crate, cone, balloon, tree, ball, car, bench, lamp, umbrella, cake, sign, fence, fridge, bin, table, tv, calendar
-- colors: red, blue, green, yellow, orange, purple, pink, white, black, gray, brown, teal, navy, lime
-- hat: none, cap, tophat, crown, beanie, hair_<color>, spiky_<color>, long_<color>
-- skin: yellow, tan, brown, pale
-Define a cast of 2-3 characters (hero first). Every scene lists 1-3 cast members with
-an expression and pose matching that exact moment. Change camera/location when the action changes.
-Never put text, logos, or brand names in the visuals.
+VISUALS: polished colorful blocky 3D game-animation direction, readable phone-sized
+composition, clear silhouettes, expressive faces, varied camera angles and locations.
+Keep each character's clothing/skin/hat identical in every scene. The first shot must
+show the rule in action. Narration and image must depict the same action.
 
-Return ONLY valid JSON with exactly this structure:
+OUTPUT RULES:
+- Return only the structured JSON requested. No explanations or Markdown.
+- Cast: 2-3 characters, hero first. Each scene uses 1-3 cast IDs.
+- Every scene has one short spoken sentence and one main visible action.
+- Vary the story mechanism, emotional stake, setting, character roles and payoff.
+- rule must be one short English sentence; title max 70 characters, no hashtags.
+- tags: 5-8 short relevant tags.
+- location: street, city, park, house, kitchen, bedroom, shop, school, beach.
+- time: day, sunset, night. camera: wide, medium, close, closeup, low.
+- expression: happy, laugh, shocked, angry, sad, smug, scared, confused, neutral.
+- pose: idle, wave, point, arms_up, cheer, jump, facepalm, cover, shrug, run, shock, angry, dance, sad.
+- props: 0-3 from crate, cone, balloon, tree, ball, car, bench, lamp, umbrella, cake,
+  sign, fence, fridge, bin, table, tv, calendar.
+- colors: red, blue, green, yellow, orange, purple, pink, white, black, gray, brown, teal, navy, lime.
+- skin: yellow, tan, brown, pale. hat: none, cap, tophat, crown, beanie,
+  hair_<color>, spiky_<color>, long_<color>.
+
+JSON shape (all keys required):
 {{
- "title": "curiosity-driven but accurate title, max 70 chars, no hashtags",
- "rule": "one short English sentence describing the town rule",
- "description": "1-2 concise sentences describing the actual story",
- "tags": ["5-8 relevant short tags"],
- "cast": [{{"id": "hero", "name": "Bob", "shirt": "red", "pants": "navy", "skin": "yellow", "hat": "cap", "hat_color": "blue"}}],
- "scenes": [{{"text": "one spoken sentence", "location": "street", "time": "day", "camera": "medium",
-   "characters": [{{"id": "hero", "expression": "shocked", "pose": "arms_up"}}], "props": ["cone"]}}]
+ "title":"...",
+ "rule":"...",
+ "description":"...",
+ "tags":["..."],
+ "cast":[{{"id":"hero","name":"...","shirt":"red","pants":"navy","skin":"yellow","hat":"cap","hat_color":"blue"}}],
+ "scenes":[{{"text":"...","location":"street","time":"day","camera":"medium",
+ "characters":[{{"id":"hero","expression":"shocked","pose":"arms_up"}}],"props":["cone"]}}]
 }}"""
+
 
 def call_llm(prompt):
     """Generuje tekst przez skonfigurowanego dostawcę LLM."""
@@ -176,7 +144,8 @@ def call_llm(prompt):
         model = LLM_MODEL or "gemini-2.5-flash"
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
         body = {"contents": [{"parts": [{"text": prompt}]}],
-                "generationConfig": {"temperature": 1.1, "responseMimeType": "application/json"}}
+                "generationConfig": {"temperature": 1.0, "maxOutputTokens": 2200,
+                                     "responseMimeType": "application/json"}}
         r = requests.post(url, json=body, headers={"x-goog-api-key": os.environ["LLM_API_KEY"]}, timeout=90)
         r.raise_for_status()
         return r.json()["candidates"][0]["content"]["parts"][0]["text"]
@@ -192,34 +161,52 @@ def call_llm(prompt):
 
 
 def gemini_script(recent):  # nazwa historyczna: działa z każdym dostawcą
-    last = None
-    for attempt in range(4):
-        try:
-            text = call_llm(build_prompt(recent))
-            data = extract_json_object(text)
-            validate_script(data)
-            return data
-        except Exception as e:  # noqa: BLE001
-            last = e
-            log(f"LLM próba {attempt + 1} nieudana: {e}")
-            time.sleep(4 * (attempt + 1))
-    raise RuntimeError(f"Nie udało się wygenerować scenariusza: {last}")
+    # Groq retries rate limits inside llm_client; never resend the full prompt
+    # four times after schema/validation failures.
+    response_text = call_llm(build_prompt(recent))
+    data = extract_json_object(response_text)
+    validate_script(data)
+    return data
 
 
 def validate_script(d):
-    for k in ("title", "rule", "description", "tags", "scenes"):
-        if k not in d:
-            raise ValueError(f"brak pola {k}")
-    if not 10 <= len(d["scenes"]) <= 13:
+    if not isinstance(d, dict):
+        raise ValueError("scenariusz musi być obiektem JSON")
+    for key in ("title", "rule", "description", "tags", "cast", "scenes"):
+        if key not in d:
+            raise ValueError(f"brak pola {key}")
+    if not isinstance(d["title"], str) or not d["title"].strip() or len(d["title"]) > 70:
+        raise ValueError("tytuł musi mieć 1-70 znaków")
+    for key in ("rule", "description"):
+        if not isinstance(d[key], str) or not d[key].strip():
+            raise ValueError(f"pole {key} musi być niepustym tekstem")
+    if not isinstance(d["tags"], list) or not 5 <= len(d["tags"]) <= 8:
+        raise ValueError("scenariusz musi mieć 5-8 tagów")
+    if not isinstance(d["cast"], list) or not 2 <= len(d["cast"]) <= 3:
+        raise ValueError("obsada musi mieć 2-3 postacie")
+    cast_ids = {str(c.get("id", "")) for c in d["cast"] if isinstance(c, dict)}
+    if len(cast_ids) != len(d["cast"]) or "" in cast_ids:
+        raise ValueError("obsada ma nieprawidłowe lub powtórzone identyfikatory")
+    if not isinstance(d["scenes"], list) or not 10 <= len(d["scenes"]) <= 13:
         raise ValueError("scenariusz musi mieć 10-13 scen")
+
     spoken = []
-    for s in d["scenes"]:
-        if not s.get("text"):
-            raise ValueError("pusta scena")
-        words = s["text"].split()
+    for index, scene in enumerate(d["scenes"], 1):
+        if not isinstance(scene, dict) or not isinstance(scene.get("text"), str) or not scene["text"].strip():
+            raise ValueError(f"scena {index}: brak tekstu")
+        words = scene["text"].split()
         if len(words) > 13:
-            raise ValueError("zdanie w scenie jest za długie (maks. 13 słów)")
+            raise ValueError(f"scena {index}: zdanie jest za długie (maks. 13 słów)")
         spoken.extend(words)
+        characters = scene.get("characters")
+        if not isinstance(characters, list) or not 1 <= len(characters) <= 3:
+            raise ValueError(f"scena {index}: wymaga 1-3 postaci")
+        for character in characters:
+            if not isinstance(character, dict) or character.get("id") not in cast_ids:
+                raise ValueError(f"scena {index}: postać nie należy do obsady")
+        props = scene.get("props")
+        if not isinstance(props, list) or len(props) > 3:
+            raise ValueError(f"scena {index}: maksymalnie 3 rekwizyty")
     if not 85 <= len(spoken) <= 110:
         raise ValueError(f"scenariusz musi mieć 85-110 słów, ma {len(spoken)}")
     if not d["scenes"][0]["text"].lower().startswith(HOOK[LANGUAGE].lower().rstrip(",")):
