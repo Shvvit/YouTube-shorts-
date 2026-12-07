@@ -6,6 +6,7 @@ from llm_client import (
     SCRIPT_SCHEMA,
     call_openai_compatible,
     extract_json_object,
+    normalize_script_visuals,
 )
 
 
@@ -48,6 +49,42 @@ class LLMClientTests(unittest.TestCase):
         self.assertEqual(body["response_format"]["type"], "json_schema")
         self.assertIs(body["response_format"]["json_schema"]["strict"], True)
         self.assertTrue(any("prompt=900" in " ".join(map(str, entry)) for entry in logs))
+
+
+    def test_visual_schema_uses_strings_and_normalizes_unknown_labels(self):
+        scene_props = SCRIPT_SCHEMA["properties"]["scenes"]["items"]["properties"]
+        self.assertNotIn("enum", scene_props["location"])
+        self.assertNotIn("enum", scene_props["time"])
+        self.assertNotIn("enum", scene_props["camera"])
+        character_props = scene_props["characters"]["items"]["properties"]
+        self.assertNotIn("enum", character_props["expression"])
+        self.assertNotIn("enum", character_props["pose"])
+
+        script = {"scenes": [{
+            "location": "downtown", "time": "morning", "camera": "close-up",
+            "characters": [{"expression": "astonished", "pose": "walking"}],
+        }]}
+        changed = normalize_script_visuals(script)
+        self.assertEqual(changed, 5)
+        scene = script["scenes"][0]
+        self.assertEqual(scene["location"], "city")
+        self.assertEqual(scene["time"], "day")
+        self.assertEqual(scene["camera"], "closeup")
+        self.assertEqual(scene["characters"][0]["expression"], "shocked")
+        self.assertEqual(scene["characters"][0]["pose"], "run")
+
+    def test_unknown_visual_labels_fall_back_safely(self):
+        script = {"scenes": [{
+            "location": "moonbase", "time": "midnight-ish", "camera": "drone_orbit",
+            "characters": [{"expression": "astonished_mega", "pose": "teleport"}],
+        }]}
+        normalize_script_visuals(script)
+        scene = script["scenes"][0]
+        self.assertEqual(scene["location"], "street")
+        self.assertEqual(scene["time"], "day")
+        self.assertEqual(scene["camera"], "medium")
+        self.assertEqual(scene["characters"][0]["expression"], "happy")
+        self.assertEqual(scene["characters"][0]["pose"], "idle")
 
     def test_429_waits_and_retries_same_model(self):
         limited = self.response(429, {
