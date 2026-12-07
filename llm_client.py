@@ -41,6 +41,8 @@ SCRIPT_SCHEMA = {
                 "type": "object",
                 "properties": {
                     "text": {"type": "string"},
+                    "visual": {"type": "string"},
+                    "action": {"type": "string"},
                     "location": {"type": "string"},
                     "time": {"type": "string"},
                     "camera": {"type": "string"},
@@ -59,7 +61,7 @@ SCRIPT_SCHEMA = {
                     },
                     "props": {"type": "array", "items": {"type": "string"}},
                 },
-                "required": ["text", "location", "time", "camera", "characters", "props"],
+                "required": ["text", "visual", "action", "location", "time", "camera", "characters", "props"],
                 "additionalProperties": False,
             },
         },
