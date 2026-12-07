@@ -143,7 +143,8 @@ JSON shape (all keys required):
  "description":"...",
  "tags":["..."],
  "cast":[{{"id":"hero","name":"...","shirt":"red","pants":"navy","skin":"yellow","hat":"cap","hat_color":"blue"}}],
- "scenes":[{{"text":"...","location":"street","time":"day","camera":"medium",
+ "scenes":[{{"text":"...","visual":"visible composition","action":"physical movement and result",
+ "location":"street","time":"day","camera":"medium",
  "characters":[{{"id":"hero","expression":"shocked","pose":"arms_up"}}],"props":["cone"]}}]
 }}"""
 
