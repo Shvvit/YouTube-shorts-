@@ -326,28 +326,21 @@ window.setup=function(tl){
   renderer.setPixelRatio(1);
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.setSize(W,H);
-  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  // GitHub Actions uses software WebGL (SwiftShader). Disable expensive per-frame
+  // shadow maps and multi-pass post-processing while keeping native 1080p output.
+  renderer.shadowMap.enabled=false;
   document.body.appendChild(renderer.domElement);
   scene=new THREE.Scene();
   camera=new THREE.PerspectiveCamera(68,W/H,0.1,160);
   hemi=new THREE.HemisphereLight('#ffffff','#666655',1.0);scene.add(hemi);
-  sun=new THREE.DirectionalLight('#ffffff',2.6);sun.position.set(-7,13,9);sun.castShadow=true;
-  sun.shadow.mapSize.set(1024,1024);const sc=sun.shadow.camera;sc.left=-10;sc.right=10;sc.top=10;sc.bottom=-10;sc.near=1;sc.far=40;sun.shadow.bias=-0.0004;
-  scene.add(sun);scene.add(sun.target);
+  sun=new THREE.DirectionalLight('#ffffff',2.6);sun.position.set(-7,13,9);sun.castShadow=false;
+  scene.add(sun);
   fill=new THREE.PointLight('#ffe6b4',0,40,1.2);fill.position.set(0,7,4);scene.add(fill);
   skyMesh=new THREE.Mesh(new THREE.SphereGeometry(150,24,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,
     uniforms:{top:{value:new THREE.Color('#5fa5f5')},hor:{value:new THREE.Color('#c8e6fa')}},
     vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
     fragmentShader:'uniform vec3 top;uniform vec3 hor;varying vec3 vP;void main(){float h=clamp(normalize(vP).y*1.6+0.05,0.0,1.0);gl_FragColor=vec4(mix(hor,top,h),1.0);}'}));
   scene.add(skyMesh);
-  const rt=new THREE.WebGLRenderTarget(W,H,{type:THREE.HalfFloatType,samples:4});
-  composer=new EffectComposer(renderer,rt);composer.setSize(W,H);
-  composer.addPass(new RenderPass(scene,camera));
-  if(tl.dof!==false){bokeh=new BokehPass(scene,camera,{focus:6,aperture:0.0032,maxblur:0.011});composer.addPass(bokeh);}
-  gradePass=new ShaderPass({uniforms:{tDiffuse:{value:null},vig:{value:0.32},warm:{value:new THREE.Vector3(1.05,1.0,0.93)},con:{value:1.1}},
-    vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-    fragmentShader:'uniform sampler2D tDiffuse;uniform float vig;uniform vec3 warm;uniform float con;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);vec3 col=c.rgb*warm;col=(col-0.18)*con+0.18;vec2 d=vUv-0.5;float v=1.0-dot(d,d)*vig*2.6;col*=clamp(v,0.0,1.0);gl_FragColor=vec4(max(col,0.0),c.a);}'});
-  composer.addPass(gradePass);composer.addPass(new OutputPass());
   window.__ready2=true;
 };
 
@@ -363,9 +356,7 @@ window.frame=function(t){
   camera.position.set(Math.sin(lt*0.7+i)*0.2+hx,C.h+Math.sin(lt*0.5)*0.05+hy,d);
   camera.lookAt(0,C.t,0);
   const sgn=(i%2?-1:1);camera.rotateZ(C.tilt*sgn+Math.sin(lt*1.3)*0.012);
-  if(bokeh){const f0=chars.find(c=>!c.bg);const tgt=f0?new THREE.Vector3(f0.root.position.x,2.0,f0.root.position.z):new THREE.Vector3(0,2,0);
-    bokeh.uniforms['focus'].value=camera.position.distanceTo(tgt);}
-  composer.render();
+  renderer.render(scene,camera);
   return renderer.domElement.toDataURL('image/png').slice(22);
 };
 window.__ready=true;
