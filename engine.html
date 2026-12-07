@@ -125,7 +125,7 @@ function makeChar(c, parent){
   const legs=[],arms=[];
   for(const side of [-1,1]){
     const hip=new THREE.Group();hip.position.set(side*0.26,1.0,0);body.add(hip);
-    box(hip,0.48,0.96,0.48,pants,0,-0.49,0,{r:0.09,cast:true,fabric:true});box(hip,0.56,0.10,0.70,'#242630',0,-1.08,0.10,{r:0.04,cast:true});box(hip,0.54,0.20,0.68,side<0?'#f0e9df':'#e5e9f2',0,-0.99,0.10,{r:0.07,cast:true});legs.push(hip);
+    box(hip,0.48,0.96,0.48,pants,0,-0.49,0,{r:0.09,cast:true,fabric:true});box(hip,0.56,0.10,0.70,'#242630',0,-0.96,0.10,{r:0.04,cast:true});box(hip,0.54,0.20,0.68,side<0?'#f0e9df':'#e5e9f2',0,-0.86,0.10,{r:0.07,cast:true});legs.push(hip);
   }
   cyl(body,0.32,0.32,0.22,skin,0,2.02,0,{cast:true});
   box(body,1.08,1.08,0.58,shirt,0,1.48,0,{r:0.13,cast:true,fabric:true});
