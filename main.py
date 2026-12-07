@@ -25,6 +25,7 @@ from pathlib import Path
 import requests
 from PIL import Image, ImageDraw, ImageFilter
 from video_quality import validate_video
+from llm_client import call_openai_compatible, extract_json_object
 
 ROOT = Path(__file__).parent
 STATE_FILE = ROOT / "used_topics.json"
@@ -170,7 +171,7 @@ Return ONLY valid JSON with exactly this structure:
 }}"""
 
 def call_llm(prompt):
-    """Zwraca surowy tekst odpowiedzi modelu (powinien być JSON-em)."""
+    """Generuje tekst przez skonfigurowanego dostawcę LLM."""
     if LLM_PROVIDER == "gemini":
         model = LLM_MODEL or "gemini-2.5-flash"
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
@@ -179,23 +180,15 @@ def call_llm(prompt):
         r = requests.post(url, json=body, headers={"x-goog-api-key": os.environ["LLM_API_KEY"]}, timeout=90)
         r.raise_for_status()
         return r.json()["candidates"][0]["content"]["parts"][0]["text"]
-    models = [LLM_MODEL] if LLM_MODEL else ["llama-3.3-70b-versatile", "openai/gpt-oss-120b",
-                                            "openai/gpt-oss-20b", "llama-3.1-8b-instant"]
-    last = None
-    for model in models:
-        body = {"model": model, "temperature": 1.0,
-                "response_format": {"type": "json_object"},
-                "messages": [{"role": "user", "content": prompt}]}
-        r = requests.post(LLM_BASE_URL.rstrip("/") + "/chat/completions", json=body,
-                          headers={"Authorization": f"Bearer {os.environ['LLM_API_KEY']}"}, timeout=90)
-        if r.status_code == 200:
-            log(f"Model: {model}")
-            return r.json()["choices"][0]["message"]["content"]
-        last = f"{r.status_code} dla modelu {model}: {r.text[:300]}"
-        log("Błąd API:", last)
-        if r.status_code not in (400, 404):  # np. 401/429 - zmiana modelu nic nie da
-            break
-    raise RuntimeError(last)
+
+    return call_openai_compatible(
+        prompt=prompt,
+        api_key=os.environ["LLM_API_KEY"],
+        base_url=LLM_BASE_URL,
+        model=LLM_MODEL or None,
+        provider=LLM_PROVIDER,
+        logger=log,
+    )
 
 
 def gemini_script(recent):  # nazwa historyczna: działa z każdym dostawcą
@@ -203,8 +196,7 @@ def gemini_script(recent):  # nazwa historyczna: działa z każdym dostawcą
     for attempt in range(4):
         try:
             text = call_llm(build_prompt(recent))
-            text = re.sub(r"^```(?:json)?|```$", "", text.strip(), flags=re.M).strip()
-            data = json.loads(text)
+            data = extract_json_object(text)
             validate_script(data)
             return data
         except Exception as e:  # noqa: BLE001
