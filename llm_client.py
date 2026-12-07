@@ -1,41 +1,153 @@
-"""Robust OpenAI-compatible LLM calls used by the Shorts generator."""
+"""Reliable, token-conscious Groq/OpenAI-compatible chat completions."""
 import json
-
+import re
+import time
 
 
 DEFAULT_GROQ_MODELS = (
     "openai/gpt-oss-20b",
     "openai/gpt-oss-120b",
-    "llama-3.3-70b-versatile",
-    "llama-3.1-8b-instant",
 )
+
+# GPT-OSS supports strict structured outputs on Groq. All fields are required
+# and every object rejects unknown keys, as required by strict mode.
+SCRIPT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "title": {"type": "string"},
+        "rule": {"type": "string"},
+        "description": {"type": "string"},
+        "tags": {"type": "array", "items": {"type": "string"}},
+        "cast": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "id": {"type": "string"},
+                    "name": {"type": "string"},
+                    "shirt": {"type": "string"},
+                    "pants": {"type": "string"},
+                    "skin": {"type": "string"},
+                    "hat": {"type": "string"},
+                    "hat_color": {"type": "string"},
+                },
+                "required": ["id", "name", "shirt", "pants", "skin", "hat", "hat_color"],
+                "additionalProperties": False,
+            },
+        },
+        "scenes": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "text": {"type": "string"},
+                    "location": {"type": "string", "enum": ["street", "city", "park", "house", "kitchen", "bedroom", "shop", "school", "beach"]},
+                    "time": {"type": "string", "enum": ["day", "sunset", "night"]},
+                    "camera": {"type": "string", "enum": ["wide", "medium", "close", "closeup", "low"]},
+                    "characters": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {"type": "string"},
+                                "expression": {"type": "string", "enum": ["happy", "laugh", "shocked", "angry", "sad", "smug", "scared", "confused", "neutral"]},
+                                "pose": {"type": "string", "enum": ["idle", "wave", "point", "arms_up", "cheer", "jump", "facepalm", "cover", "shrug", "run", "shock", "angry", "dance", "sad"]},
+                            },
+                            "required": ["id", "expression", "pose"],
+                            "additionalProperties": False,
+                        },
+                    },
+                    "props": {"type": "array", "items": {"type": "string"}},
+                },
+                "required": ["text", "location", "time", "camera", "characters", "props"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    "required": ["title", "rule", "description", "tags", "cast", "scenes"],
+    "additionalProperties": False,
+}
 
 
 def _error_description(response):
     try:
         payload = response.json()
     except (ValueError, json.JSONDecodeError):
-        return response.text[:500], ""
+        return str(getattr(response, "text", ""))[:1000], ""
     error = payload.get("error", {}) if isinstance(payload, dict) else {}
     if isinstance(error, dict):
         code = str(error.get("code") or error.get("type") or "")
         message = str(error.get("message") or payload)
+        failed = error.get("failed_generation")
+        if failed:
+            message += " | failed_generation: " + str(failed)
     else:
         code, message = "", str(error or payload)
-    return message[:500], code.lower()
+    return message[:1500], code.lower()
+
+
+def _duration_seconds(value):
+    """Parse Groq reset durations such as '3.4s', '1m2.5s', or numeric seconds."""
+    if value is None:
+        return None
+    raw = str(value).strip().lower()
+    try:
+        return max(0.0, float(raw))
+    except ValueError:
+        pass
+    match = re.fullmatch(r"(?:(\d+(?:\.\d+)?)m)?(?:(\d+(?:\.\d+)?)s)?", raw)
+    if not match or not any(match.groups()):
+        return None
+    return float(match.group(1) or 0) * 60 + float(match.group(2) or 0)
+
+
+def _rate_limit_wait(response, message):
+    headers = getattr(response, "headers", {}) or {}
+    for key in ("retry-after", "x-ratelimit-reset-tokens", "x-ratelimit-reset-requests"):
+        value = next((v for k, v in headers.items() if k.lower() == key), None)
+        seconds = _duration_seconds(value)
+        if seconds is not None:
+            return seconds + 0.25
+    match = re.search(r"try again in\s+([0-9.]+)s", message, re.IGNORECASE)
+    return float(match.group(1)) + 0.25 if match else 10.0
+
+
+def _response_content(response, model_id, logger):
+    payload = response.json()
+    choices = payload.get("choices") or []
+    if not choices:
+        raise RuntimeError(f"{model_id}: API nie zwróciło żadnego wyboru.")
+    choice = choices[0]
+    finish_reason = choice.get("finish_reason")
+    usage = payload.get("usage") or {}
+    if usage:
+        logger(
+            "Zużycie tokenów:",
+            f"prompt={usage.get('prompt_tokens', '?')}",
+            f"completion={usage.get('completion_tokens', '?')}",
+            f"total={usage.get('total_tokens', '?')}",
+            f"finish_reason={finish_reason or '?'}",
+        )
+    if finish_reason == "length":
+        raise RuntimeError(
+            f"{model_id}: odpowiedź ucięta przez limit tokenów "
+            f"(completion_tokens={usage.get('completion_tokens', '?')})."
+        )
+    message = choice.get("message") or {}
+    content = message.get("content")
+    if not isinstance(content, str) or not content.strip():
+        raise RuntimeError(f"{model_id}: API zwróciło pustą odpowiedź.")
+    return content
 
 
 def call_openai_compatible(prompt, api_key, base_url, model=None, provider="groq",
-                           logger=print, post=None):
-    """Call a chat-completions endpoint with model-aware JSON compatibility.
-
-    GPT-OSS requires include_reasoning=false when only the final JSON payload
-    is wanted. If a provider rejects JSON mode with json_validate_failed,
-    retry that same model once with an explicit JSON-only prompt.
-    """
+                           logger=print, post=None, sleep_fn=None, max_rate_retries=2):
+    """Call a compatible endpoint with strict JSON schema and bounded rate-limit retries."""
     if post is None:
         import requests
         post = requests.post
+    sleep_fn = sleep_fn or time.sleep
+
     if model:
         models = [model]
     elif provider.lower() == "groq":
@@ -51,55 +163,63 @@ def call_openai_compatible(prompt, api_key, base_url, model=None, provider="groq
         body = {
             "model": model_id,
             "temperature": 1.0,
-            "response_format": {"type": "json_object"},
-            "messages": [{"role": "user", "content": prompt}],
+            "max_completion_tokens": 2200,
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "short_script",
+                    "strict": True,
+                    "schema": SCRIPT_SCHEMA,
+                },
+            },
+            "messages": [
+                {"role": "system", "content": "You write concise, original, high-retention animated Shorts scripts. Return only the requested structured data."},
+                {"role": "user", "content": prompt},
+            ],
         }
         if model_id.startswith("openai/gpt-oss-"):
             body["include_reasoning"] = False
+            body["reasoning_effort"] = "low"
 
-        response = post(endpoint, json=body, headers=headers, timeout=90)
-        if response.status_code == 200:
-            logger(f"Model: {model_id}")
-            content = response.json()["choices"][0]["message"].get("content")
-            if not isinstance(content, str) or not content.strip():
-                last_error = f"{model_id}: API zwróciło pustą odpowiedź."
-                logger(last_error)
+        rate_attempt = 0
+        while True:
+            try:
+                response = post(endpoint, json=body, headers=headers, timeout=90)
+            except Exception as exc:
+                raise RuntimeError(f"Błąd połączenia z API ({model_id}): {exc}") from exc
+
+            if response.status_code == 200:
+                logger(f"Model: {model_id}")
+                return _response_content(response, model_id, logger)
+
+            message, code = _error_description(response)
+            last_error = f"{response.status_code} dla modelu {model_id}: {message}"
+            logger("Błąd API:", last_error)
+
+            if response.status_code == 429:
+                if rate_attempt >= max_rate_retries:
+                    raise RuntimeError(
+                        last_error + " | Wyczerpano ograniczone ponowienia limitu; "
+                        "nie przełączam modelu, aby nie zużywać kolejnych tokenów."
+                    )
+                wait = _rate_limit_wait(response, message)
+                if wait > 60:
+                    raise RuntimeError(
+                        last_error + f" | API wymaga oczekiwania {wait:.1f}s; "
+                        "zatrzymuję próbę zamiast wykonywać kolejne kosztowne żądania."
+                    )
+                rate_attempt += 1
+                logger(f"Limit Groq (429): czekam {wait:.1f}s i ponawiam ten sam model "
+                       f"({rate_attempt}/{max_rate_retries}).")
+                sleep_fn(wait)
                 continue
-            return content
 
-        message, code = _error_description(response)
-        last_error = f"{response.status_code} dla modelu {model_id}: {message}"
-        logger("Błąd API:", last_error)
-
-        # Groq can reject JSON-constrained generation for a particular model.
-        # Retry once without response_format instead of discarding the model.
-        if response.status_code == 400 and (
-            code == "json_validate_failed" or "json_validate_failed" in message.lower()
-        ):
-            fallback = dict(body)
-            fallback.pop("response_format", None)
-            fallback["messages"] = [{
-                "role": "user",
-                "content": prompt + (
-                    "\n\nReturn exactly one valid JSON object. Do not use Markdown fences, "
-                    "comments, or any text before or after the JSON."
-                ),
-            }]
-            retry = post(endpoint, json=fallback, headers=headers, timeout=90)
-            if retry.status_code == 200:
-                logger(f"Model: {model_id} (tryb zgodności JSON)")
-                content = retry.json()["choices"][0]["message"].get("content")
-                if isinstance(content, str) and content.strip():
-                    return content
-                last_error = f"{model_id}: ponowna próba zwróciła pustą odpowiedź."
-            else:
-                retry_message, _ = _error_description(retry)
-                last_error = f"{retry.status_code} dla modelu {model_id} (ponowna próba): {retry_message}"
-                logger("Błąd API:", last_error)
-
-        # Authentication, quota and server errors are not fixed by changing model.
-        if response.status_code not in (400, 404):
-            break
+            # A 404 means this model is unavailable. Only then try the next
+            # configured GPT-OSS model. 400/schema errors and auth/quota/server
+            # errors must not trigger more large prompt submissions.
+            if response.status_code == 404:
+                break
+            raise RuntimeError(last_error)
 
     raise RuntimeError(last_error)
 
@@ -120,7 +240,6 @@ def extract_json_object(text):
     except json.JSONDecodeError:
         pass
 
-    # Find the first complete top-level object while respecting quoted braces.
     start = cleaned.find("{")
     if start < 0:
         raise ValueError("Odpowiedź modelu nie zawiera obiektu JSON.")
