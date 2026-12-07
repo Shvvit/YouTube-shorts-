@@ -99,15 +99,25 @@ Choose a fresh premise; do not copy or closely echo these recent rules:
 {avoid}
 
 STORY: 10-13 scenes; 85-110 spoken words total; 6-10 words per scene ideally,
-never more than 13. Open with the rule and its consequence, show two concrete examples,
-escalate through cause and effect, add a surprising twist around 70-75%, and end with
-a visual punchline paying off the rule. Every scene adds a new action or reveal.
-No filler, generic CTA, gore, sexual content, politics, real people, or real brands.
+never more than 13. Open with the rule already causing a visible problem. Build a clear
+cause-and-effect chain, show two distinct examples, escalate the danger or embarrassment,
+place a surprising twist at 70-75%, then finish with a visual payoff that resolves the
+opening problem. Each scene must change the situation; never repeat a static reaction.
 
-VISUALS: polished colorful blocky 3D game-animation direction, readable phone-sized
-composition, clear silhouettes, expressive faces, varied camera angles and locations.
-Keep each character's clothing/skin/hat identical in every scene. The first shot must
-show the rule in action. Narration and image must depict the same action.
+VISUAL DIRECTION: premium, cinematic, colorful 3D game animation. Treat every scene as
+a directed shot, not a slideshow. Use a strong foreground subject, layered midground and
+recognizable background. Alternate wide establishing shots, low-angle action shots,
+over-the-shoulder shots and expressive close-ups. Change location when the story moves.
+Keep hero identity, face, outfit and colors consistent across all scenes; supporting
+characters must look distinct. Every scene MUST include:
+- visual: one concrete, detailed description of exactly what the viewer sees (not narration)
+- action: one physical action with movement and a visible result
+- camera: choose wide, medium, close, closeup or low to fit the action
+- characters: 1-3 cast IDs with a pose and expression that match the action
+- props: 0-3 specific objects that participate in the action
+Avoid empty streets, identical backgrounds, characters merely standing/waving, random
+decorative props, and captions-as-the-only-visual-change. No scene may reuse the same
+camera framing and location for more than two consecutive scenes.
 
 OUTPUT RULES:
 - Return only the structured JSON requested. No explanations or Markdown.
@@ -210,6 +220,10 @@ def validate_script(d):
         props = scene.get("props")
         if not isinstance(props, list) or len(props) > 3:
             raise ValueError(f"scena {index}: maksymalnie 3 rekwizyty")
+        for field in ("visual", "action"):
+            value = scene.get(field)
+            if value is not None and (not isinstance(value, str) or len(value) > 600):
+                raise ValueError(f"scena {index}: pole {field} musi być krótkim tekstem")
     if not 85 <= len(spoken) <= 110:
         raise ValueError(f"scenariusz musi mieć 85-110 słów, ma {len(spoken)}")
     if not d["scenes"][0]["text"].lower().startswith(HOOK[LANGUAGE].lower().rstrip(",")):
@@ -438,6 +452,8 @@ def build_scene_specs(data, work, seed, with_faces=True):
             "camera": safe_choice(sc.get("camera"), ["wide", "medium", "close", "closeup", "low"], "medium"),
             "characters": chars,
             "props": [str(p) for p in (sc.get("props") or [])][:4],
+            "visual": str(sc.get("visual") or sc.get("text") or "")[:500],
+            "action": str(sc.get("action") or sc.get("visual") or sc.get("text") or "")[:300],
             "faces": {"happy": faces["happy"]} if with_faces else {},
             "seed": (seed + sum(ord(ch) for ch in loc)) % 1_000_000,
             "out": str(work / f"r3d_{i}.png"),
@@ -454,7 +470,11 @@ def render_3d(data, work, seed):
     spec_path = work / "spec.json"
     spec_path.write_text(json.dumps({"width": RENDER_W, "height": RENDER_H, "samples": RENDER_SAMPLES,
                                      "scenes": specs}), encoding="utf-8")
-    cmd = [blender_cmd(), "-b", "--factory-startup", "-noaudio", "-P", str(ROOT / "render3d.py"),
+    # GitHub Actions runs on Linux: filenames are case-sensitive.
+    renderer_script = ROOT / "Render3d.py"
+    if not renderer_script.is_file():
+        raise FileNotFoundError(f"Brak skryptu renderera Blender: {renderer_script}")
+    cmd = [blender_cmd(), "-b", "--factory-startup", "-noaudio", "-P", str(renderer_script),
            "--", str(spec_path)]
     log("Render 3D w Blenderze...")
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=1500)
