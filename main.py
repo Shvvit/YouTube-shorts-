@@ -88,27 +88,55 @@ def save_state(state):
 def build_prompt(recent):
     lang = "English" if LANGUAGE == "en" else "Polish"
     hook = HOOK[LANGUAGE]
-    avoid = "\n".join(f"- {r}" for r in recent[-40:]) or "- (none yet)"
-    return f"""You write scripts for viral 35-45 second vertical comedy shorts in the "In this town..." format.
+    avoid = "\\n".join(f"- {r}" for r in recent[-40:]) or "- (none yet)"
+    return f"""You are an expert YouTube Shorts comedy storyteller. Create ONE highly engaging 35-45 second
+vertical short in the recognizable "In this town..." format. Optimize for viewer retention and
+shareability, but never promise virality or use misleading clickbait.
 
-Language of all narration: {lang}.
+Language of ALL narration: {lang}.
 
-STRUCTURE (strict):
-1. Scene 1 starts exactly with "{hook}" and states ONE absurd, funny, family-friendly rule of the town.
-2. The narrator is the hero in FIRST PERSON ("I"), a newcomer to the town. Scenes 2-3: introduce yourself (name + one trait) and show why the rule is a real problem for you.
-3. Scenes 4-6: the hero tries to deal with it, escalating and funny.
-4. Around 70% of the story: a surprising TWIST that complicates things.
-5. Last 1-2 scenes: resolve the story with a punchline that clearly calls back to the rule from scene 1.
+BEFORE WRITING (internal only; do not output this analysis):
+- Invent 3 genuinely different town-rule premises.
+- Compare them for instant clarity, visual comedy, originality, escalating consequences,
+  and a satisfying ending. Pick the strongest premise; do not combine weak ideas.
+- Reject premises that need explanation, depend on obscure knowledge, or resemble recent episodes.
 
-STYLE: short punchy sentences (max 14 words each), 8 to 10 scenes, 90-115 words total, fast comedic rhythm,
-no violence, no real people, no real brands, no politics, no sexual content.
-Make every episode feel different: vary the kind of rule (food, colors, clothing, noise, jobs, weather,
-animals, school, shopping, sleeping, transport...), the hero and the type of twist.
+STORY DESIGN (strict):
+1. OPENING, first sentence: start exactly with "{hook}". Immediately reveal one specific,
+   absurd town rule AND its surprising consequence. The viewer should understand the joke instantly.
+   No greeting, setup, rhetorical filler, or "welcome to".
+2. Make the narrator the first-person newcomer and the hero. Introduce a memorable name and
+   one clear trait quickly; connect the rule to a personal problem.
+3. Build a simple cause-and-effect chain. Each scene must make the situation funnier,
+   riskier, more awkward, or harder to escape. Avoid unrelated random jokes.
+4. RETENTION: plant a small unanswered question or comic complication early. Every scene must
+   add new information, a visual gag, or a meaningful escalation. Use a new reveal or reversal
+   every 1-2 scenes; never repeat the same point in different words.
+5. TWIST: around 65-75% of the story, reveal a surprising but logically prepared fact that
+   makes the hero's problem worse or changes its meaning.
+6. PAYOFF: the final scene resolves the opening rule with a memorable punchline or ironic reversal.
+   The ending must feel earned and connect clearly to the opening. Do not end with a generic CTA.
+7. Keep the plot understandable with the sound off too: describe clear, drawable actions and
+   expressions, not abstract thoughts. Narration and visuals must describe the same moment.
 
-DO NOT reuse or closely echo these recent rules:
+PACE AND LANGUAGE:
+- 8-10 scenes, 90-115 spoken words total, suitable for 35-45 seconds at a lively pace.
+- Each scene has 1 concise spoken sentence; max 14 words per sentence.
+- Use concrete nouns and active verbs. Vary sentence openings and rhythm.
+- Remove filler, exposition, repeated information, generic phrases, and unnecessary names.
+- Family-friendly comedy; no violence, real people, real brands, politics, or sexual content.
+- Make the humor specific to THIS rule and THIS hero, not interchangeable with another story.
+
+ORIGINALITY:
+- Vary the rule category (food, colors, clothing, noise, jobs, weather, animals, school,
+  shopping, sleeping, transport, etc.), hero personality, location sequence, and twist mechanism.
+- Do not reuse or closely echo these recent rules:
 {avoid}
+- Also avoid repeating the same story mechanism even if the rule wording changes.
 
-VISUALS: the video is rendered in 3D as colorful toy-like blocky characters (cube heads, simple limbs) in a toy town.
+VISUALS: the video is rendered in 3D as colorful toy-like blocky characters (cube heads, simple limbs)
+in a toy town. Every scene must be visually distinct enough to read instantly on a phone screen.
+Use one clear main action per scene, expressive poses, and varied camera framing.
 You must describe every scene with STRUCTURED fields from these allowed values only:
 - location: street, city, park, house, kitchen, bedroom, shop, school, beach
 - time: day, sunset, night
@@ -123,17 +151,16 @@ Define a "cast" of 2-3 characters (the hero first). Every scene lists 1-3 charac
 expression and pose that match the narration at that moment. Change location/camera when the story moves.
 Never put text, logos or brand names in anything visual.
 
-Return ONLY valid JSON:
+Return ONLY valid JSON, with exactly this structure and no extra keys:
 {{
- "title": "catchy title, max 70 chars, no hashtags",
+ "title": "curiosity-driven, accurate title, max 70 chars, no hashtags",
  "rule": "the town rule in one short English sentence",
- "description": "1-2 sentence description",
- "tags": ["5-8 short tags"],
+ "description": "1-2 concise sentences describing the actual story",
+ "tags": ["5-8 relevant short tags"],
  "cast": [{{"id": "hero", "name": "Bob", "shirt": "red", "pants": "navy", "skin": "yellow", "hat": "cap", "hat_color": "blue"}}],
- "scenes": [{{"text": "narration sentence", "location": "street", "time": "day", "camera": "medium",
+ "scenes": [{{"text": "one spoken sentence", "location": "street", "time": "day", "camera": "medium",
    "characters": [{{"id": "hero", "expression": "shocked", "pose": "arms_up"}}], "props": ["cone"]}}]
 }}"""
-
 
 def call_llm(prompt):
     """Zwraca surowy tekst odpowiedzi modelu (powinien być JSON-em)."""
