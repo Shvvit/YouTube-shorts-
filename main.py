@@ -90,7 +90,7 @@ def build_prompt(recent):
     """Krótki prompt: zachowuje wymagania kreatywne, ale ogranicza koszt TPM."""
     lang = "English" if LANGUAGE == "en" else "Polish"
     hook = HOOK[LANGUAGE]
-    avoid = "\\n".join(f"- {r}" for r in recent[-15:] if r) or "- none"
+    avoid = "\n".join(f"- {r}" for r in recent[-15:] if r) or "- none"
     return f"""Write one original, high-retention animated YouTube Short in the "In this town..." format.
 Narration language: {lang}. First spoken sentence must start exactly with "{hook}".
 Create a clear, instantly understandable strange town rule with a visible consequence.
