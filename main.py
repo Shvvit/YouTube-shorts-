@@ -22,6 +22,7 @@ from pathlib import Path
 
 import requests
 from PIL import Image, ImageDraw, ImageFilter
+from video_quality import validate_video
 
 ROOT = Path(__file__).parent
 STATE_FILE = ROOT / "used_topics.json"
@@ -43,10 +44,10 @@ DRY_RUN = os.getenv("DRY_RUN", "0") == "1"
 PRIVACY = os.getenv("PRIVACY_STATUS", "public")  # public / unlisted / private
 USE_AI_IMAGES = os.getenv("USE_AI_IMAGES", "1") == "1"  # awaryjnie, gdy render 3D zawiedzie
 RENDERER = os.getenv("RENDERER", "three").lower()  # three (animacja 3D) / blender (stopklatki) / simple
-ANIM_W = int(os.getenv("ANIM_W", "576"))
-ANIM_H = int(os.getenv("ANIM_H", "1024"))
-ANIM_FPS = int(os.getenv("ANIM_FPS", "24"))
-ANIM_DOF = os.getenv("ANIM_DOF", "1") == "1"  # rozmycie tła; wyłącz (0), jeśli render trwa za długo
+ANIM_W = int(os.getenv("ANIM_W", "1080"))
+ANIM_H = int(os.getenv("ANIM_H", "1920"))
+ANIM_FPS = int(os.getenv("ANIM_FPS", "30"))
+ANIM_DOF = os.getenv("ANIM_DOF", "0") == "1"  # rozmycie tła; wyłącz (0), jeśli render trwa za długo
 RENDER_W = int(os.getenv("RENDER_W", "720"))
 RENDER_H = int(os.getenv("RENDER_H", "1280"))
 RENDER_SAMPLES = int(os.getenv("RENDER_SAMPLES", "48"))
@@ -603,25 +604,29 @@ def render_animation(data, voice_parts, work, seed):
             page = browser.new_page(viewport={"width": ANIM_W, "height": ANIM_H})
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
-            page.goto(f"http://127.0.0.1:{port}/engine.html")
+            page.goto(f"http://127.0.0.1:{port}/engine.html", wait_until="networkidle")
             page.wait_for_function("window.__ready===true", timeout=60000)
             page.evaluate("tl => setup(tl)", timeline)
             ff = subprocess.Popen(
-                ["ffmpeg", "-y", "-f", "image2pipe", "-framerate", str(ANIM_FPS), "-c:v", "mjpeg", "-i", "-",
-                 "-vf", f"scale={W}:{H}:flags=lanczos,format=yuv420p", "-c:v", "libx264", "-preset", "veryfast",
-                 "-crf", "20", "-r", str(ANIM_FPS), str(out)],
-                stdin=subprocess.PIPE, stderr=subprocess.DEVNULL)
+                ["ffmpeg", "-y", "-f", "image2pipe", "-framerate", str(ANIM_FPS), "-vcodec", "png", "-i", "-",
+                 "-vf", f"scale={W}:{H}:flags=lanczos,setsar=1,format=yuv420p", "-c:v", "libx264",
+                 "-preset", "medium", "-crf", "18", "-r", str(ANIM_FPS), "-movflags", "+faststart", str(out)],
+                stdin=subprocess.PIPE, stderr=subprocess.PIPE)
             frames = int(math.ceil(total * ANIM_FPS))
-            log(f"Render animacji 3D: {frames} klatek ({ANIM_W}x{ANIM_H})...")
+            log(f"Render animacji 3D: {frames} klatek ({ANIM_W}x{ANIM_H}), PNG bez strat...")
             for f in range(frames):
-                ff.stdin.write(base64.b64decode(page.evaluate(f"frame({f / ANIM_FPS:.5f})")))
-                if f and f % 300 == 0:
+                frame_data = base64.b64decode(page.evaluate(f"frame({f / ANIM_FPS:.5f})"))
+                ff.stdin.write(frame_data)
+                if f and f % 150 == 0:
                     log(f"  klatka {f}/{frames}")
             ff.stdin.close()
-            ff.wait(timeout=300)
+            ff_stderr = ff.stderr.read().decode("utf-8", errors="replace") if ff.stderr else ""
+            ff.wait(timeout=900)
+            if ff.returncode != 0:
+                raise RuntimeError(f"FFmpeg render zakończył się kodem {ff.returncode}: {ff_stderr[-2500:]}")
             browser.close()
             if errors:
-                log("Błędy strony:", errors[:3])
+                raise RuntimeError("Błędy JavaScript w renderze: " + " | ".join(errors[:5]))
         if out.exists() and out.stat().st_size > 10000:
             return out
     except Exception as e:  # noqa: BLE001
@@ -669,8 +674,8 @@ def assemble(voice_parts, images, work, out_path, video=None):
     else:
         fc = "[1:a]anull[a]"
     cmd += ["-filter_complex", fc, "-vf", "ass=subs.ass", "-map", "0:v", "-map", "[a]",
-            "-t", f"{total:.2f}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
-            "-pix_fmt", "yuv420p", "-r", str(FPS), "-c:a", "aac", "-b:a", "160k",
+            "-t", f"{total:.2f}", "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+            "-profile:v", "high", "-pix_fmt", "yuv420p", "-r", str(FPS), "-c:a", "aac", "-b:a", "192k",
             "-movflags", "+faststart", str(out_path.resolve())]
     run(cmd, cwd=work)
     return total
@@ -738,6 +743,8 @@ def make_one(state):
         video = render_animation(data, voice_parts, work, seed)
         images = [] if video else make_images(data, work, seed)
         total = assemble(voice_parts, images, work, out_path, video=video)
+    validate_video(out_path, expected_duration=total)
+    log(f"Kontrola jakości MP4: OK (1080x1920, H.264/AAC, {total:.1f}s, pełne dekodowanie)")
     log(f"Wideo gotowe: {out_path} ({total:.1f}s)")
     if DRY_RUN:
         log("DRY_RUN - pomijam upload.")
