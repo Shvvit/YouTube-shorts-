@@ -357,7 +357,7 @@ window.frame=function(t){
   camera.lookAt(0,C.t,0);
   const sgn=(i%2?-1:1);camera.rotateZ(C.tilt*sgn+Math.sin(lt*1.3)*0.012);
   renderer.render(scene,camera);
-  return renderer.domElement.toDataURL('image/png').slice(22);
+  return;
 };
 window.__ready=true;
 </script></body></html>
