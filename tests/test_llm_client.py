@@ -1,70 +1,159 @@
-import json
 import unittest
 from unittest.mock import Mock
 
-from llm_client import call_openai_compatible, extract_json_object
+from llm_client import (
+    DEFAULT_GROQ_MODELS,
+    SCRIPT_SCHEMA,
+    call_openai_compatible,
+    extract_json_object,
+)
 
 
 class LLMClientTests(unittest.TestCase):
-    def response(self, status, payload=None, text=""):
+    def response(self, status, payload=None, text="", headers=None):
         result = Mock()
         result.status_code = status
         result.text = text
+        result.headers = headers or {}
         result.json.return_value = payload or {}
         return result
 
-    def test_gpt_oss_disables_reasoning_and_returns_json(self):
-        success = self.response(200, {"choices": [{"message": {"content": '{"ok": true}'}}]})
+    def success(self, content='{"ok": true}', finish_reason="stop", usage=None):
+        return self.response(200, {
+            "choices": [{"finish_reason": finish_reason, "message": {"content": content}}],
+            "usage": usage or {"prompt_tokens": 900, "completion_tokens": 500, "total_tokens": 1400},
+        })
+
+    def test_groq_defaults_to_supported_gpt_oss_only(self):
+        self.assertEqual(DEFAULT_GROQ_MODELS, ("openai/gpt-oss-20b", "openai/gpt-oss-120b"))
+        self.assertEqual(SCRIPT_SCHEMA["required"], [
+            "title", "rule", "description", "tags", "cast", "scenes"
+        ])
+        self.assertIs(SCRIPT_SCHEMA["additionalProperties"], False)
+
+    def test_gpt_oss_uses_strict_schema_and_bounded_completion(self):
+        success = self.success()
         post = Mock(return_value=success)
-        result = call_openai_compatible("prompt", "key", "https://api.groq.com/openai/v1",
-                                        post=post, logger=lambda *_: None)
+        logs = []
+        result = call_openai_compatible(
+            "short prompt", "key", "https://api.groq.com/openai/v1",
+            post=post, logger=lambda *args: logs.append(args), sleep_fn=lambda _: None,
+        )
         self.assertEqual(result, '{"ok": true}')
         body = post.call_args.kwargs["json"]
         self.assertEqual(body["model"], "openai/gpt-oss-20b")
         self.assertIs(body["include_reasoning"], False)
-        self.assertEqual(body["response_format"], {"type": "json_object"})
+        self.assertEqual(body["reasoning_effort"], "low")
+        self.assertEqual(body["max_completion_tokens"], 2200)
+        self.assertEqual(body["response_format"]["type"], "json_schema")
+        self.assertIs(body["response_format"]["json_schema"]["strict"], True)
+        self.assertTrue(any("prompt=900" in " ".join(map(str, entry)) for entry in logs))
 
-    def test_json_validate_failed_retries_same_model_without_json_mode(self):
-        failed = self.response(400, {"error": {"code": "json_validate_failed", "message": "invalid"}})
-        success = self.response(200, {"choices": [{"message": {"content": '{"ok": true}'}}]})
-        post = Mock(side_effect=[failed, success])
-        result = call_openai_compatible("prompt", "key", "https://api.groq.com/openai/v1",
-                                        post=post, logger=lambda *_: None)
+    def test_429_waits_and_retries_same_model(self):
+        limited = self.response(429, {
+            "error": {"message": "Rate limit reached. Please try again in 3.465s."}
+        })
+        success = self.success()
+        post = Mock(side_effect=[limited, success])
+        waits = []
+        result = call_openai_compatible(
+            "prompt", "key", "https://api.groq.com/openai/v1",
+            post=post, logger=lambda *_: None, sleep_fn=waits.append,
+        )
         self.assertEqual(result, '{"ok": true}')
         self.assertEqual(post.call_count, 2)
-        retry_body = post.call_args.kwargs["json"]
-        self.assertNotIn("response_format", retry_body)
-        self.assertIs(retry_body["include_reasoning"], False)
-        self.assertIn("valid JSON object", retry_body["messages"][0]["content"])
+        self.assertAlmostEqual(waits[0], 3.715, places=3)
+        self.assertEqual(post.call_args_list[0].kwargs["json"]["model"], "openai/gpt-oss-20b")
+        self.assertEqual(post.call_args_list[1].kwargs["json"]["model"], "openai/gpt-oss-20b")
 
-    def test_404_moves_to_next_default_model(self):
+    def test_429_header_takes_priority(self):
+        limited = self.response(429, {"error": {"message": "rate limited"}},
+                                headers={"retry-after": "5"})
+        success = self.success()
+        post = Mock(side_effect=[limited, success])
+        waits = []
+        call_openai_compatible(
+            "prompt", "key", "https://api.groq.com/openai/v1",
+            post=post, logger=lambda *_: None, sleep_fn=waits.append,
+        )
+        self.assertEqual(waits, [5.25])
+
+    def test_repeated_429_stops_without_switching_models(self):
+        limited = self.response(429, {
+            "error": {"message": "Rate limit. Please try again in 1s."}
+        })
+        post = Mock(return_value=limited)
+        with self.assertRaisesRegex(RuntimeError, "Wyczerpano ograniczone ponowienia"):
+            call_openai_compatible(
+                "prompt", "key", "https://api.groq.com/openai/v1",
+                post=post, logger=lambda *_: None, sleep_fn=lambda _: None,
+                max_rate_retries=1,
+            )
+        self.assertEqual(post.call_count, 2)
+        self.assertTrue(all(c.kwargs["json"]["model"] == "openai/gpt-oss-20b"
+                            for c in post.call_args_list))
+
+    def test_404_moves_to_next_gpt_oss_model(self):
         missing = self.response(404, {"error": {"message": "model not found"}})
-        success = self.response(200, {"choices": [{"message": {"content": '{"ok": true}'}}]})
-        post = Mock(side_effect=[missing, success])
-        call_openai_compatible("prompt", "key", "https://api.groq.com/openai/v1",
-                               post=post, logger=lambda *_: None)
+        post = Mock(side_effect=[missing, self.success()])
+        call_openai_compatible(
+            "prompt", "key", "https://api.groq.com/openai/v1",
+            post=post, logger=lambda *_: None, sleep_fn=lambda _: None,
+        )
         self.assertEqual(post.call_count, 2)
         self.assertEqual(post.call_args.kwargs["json"]["model"], "openai/gpt-oss-120b")
+
+    def test_schema_error_stops_without_repeating_large_prompt(self):
+        invalid = self.response(400, {
+            "error": {
+                "code": "json_validate_failed",
+                "message": "Failed to validate JSON",
+                "failed_generation": "truncated output",
+            }
+        })
+        post = Mock(return_value=invalid)
+        with self.assertRaisesRegex(RuntimeError, "failed_generation"):
+            call_openai_compatible(
+                "large prompt", "key", "https://api.groq.com/openai/v1",
+                post=post, logger=lambda *_: None, sleep_fn=lambda _: None,
+            )
+        self.assertEqual(post.call_count, 1)
 
     def test_authentication_error_stops_fallback(self):
         unauthorized = self.response(401, {"error": {"message": "bad key"}})
         post = Mock(return_value=unauthorized)
         with self.assertRaisesRegex(RuntimeError, "401"):
-            call_openai_compatible("prompt", "key", "https://api.groq.com/openai/v1",
-                                   post=post, logger=lambda *_: None)
+            call_openai_compatible(
+                "prompt", "key", "https://api.groq.com/openai/v1",
+                post=post, logger=lambda *_: None, sleep_fn=lambda _: None,
+            )
         self.assertEqual(post.call_count, 1)
 
     def test_custom_model_is_not_silently_replaced(self):
         missing = self.response(404, {"error": {"message": "model not found"}})
         post = Mock(return_value=missing)
         with self.assertRaisesRegex(RuntimeError, "my-custom-model"):
-            call_openai_compatible("prompt", "key", "https://api.groq.com/openai/v1",
-                                   model="my-custom-model", post=post, logger=lambda *_: None)
+            call_openai_compatible(
+                "prompt", "key", "https://api.groq.com/openai/v1",
+                model="my-custom-model", post=post, logger=lambda *_: None,
+                sleep_fn=lambda _: None,
+            )
         self.assertEqual(post.call_count, 1)
+
+    def test_length_finish_reason_is_reported(self):
+        post = Mock(return_value=self.success(finish_reason="length"))
+        with self.assertRaisesRegex(RuntimeError, "ucięta przez limit tokenów"):
+            call_openai_compatible(
+                "prompt", "key", "https://api.groq.com/openai/v1",
+                post=post, logger=lambda *_: None, sleep_fn=lambda _: None,
+            )
 
     def test_extract_json_with_markdown_or_surrounding_text(self):
         self.assertEqual(extract_json_object('```json\n{"x": 1}\n```'), {"x": 1})
-        self.assertEqual(extract_json_object('Here is the result:\n{"x": {"y": "}"}}\nDone.'), {"x": {"y": "}"}})
+        self.assertEqual(
+            extract_json_object('Here is the result:\n{"x": {"y": "}"}}\nDone.'),
+            {"x": {"y": "}"}},
+        )
 
 
 if __name__ == "__main__":
