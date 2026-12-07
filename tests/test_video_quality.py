@@ -59,7 +59,7 @@ class VideoQualityTests(unittest.TestCase):
 
     def test_rejects_wrong_aspect_ratio(self):
         with self.assertRaisesRegex(VideoValidationError, "not 9:16"):
-            self.run_validation(metadata(1080, 1800))
+            self.run_validation(metadata(1200, 1920))
 
 
 if __name__ == "__main__":
