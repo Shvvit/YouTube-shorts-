@@ -308,6 +308,58 @@ let skyMesh, hemi, sun, fill;
 
 function disposeGroup(g){if(!g)return;g.traverse(o=>{if(o.geometry)o.geometry.dispose();});scene.remove(g);}
 
+let storyGroup=null, storyMotion=[];
+
+function buildStoryVisual(sc){
+  if(storyGroup) disposeGroup(storyGroup);
+  storyMotion=[];
+  storyGroup=new THREE.Group();
+  group.add(storyGroup);
+  const words=[sc.action,sc.visual,sc.text].filter(Boolean).join(' ').toLowerCase();
+  const addBox=(w,h,d,c,x,y,z,o={})=>box(storyGroup,w,h,d,c,x,y,z,{cast:true,r:0.08,...o});
+  if(/elevator|lift|floor|late|speaks|talks/.test(words)){
+    // Readable hero set-piece: a lit elevator shaft with moving doors and a floor display.
+    addBox(2.5,6.6,0.35,'#303a4d',3.3,3.3,-4.4,{rough:0.35});
+    addBox(2.15,5.9,0.18,'#111923',3.3,3.25,-4.18,{rough:0.25});
+    addBox(0.13,5.9,0.24,'#e7b85b',2.2,3.25,-4.0);
+    addBox(0.13,5.9,0.24,'#e7b85b',4.4,3.25,-4.0);
+    const left=box(storyGroup,1.0,4.7,0.12,'#8fa6bd',2.78,3.05,-3.96,{r:0.05,rough:0.28,cast:true});
+    const right=box(storyGroup,1.0,4.7,0.12,'#607b98',3.82,3.05,-3.96,{r:0.05,rough:0.28,cast:true});
+    addBox(2.3,0.22,0.28,'#f3c65e',3.3,6.35,-3.95);
+    addBox(0.72,0.9,0.12,'#151c27',4.75,5.2,-4.0,{r:0.08});
+    addBox(0.5,0.55,0.04,'#80f2d0',4.75,5.25,-3.91,{emit:1.5,rough:0.2});
+    const indicator=box(storyGroup,0.12,0.65,0.08,'#f7d36b',4.75,4.55,-3.9,{r:0.04,emit:0.5});
+    storyMotion.push(t=>{const open=0.5+0.5*Math.sin(t*2.7);left.position.x=2.78-open*0.42;right.position.x=3.82+open*0.42;indicator.scale.y=0.7+0.3*Math.sin(t*5);});
+  } else if(/clock|time|minute|hour|midnight|deadline/.test(words)){
+    const x=3.2,y=3.7,z=-4.2;
+    cyl(storyGroup,3.4,3.4,0.28,'#26354c',x,y,z,{rot:[Math.PI/2,0,0],rough:0.3,cast:true});
+    cyl(storyGroup,3.05,3.05,0.12,'#f4e9cf',x,y,z+0.2,{rot:[Math.PI/2,0,0],rough:0.55});
+    for(let k=0;k<12;k++){const a=k*Math.PI/6; sph(storyGroup,0.12,0.12,0.12,'#29364b',x+1.25*Math.sin(a),y+1.25*Math.cos(a),z+0.29);}
+    const hand1=box(storyGroup,0.09,1.15,0.06,'#26354c',x,y+0.48,z+0.34,{r:0.03});
+    const hand2=box(storyGroup,0.07,0.78,0.06,'#d94f4f',x+0.31,y,z+0.35,{r:0.03});
+    storyMotion.push(t=>{hand1.rotation.z=-t*0.7;hand2.rotation.z=-t*4.2;});
+  } else if(/door|portal|gate|entrance|exit|disappear|teleport/.test(words)){
+    addBox(0.32,4.8,0.5,'#26364d',3.2,2.4,-4.4);
+    addBox(0.32,4.8,0.5,'#26364d',5.35,2.4,-4.4);
+    addBox(2.45,0.32,0.5,'#d7ad62',4.28,4.8,-4.4);
+    addBox(1.95,4.15,0.12,'#4e8acb',4.28,2.25,-4.1,{emit:0.65,rough:0.2});
+    const ring=sph(storyGroup,1.35,2.0,0.08,'#7ce8ff',4.28,2.35,-3.95,{emit:1.0,rough:0.2});
+    storyMotion.push(t=>{ring.scale.x=1.1+0.12*Math.sin(t*4);ring.scale.y=1.5+0.18*Math.sin(t*4+1);});
+  } else if(/water|flood|wave|ocean|sea|rain|river/.test(words)){
+    addBox(12,0.16,8,'#258acb',0,0.12,-6,{rough:0.18,emit:0.12});
+    for(let k=0;k<8;k++){const w=0.7+k*0.08;const wave=sph(storyGroup,w,0.10,0.22,k%2?'#75d7ed':'#3aa8df',-4+k*1.1,0.3+(k%3)*0.1,-4.8-k*0.25,{rough:0.2});storyMotion.push(t=>{wave.position.y=0.25+0.18*Math.sin(t*3+k);});}
+  } else if(/money|coin|gold|cash|rich|price|pay/.test(words)){
+    for(let k=0;k<9;k++){const x=2.6+(k%3)*0.62,y=0.35+Math.floor(k/3)*0.38,z=-4.2+(k%2)*0.25;
+      const coin=cyl(storyGroup,0.42,0.42,0.12,k%2?'#f5c84b':'#e6a92e',x,y,z,{rot:[Math.PI/2,0,0],rough:0.22,cast:true});
+      storyMotion.push(t=>{coin.rotation.y=Math.sin(t*2+k)*0.16;});}
+  } else {
+    // Every other scene gets a designed, story-relevant stage marker instead of empty scenery.
+    const glow=sph(storyGroup,1.2,1.2,0.12,'#ffd36a',3.5,2.7,-4.0,{emit:0.8,rough:0.25});
+    const ring=cyl(storyGroup,2.3,2.3,0.08,'#f0b84c',3.5,0.25,-4.0,{rot:[0,0,0],rough:0.35});
+    storyMotion.push(t=>{glow.scale.setScalar(1+0.08*Math.sin(t*4));ring.rotation.y=t*0.25;});
+  }
+}
+
 function buildScene(i){
   disposeGroup(group);chars=[];group=new THREE.Group();scene.add(group);
   const sc=TL.scenes[i];rnd=mulberry(sc.seed||1);
@@ -318,6 +370,7 @@ function buildScene(i){
   sun.color.set(S.sun);sun.intensity=S.sunI*(interior?0.4:1);
   fill.intensity=(time==='night'||interior)?(time==='night'?(interior?3.2:1.6):0.9):0;
   buildLocation(group,sc.location,time,rnd);
+  buildStoryVisual(sc);
   const list=(sc.characters||[]).slice(0,4),n=list.length,cam=sc.camera in CAMS?sc.camera:'medium';
   const sp={wide:2.6,medium:1.9,close:1.35,closeup:1.2,low:1.7}[cam];
   const xs={1:[0],2:[-sp*.62,sp*.62],3:[-sp,0,sp],4:[-sp*1.4,-sp*.47,sp*.47,sp*1.4]}[n]||[0];
@@ -362,6 +415,7 @@ window.frame=function(t){
   if(i!==cur)buildScene(i);
   const sc=TL.scenes[i],lt=t-sc.t0,dur=sc.t1-sc.t0,p=clamp(lt/dur,0,1);
   chars.forEach((ch,k)=>animChar(ch,lt+(ch.bg?k*0.37:0),ch.idx||0));
+  storyMotion.forEach(fn=>fn(lt));
   const cam=sc.camera in CAMS?sc.camera:'medium',C=CAMS[cam];
   let d=C.d-(cam==='closeup'?0.5:1.0)*p;if(i===0)d*=1-0.3*(1-easeOutCubic(clamp(lt/0.55,0,1)));
   const hx=Math.sin(lt*1.7+i)*0.06,hy=Math.sin(lt*2.3+i*2)*0.04;
