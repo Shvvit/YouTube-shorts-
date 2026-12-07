@@ -607,23 +607,31 @@ def render_animation(data, voice_parts, work, seed):
             page.goto(f"http://127.0.0.1:{port}/engine.html", wait_until="networkidle")
             page.wait_for_function("window.__ready===true", timeout=60000)
             page.evaluate("tl => setup(tl)", timeline)
-            ff = subprocess.Popen(
-                ["ffmpeg", "-y", "-f", "image2pipe", "-framerate", str(ANIM_FPS), "-vcodec", "png", "-i", "-",
-                 "-vf", f"scale={W}:{H}:flags=lanczos,setsar=1,format=yuv420p", "-c:v", "libx264",
-                 "-preset", "medium", "-crf", "18", "-r", str(ANIM_FPS), "-movflags", "+faststart", str(out)],
-                stdin=subprocess.PIPE, stderr=subprocess.PIPE)
-            frames = int(math.ceil(total * ANIM_FPS))
-            log(f"Render animacji 3D: {frames} klatek ({ANIM_W}x{ANIM_H}), PNG bez strat...")
-            for f in range(frames):
-                frame_data = base64.b64decode(page.evaluate(f"frame({f / ANIM_FPS:.5f})"))
-                ff.stdin.write(frame_data)
-                if f and f % 150 == 0:
-                    log(f"  klatka {f}/{frames}")
-            ff.stdin.close()
-            ff_stderr = ff.stderr.read().decode("utf-8", errors="replace") if ff.stderr else ""
-            ff.wait(timeout=900)
-            if ff.returncode != 0:
-                raise RuntimeError(f"FFmpeg render zakończył się kodem {ff.returncode}: {ff_stderr[-2500:]}")
+            ff_log_path = work / "ffmpeg-render.log"
+            with ff_log_path.open("wb") as ff_log:
+                ff = subprocess.Popen(
+                    ["ffmpeg", "-y", "-f", "image2pipe", "-framerate", str(ANIM_FPS), "-vcodec", "png", "-i", "-",
+                     "-vf", f"scale={W}:{H}:flags=lanczos,setsar=1,format=yuv420p", "-c:v", "libx264",
+                     "-preset", "medium", "-crf", "18", "-r", str(ANIM_FPS), "-movflags", "+faststart", str(out)],
+                    stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=ff_log)
+                frames = int(math.ceil(total * ANIM_FPS))
+                log(f"Render animacji 3D: {frames} klatek ({ANIM_W}x{ANIM_H}), PNG bez strat...")
+                for f in range(frames):
+                    frame_data = base64.b64decode(page.evaluate(f"frame({f / ANIM_FPS:.5f})"))
+                    ff.stdin.write(frame_data)
+                    if f and f % 150 == 0:
+                        log(f"  klatka {f}/{frames}")
+                ff.stdin.close()
+                try:
+                    ff.wait(timeout=900)
+                except subprocess.TimeoutExpired:
+                    ff.kill()
+                    ff.wait(timeout=10)
+                    raise RuntimeError("FFmpeg przekroczył limit 15 minut podczas kodowania animacji.")
+                ff_log.seek(0)
+                ff_stderr = ff_log.read().decode("utf-8", errors="replace")
+                if ff.returncode != 0:
+                    raise RuntimeError(f"FFmpeg render zakończył się kodem {ff.returncode}: {ff_stderr[-2500:]}")
             browser.close()
             if errors:
                 raise RuntimeError("Błędy JavaScript w renderze: " + " | ".join(errors[:5]))
@@ -634,7 +642,16 @@ def render_animation(data, voice_parts, work, seed):
     finally:
         if ff and ff.poll() is None:
             ff.kill()
+            try:
+                ff.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                log("Nie udało się szybko zamknąć procesu FFmpeg.")
         server.terminate()
+        try:
+            server.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            server.kill()
+            server.wait(timeout=5)
     return None
 
 
