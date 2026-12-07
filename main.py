@@ -223,8 +223,8 @@ def validate_script(d):
             raise ValueError(f"scena {index}: maksymalnie 3 rekwizyty")
         for field in ("visual", "action"):
             value = scene.get(field)
-            if value is not None and (not isinstance(value, str) or len(value) > 600):
-                raise ValueError(f"scena {index}: pole {field} musi być krótkim tekstem")
+            if not isinstance(value, str) or not value.strip() or len(value) > 600:
+                raise ValueError(f"scena {index}: wymagane jest niepuste, krótkie pole {field}")
     if not 85 <= len(spoken) <= 110:
         raise ValueError(f"scenariusz musi mieć 85-110 słów, ma {len(spoken)}")
     if not d["scenes"][0]["text"].lower().startswith(HOOK[LANGUAGE].lower().rstrip(",")):
