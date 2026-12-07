@@ -6,6 +6,7 @@ Pipeline: Gemini (scenariusz) -> edge-tts (głos + czasy słów) -> obrazy
 (ruch kamery, napisy słowo po słowie, muzyka) -> YouTube Data API (upload).
 """
 import asyncio
+import http.server
 import json
 import os
 import random
@@ -15,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 import math
+import threading
 import time
 import urllib.parse
 from datetime import datetime, timezone
@@ -567,12 +569,11 @@ def make_images(data, work, seed):
 
 
 def render_animation(data, voice_parts, work, seed):
-    """Prawdziwa animacja 3D: three.js w headless Chromium, klatka po klatce -> ffmpeg. Zwraca ścieżkę mp4 lub None."""
+    """Renderuje klatki PNG bezstratnie; przesyła je z Chromium lokalnym HTTP zamiast base64 przez Playwright."""
     if RENDERER != "three":
         return None
     try:
-        import base64
-        import socket
+        from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
         from playwright.sync_api import sync_playwright
     except ImportError:
         log("Brak playwright - pomijam animację 3D.")
@@ -580,6 +581,7 @@ def render_animation(data, voice_parts, work, seed):
     if not (ROOT / "engine.html").exists() or not (ROOT / "node_modules" / "three").exists():
         log("Brak engine.html lub node_modules/three - pomijam animację 3D.")
         return None
+
     specs = build_scene_specs(data, work, seed, with_faces=False)
     t = 0.0
     for sp, (_, dur, _) in zip(specs, voice_parts):
@@ -587,54 +589,101 @@ def render_animation(data, voice_parts, work, seed):
         t += dur
     total = t
     timeline = {"w": ANIM_W, "h": ANIM_H, "fps": ANIM_FPS, "dof": ANIM_DOF, "scenes": specs}
-    sock = socket.socket()
-    sock.bind(("127.0.0.1", 0))
-    port = sock.getsockname()[1]
-    sock.close()
-    server = subprocess.Popen([sys.executable, "-m", "http.server", str(port), "--bind", "127.0.0.1"],
-                              cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     out = work / "video.mp4"
     ff = None
+    received = {"frames": 0}
+    frames = int(math.ceil(total * ANIM_FPS))
+
+    class FrameHandler(SimpleHTTPRequestHandler):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, directory=str(ROOT), **kwargs)
+
+        def log_message(self, *_args):
+            pass
+
+        def do_POST(self):
+            if self.path != "/__frame":
+                self.send_error(404)
+                return
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 20_000_000:
+                    self.send_error(413, "Invalid frame size")
+                    return
+                payload = self.rfile.read(length)
+                if len(payload) != length:
+                    self.send_error(400, "Incomplete frame")
+                    return
+                if ff is None or ff.stdin is None or ff.poll() is not None:
+                    self.send_error(503, "FFmpeg is not accepting frames")
+                    return
+                ff.stdin.write(payload)
+                received["frames"] += 1
+                if received["frames"] % 150 == 0:
+                    log(f"  klatka {received['frames']}/{frames}")
+                self.send_response(204)
+                self.end_headers()
+            except (BrokenPipeError, OSError, ValueError) as exc:
+                log(f"Błąd przesyłania klatki: {exc}")
+                try:
+                    self.send_error(500, "Frame transfer failed")
+                except OSError:
+                    pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), FrameHandler)
+    server_thread = threading.Thread(target=server.serve_forever, daemon=True)
+    server_thread.start()
+    port = server.server_address[1]
     try:
-        time.sleep(1.0)
         args = ["--use-angle=swiftshader", "--use-gl=angle", "--enable-unsafe-swiftshader",
                 "--ignore-gpu-blocklist", "--no-sandbox"]
         with sync_playwright() as p:
             browser = p.chromium.launch(args=args)
-            page = browser.new_page(viewport={"width": ANIM_W, "height": ANIM_H})
-            errors = []
-            page.on("pageerror", lambda e: errors.append(str(e)))
-            page.goto(f"http://127.0.0.1:{port}/engine.html", wait_until="networkidle")
-            page.wait_for_function("window.__ready===true", timeout=60000)
-            page.evaluate("tl => setup(tl)", timeline)
-            ff_log_path = work / "ffmpeg-render.log"
-            with ff_log_path.open("w+b") as ff_log:
-                ff = subprocess.Popen(
-                    ["ffmpeg", "-y", "-f", "image2pipe", "-framerate", str(ANIM_FPS), "-vcodec", "png", "-i", "-",
-                     "-vf", f"scale={W}:{H}:flags=lanczos,setsar=1,format=yuv420p", "-c:v", "libx264",
-                     "-preset", "medium", "-crf", "18", "-r", str(ANIM_FPS), "-movflags", "+faststart", str(out)],
-                    stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=ff_log)
-                frames = int(math.ceil(total * ANIM_FPS))
-                log(f"Render animacji 3D: {frames} klatek ({ANIM_W}x{ANIM_H}), PNG bez strat...")
-                for f in range(frames):
-                    frame_data = base64.b64decode(page.evaluate(f"frame({f / ANIM_FPS:.5f})"))
-                    ff.stdin.write(frame_data)
-                    if f and f % 150 == 0:
-                        log(f"  klatka {f}/{frames}")
-                ff.stdin.close()
-                try:
-                    ff.wait(timeout=900)
-                except subprocess.TimeoutExpired:
-                    ff.kill()
-                    ff.wait(timeout=10)
-                    raise RuntimeError("FFmpeg przekroczył limit 15 minut podczas kodowania animacji.")
-                ff_log.seek(0)
-                ff_stderr = ff_log.read().decode("utf-8", errors="replace")
-                if ff.returncode != 0:
-                    raise RuntimeError(f"FFmpeg render zakończył się kodem {ff.returncode}: {ff_stderr[-2500:]}")
-            browser.close()
-            if errors:
-                raise RuntimeError("Błędy JavaScript w renderze: " + " | ".join(errors[:5]))
+            try:
+                page = browser.new_page(viewport={"width": ANIM_W, "height": ANIM_H})
+                errors = []
+                page.on("pageerror", lambda e: errors.append(str(e)))
+                page.goto(f"http://127.0.0.1:{port}/engine.html", wait_until="networkidle")
+                page.wait_for_function("window.__ready===true", timeout=60000)
+                page.evaluate("tl => setup(tl)", timeline)
+
+                ff_log_path = work / "ffmpeg-render.log"
+                with ff_log_path.open("w+b") as ff_log:
+                    ff = subprocess.Popen(
+                        ["ffmpeg", "-y", "-f", "image2pipe", "-framerate", str(ANIM_FPS), "-vcodec", "png", "-i", "-",
+                         "-vf", f"scale={W}:{H}:flags=lanczos,setsar=1,format=yuv420p", "-c:v", "libx264",
+                         "-preset", "medium", "-crf", "18", "-r", str(ANIM_FPS), "-movflags", "+faststart", str(out)],
+                        stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=ff_log)
+                    log(f"Render animacji 3D: {frames} klatek ({ANIM_W}x{ANIM_H}), bezstratny PNG; transfer bez base64...")
+                    sent = page.evaluate("""async ({frames, fps}) => {
+                        const canvas = document.querySelector('canvas');
+                        if (!canvas) throw new Error('Nie znaleziono canvas renderera');
+                        for (let f = 0; f < frames; f++) {
+                            frame(f / fps);
+                            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+                            if (!blob) throw new Error('Nie udało się zakodować klatki PNG: ' + f);
+                            const response = await fetch('/__frame', {method: 'POST', body: blob});
+                            if (!response.ok) throw new Error('Odbiór klatki nieudany: ' + response.status);
+                        }
+                        return frames;
+                    }""", {"frames": frames, "fps": ANIM_FPS})
+                    if sent != frames or received["frames"] != frames:
+                        raise RuntimeError(f"Niepełny render: wysłano {sent}, odebrano {received['frames']} z {frames} klatek.")
+                    ff.stdin.close()
+                    try:
+                        ff.wait(timeout=900)
+                    except subprocess.TimeoutExpired:
+                        ff.kill()
+                        ff.wait(timeout=10)
+                        raise RuntimeError("FFmpeg przekroczył limit 15 minut podczas kodowania animacji.")
+                    ff_log.seek(0)
+                    ff_stderr = ff_log.read().decode("utf-8", errors="replace")
+                    if ff.returncode != 0:
+                        raise RuntimeError(f"FFmpeg render zakończył się kodem {ff.returncode}: {ff_stderr[-2500:]}")
+                if errors:
+                    raise RuntimeError("Błędy JavaScript w renderze: " + " | ".join(errors[:5]))
+            finally:
+                browser.close()
         if out.exists() and out.stat().st_size > 10000:
             return out
     except Exception as e:  # noqa: BLE001
@@ -646,14 +695,10 @@ def render_animation(data, voice_parts, work, seed):
                 ff.wait(timeout=10)
             except subprocess.TimeoutExpired:
                 log("Nie udało się szybko zamknąć procesu FFmpeg.")
-        server.terminate()
-        try:
-            server.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            server.kill()
-            server.wait(timeout=5)
+        server.shutdown()
+        server.server_close()
+        server_thread.join(timeout=5)
     return None
-
 
 # ---------------------------------------------------------------- montaż ---
 def make_clip(img, dur, out, idx):
