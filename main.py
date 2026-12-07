@@ -110,8 +110,8 @@ recognizable background. Alternate wide establishing shots, low-angle action sho
 over-the-shoulder shots and expressive close-ups. Change location when the story moves.
 Keep hero identity, face, outfit and colors consistent across all scenes; supporting
 characters must look distinct. Every scene MUST include:
-- visual: one concrete, detailed description of exactly what the viewer sees (not narration)
-- action: one physical action with movement and a visible result
+- visual: 8-14 words describing the exact visible composition (not narration)
+- action: 5-9 words describing physical movement and its visible result
 - camera: choose wide, medium, close, closeup or low to fit the action
 - characters: 1-3 cast IDs with a pose and expression that match the action
 - props: 0-3 specific objects that participate in the action
