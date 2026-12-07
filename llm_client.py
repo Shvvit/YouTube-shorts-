@@ -41,17 +41,17 @@ SCRIPT_SCHEMA = {
                 "type": "object",
                 "properties": {
                     "text": {"type": "string"},
-                    "location": {"type": "string", "enum": ["street", "city", "park", "house", "kitchen", "bedroom", "shop", "school", "beach"]},
-                    "time": {"type": "string", "enum": ["day", "sunset", "night"]},
-                    "camera": {"type": "string", "enum": ["wide", "medium", "close", "closeup", "low"]},
+                    "location": {"type": "string"},
+                    "time": {"type": "string"},
+                    "camera": {"type": "string"},
                     "characters": {
                         "type": "array",
                         "items": {
                             "type": "object",
                             "properties": {
                                 "id": {"type": "string"},
-                                "expression": {"type": "string", "enum": ["happy", "laugh", "shocked", "angry", "sad", "smug", "scared", "confused", "neutral"]},
-                                "pose": {"type": "string", "enum": ["idle", "wave", "point", "arms_up", "cheer", "jump", "facepalm", "cover", "shrug", "run", "shock", "angry", "dance", "sad"]},
+                                "expression": {"type": "string"},
+                                "pose": {"type": "string"},
                             },
                             "required": ["id", "expression", "pose"],
                             "additionalProperties": False,
@@ -222,6 +222,53 @@ def call_openai_compatible(prompt, api_key, base_url, model=None, provider="groq
             raise RuntimeError(last_error)
 
     raise RuntimeError(last_error)
+
+
+
+def normalize_script_visuals(data):
+    """Keep strict JSON structure while safely normalizing model-generated visual labels."""
+    if not isinstance(data, dict):
+        return 0
+    changed = 0
+
+    def choice(obj, key, allowed, default, aliases=None):
+        nonlocal changed
+        raw = obj.get(key)
+        value = str(raw or "").strip().lower().replace(" ", "_").replace("-", "_")
+        value = (aliases or {}).get(value, value)
+        if value not in allowed:
+            value = default
+        if raw != value:
+            changed += 1
+        obj[key] = value
+
+    scene_choices = {
+        "location": ({"street", "city", "park", "house", "kitchen", "bedroom", "shop", "school", "beach"}, "street",
+                     {"town": "city", "downtown": "city", "home": "house", "store": "shop"}),
+        "time": ({"day", "sunset", "night"}, "day",
+                 {"morning": "day", "afternoon": "day", "evening": "sunset", "dusk": "sunset"}),
+        "camera": ({"wide", "medium", "close", "closeup", "low"}, "medium",
+                   {"close_up": "closeup", "extreme_closeup": "closeup", "extreme_close_up": "closeup"}),
+    }
+    expressions = {"happy", "laugh", "shocked", "angry", "sad", "smug", "scared", "confused", "neutral"}
+    poses = {"idle", "wave", "point", "arms_up", "cheer", "jump", "facepalm", "cover", "shrug", "run", "shock", "angry", "dance", "sad"}
+    expression_aliases = {"surprised": "shocked", "surprise": "shocked", "astonished": "shocked",
+                          "laughing": "laugh", "smiling": "happy", "worried": "scared", "thinking": "confused"}
+    pose_aliases = {"standing": "idle", "stand": "idle", "waving": "wave", "pointing": "point",
+                    "running": "run", "walking": "run", "jumping": "jump", "dancing": "dance",
+                    "celebrate": "cheer", "celebrating": "cheer", "surprised": "shock",
+                    "surprise": "shock", "scared": "shock", "panic": "shock", "thinking": "facepalm"}
+    for scene in data.get("scenes", []) if isinstance(data.get("scenes"), list) else []:
+        if not isinstance(scene, dict):
+            continue
+        for key, (allowed, default, aliases) in scene_choices.items():
+            choice(scene, key, allowed, default, aliases)
+        for character in scene.get("characters", []) if isinstance(scene.get("characters"), list) else []:
+            if not isinstance(character, dict):
+                continue
+            choice(character, "expression", expressions, "happy", expression_aliases)
+            choice(character, "pose", poses, "idle", pose_aliases)
+    return changed
 
 
 def extract_json_object(text):
