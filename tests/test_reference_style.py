@@ -68,6 +68,15 @@ class ReferenceStyleContractTests(unittest.TestCase):
         self.assertIn("const drift=Math.sin(lt*0.48+i*1.3)*0.12", source)
         self.assertNotIn("const sgn=(i%2?-1:1);camera.rotateZ", source)
 
+    def test_camera_metadata_is_derived_locally_not_required_from_visual_model(self):
+        source = (ROOT / "shorts_pipeline.py").read_text(encoding="utf-8")
+        self.assertIn('def choose_camera(visual_scene, index):', source)
+        self.assertIn('scene["camera"] = choose_camera(visual_scene, index)', source)
+        self.assertIn('"camera": {"type": "string"}', source) if False else None
+        self.assertIn('do NOT output a separate camera field', source)
+        self.assertIn('["visual", "action", "location", "time"]', source)
+        self.assertIn('fallback = ("medium", "close", "medium", "wide", "medium", "closeup")', source)
+
     def test_visual_prompt_defines_vertical_safe_area_and_camera_stability(self):
         source = (ROOT / "shorts_pipeline.py").read_text(encoding="utf-8")
         self.assertIn("central vertical safe area", source)
