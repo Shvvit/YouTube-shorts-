@@ -258,6 +258,26 @@ function prop(g,kind,x,z,r,text){
 const PROPKEYS={crate:'crate',box:'crate',package:'crate',cone:'cone',balloon:'balloon',tree:'tree',plant:'tree',ball:'ball',car:'car',vehicle:'car',bus:'car',book:'book',diary:'book',chest:'chest',treasure:'chest',rocket:'rocket',spaceship:'spaceship',computer:'computer',monitor:'monitor',boat:'boat',ship:'boat',crystal:'crystal',gem:'crystal',backpack:'backpack',key:'key',phone:'phone',mobile:'phone',smartphone:'phone',clock:'clock',watch:'clock',door:'door',gate:'door',
   bench:'bench',chair:'bench',lamp:'lamp',umbrella:'umbrella',cake:'cake',pizza:'cake',food:'cake',donut:'cake',sign:'sign',board:'sign',fence:'fence',tv:'tv',television:'tv',fridge:'fridge',refrigerator:'fridge',bin:'bin',trash:'bin',calendar:'calendar',table:'table',desk:'table'};
 function normProp(n){n=String(n).toLowerCase();for(const k in PROPKEYS)if(n.includes(k))return PROPKEYS[k];return null;}
+function attachHeldProp(ch,kind){
+  const hand=ch.arms&&ch.arms[1];if(!hand)return false;
+  const x=0,y=-0.78,z=0.27;
+  if(kind==='phone'){
+    box(hand,0.25,0.43,0.055,'#202733',x,y,z,{r:0.035,rough:0.25,cast:true});
+    box(hand,0.205,0.34,0.018,'#68bde8',x,y+0.005,z+0.036,{r:0.018,emit:0.18,rough:0.2});
+    box(hand,0.07,0.012,0.012,'#eaf7ff',x,y+0.16,z+0.048,{r:0.004});
+  }else if(kind==='book'){
+    box(hand,0.34,0.27,0.075,'#8e3348',x,y,z,{r:0.025,cast:true});
+    box(hand,0.29,0.235,0.012,'#f5e8c9',x,y,z+0.044,{r:0.012});
+    box(hand,0.025,0.25,0.018,'#d7b86c',x-0.15,y,z+0.05);
+  }else if(kind==='key'){
+    cyl(hand,0.12,0.12,0.035,'#f2cf57',x-0.08,y,z,{rot:[Math.PI/2,0,0],rough:0.2});
+    box(hand,0.26,0.035,0.035,'#f2cf57',x+0.08,y,z,{r:0.012,rough:0.2});
+    box(hand,0.035,0.09,0.035,'#f2cf57',x+0.18,y-0.04,z,{r:0.008,rough:0.2});
+  }else if(kind==='ball'){
+    sph(hand,0.24,0.24,0.24,'#e13232',x,y,z,{rough:0.25,cast:true});
+  }else return false;
+  return true;
+}
 
 // -------------------------------------------------------------- otoczenie --
 function houses(g,r,zd,tall,night){
@@ -617,9 +637,21 @@ function buildScene(i){
     ch.root.position.set(x,0,k%2===0?0:-0.5);
     ch.homeX=x;
     ch.root.rotation.y=(x<-0.1?0.32:x>0.1?-0.32:(rnd()-0.5)*0.2)+(rnd()-0.5)*0.16;ch.idx=k;chars.push(ch);});
-  const slots=[[-4.2,-1.2],[4.2,-1.4],[-2.6,-2.4],[2.8,-2.4],[-6.5,-3.0],[6.5,-3.0]];let q=0;
-  for(const nm0 of (sc.props||[]).slice(0,4)){const parts=String(nm0).split(':');const kd=normProp(parts[0]);
-    if(kd&&q<slots.length){prop(group,kd,slots[q][0],slots[q][1],rnd,parts.slice(1).join(':')||parts[0]);q++;}}
+  const propNames=(sc.props||[]).slice(0,4);
+  const portableKinds=new Set(['phone','book','key','ball']);
+  const interactionCue=(sceneAction+' '+sceneVisual+' '+String(sc.text||'')).toLowerCase();
+  const canHold=/\b(hold|holds|holding|carry|carries|carrying|use|uses|using|read|reads|reading|text|texts|texting|call|calls|calling|unlock|unlocks|pick up|picks up|picked up|grab|grabs|throw|throws|catch|catches)\b/.test(interactionCue);
+  let heldKind=null;
+  if(canHold&&propNames.length){const first=normProp(String(propNames[0]).split(':')[0]);if(portableKinds.has(first)&&attachHeldProp(chars[0],first))heldKind=first;}
+  const leadX=chars[0]?.root.position.x||0;
+  const slots=[[leadX+1.35,-1.35],[leadX-1.35,-1.55],[leadX+2.25,-2.7],[leadX-2.25,-2.7]];
+  let q=0;
+  for(const nm0 of propNames){const parts=String(nm0).split(':');const kd=normProp(parts[0]);
+    if(kd&&kd!==heldKind&&q<slots.length){
+      const x=Math.max(-3.8,Math.min(3.8,slots[q][0]));
+      prop(group,kd,x,slots[q][1],rnd,parts.slice(1).join(':')||parts[0]);q++;
+    }
+  }
   group.traverse(o=>{if(o.isMesh&&o.castShadow===undefined)o.castShadow=false;});
   cur=i;
 }
