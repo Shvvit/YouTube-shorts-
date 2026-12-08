@@ -143,6 +143,8 @@ class ReferenceStyleContractTests(unittest.TestCase):
         self.assertIn("const handoffScene=list.length===2", engine)
         self.assertIn("activeHandoff={object:held,from:chars[0],to:chars[1],fromArm:1,toArm:0}", engine)
         self.assertIn("const transfer=clamp((p-0.18)/0.64,0,1)", engine)
+        self.assertIn("const canHold=handoffScene||", engine)
+        self.assertIn("sc._handoffScene?'medium'", engine)
         self.assertIn("activeHandoff.to.arms[activeHandoff.toArm].attach(activeHandoff.object)", engine)
         prompt = (ROOT / "shorts_pipeline.py").read_text(encoding="utf-8")
         self.assertIn("the giver first and the receiver second", prompt)
