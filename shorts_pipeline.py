@@ -180,14 +180,13 @@ def normalize_tags(data, topic):
 
 def choose_camera(visual_scene, index):
     """Choose a supported shot locally; never depend on the LLM emitting camera metadata."""
-    allowed = {"wide", "medium", "close", "closeup", "low"}
     visual = str(visual_scene.get("visual", "")).lower()
     tokens = {word.strip(".,:;()[]{}") for word in visual.split()}
     for shot in ("closeup", "medium", "wide", "close", "low"):
         if shot in tokens:
             return shot
     fallback = ("medium", "close", "medium", "wide", "medium", "closeup")
-    return fallback[(index - 1) % len(fallback)] if allowed else "medium"
+    return fallback[(index - 1) % len(fallback)]
 
 
 def visual_quality_issues(data):
