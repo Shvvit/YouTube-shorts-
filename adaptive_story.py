@@ -54,7 +54,7 @@ Return only valid JSON matching the required schema.
 - visual_style: a concise, specific style direction for the renderer.
 - tags: 5-8 relevant short tags.
 - cast: 2-3 characters, protagonist first. Give each a memorable name and consistent
-  shirt, pants, skin, hat and hat_color values.
+  species (human, robot, animal, alien, monster, skeleton or a suitable specific type),\n  shirt, pants, skin, hat and hat_color values. Match species to the story; do not make\n  every character human when the topic calls for creatures or robots.
 - scenes: 10-13 ordered scenes. Every scene has text, visual, action, location, time,
   camera, characters and props.
 - text: one short spoken sentence, 13 words maximum.
