@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Frankenstein Babylon benchmark</title>
+<style>
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#10182b}
+#renderCanvas{width:100%;height:100%;display:block;touch-action:none}
+#status{position:fixed;left:12px;top:12px;padding:8px 10px;color:#fff;background:#10182bcc;font:12px monospace;border-radius:6px}
+</style>
+<script src="https://cdn.babylonjs.com/babylon.js"></script>
+</head>
+<body>
+<canvas id="renderCanvas"></canvas><div id="status">Babylon benchmark loading…</div>
+<script>
+(() => {
+  "use strict";
+  const canvas=document.getElementById("renderCanvas");
+  const status=document.getElementById("status");
+  if(!window.BABYLON){status.textContent="ERROR: Babylon.js CDN unavailable";throw new Error(status.textContent);}
+  const B=window.BABYLON;
+  const engine=new B.Engine(canvas,true,{preserveDrawingBuffer:true,stencil:true,antialias:true});
+  const scene=new B.Scene(engine);
+  scene.clearColor=new B.Color4(0.39,0.64,0.91,1);
+  scene.imageProcessingConfiguration.toneMappingEnabled=true;
+  scene.imageProcessingConfiguration.exposure=1.15;
+  scene.imageProcessingConfiguration.contrast=1.12;
+  const camera=new B.FreeCamera("camera",new B.Vector3(0,4.4,10),scene);
+  camera.setTarget(new B.Vector3(0,1.7,0));
+  camera.fov=0.72; camera.minZ=0.1; camera.maxZ=100;
+  camera.attachControl(canvas,true); camera.inputs.clear();
+  scene.activeCamera=camera;
+  const hemi=new B.HemisphericLight("hemi",new B.Vector3(0,1,0),scene);hemi.intensity=0.95;
+  const keyLight=new B.DirectionalLight("key",new B.Vector3(-0.5,-1,0.7),scene);keyLight.position=new B.Vector3(4,8,-4);keyLight.intensity=2.0;
+  const fill=new B.PointLight("fill",new B.Vector3(-3,4,4),scene);fill.intensity=45;fill.range=16;
+  const mat=(name,color,rough=0.7,emissive=null)=>{const m=new B.StandardMaterial(name,scene);m.diffuseColor=B.Color3.FromHexString(color);m.specularColor=new B.Color3(0.12,0.12,0.12);m.specularPower=(1-rough)*96;if(emissive){m.emissiveColor=B.Color3.FromHexString(emissive);}return m;};
+  const floorMat=mat("floor","#b8d5e8"),wallMat=mat("wall","#dbeafe"),wood=mat("door-wood","#92552f"),gold=mat("gold","#f5c542",0.25,"#b77b0b");
+  const ground=B.MeshBuilder.CreateGround("ground",{width:16,height:16},scene);ground.position.y=-0.04;ground.material=floorMat;
+  const wall=B.MeshBuilder.CreateBox("back-wall",{width:10,height:6,depth:0.25},scene);wall.position.set(0,3,-2.8);wall.material=wallMat;
+  const door=B.MeshBuilder.CreateBox("door",{width:1.55,height:3.0,depth:0.16},scene);door.position.set(2,1.5,-2.55);door.material=wood;
+  const frameMat=mat("frame","#59351f");
+  for(const x of [1.12,2.88]){const f=B.MeshBuilder.CreateBox("door-frame",{width:0.18,height:3.25,depth:0.3},scene);f.position.set(x,1.62,-2.48);f.material=frameMat;}
+  const lintel=B.MeshBuilder.CreateBox("lintel",{width:1.95,height:0.18,depth:0.3},scene);lintel.position.set(2,3.22,-2.48);lintel.material=frameMat;
+  const knob=B.MeshBuilder.CreateSphere("knob",{diameter:0.16,segments:16},scene);knob.position.set(2.55,1.5,-2.34);knob.material=gold;
+  const hole=B.MeshBuilder.CreateTorus("keyhole",{diameter:0.18,thickness:0.035,tessellation:24},scene);hole.position.set(2.32,1.55,-2.34);hole.material=gold;
+  const roomGlow=new B.PointLight("reveal-light",new B.Vector3(2,2,-3.3),scene);roomGlow.diffuse=new B.Color3(1,0.82,0.35);roomGlow.intensity=0;roomGlow.range=12;
+  const makeChar=(id,skin,shirt,pants,x,hatColor)=>{
+    const root=new B.TransformNode(id,scene);root.position.x=x;
+    const bodyMat=mat(id+"-shirt",shirt),skinMat=mat(id+"-skin",skin),pantsMat=mat(id+"-pants",pants),hatMat=mat(id+"-hat",hatColor);
+    const part=(name,w,h,d,m,px,py,pz,parent=root)=>{const mesh=B.MeshBuilder.CreateBox(id+"-"+name,{width:w,height:h,depth:d},scene);mesh.position.set(px,py,pz);mesh.material=m;mesh.parent=parent;mesh.isPickable=false;return mesh;};
+    part("torso",0.9,0.9,0.48,bodyMat,0,1.18,0);
+    part("head",0.78,0.76,0.72,skinMat,0,2.05,0);
+    part("left-leg",0.34,0.82,0.38,pantsMat,-0.23,0.42,0);
+    part("right-leg",0.34,0.82,0.38,pantsMat,0.23,0.42,0);
+    const armL=part("left-arm",0.3,0.82,0.34,bodyMat,-0.62,1.18,0);
+    const armR=part("right-arm",0.3,0.82,0.34,bodyMat,0.62,1.18,0);
+    part("left-hand",0.24,0.24,0.25,skinMat,-0.62,0.68,0);
+    part("right-hand",0.24,0.24,0.25,skinMat,0.62,0.68,0);
+    part("hat",0.86,0.2,0.78,hatMat,0,2.52,0);
+    const eyeMat=mat(id+"-eyes","#171923",0.3);
+    part("eye-left",0.09,0.12,0.035,eyeMat,-0.18,2.12,0.37);
+    part("eye-right",0.09,0.12,0.035,eyeMat,0.18,2.12,0.37);
+    const mouth=part("mouth",0.18,0.045,0.035,eyeMat,0,1.91,0.38);
+    return {root,armL,armR,mouth,homeX:x};
+  };
+  const hero=makeChar("hero","#f2c99b","#2563eb","#202b54",-1.45,"#facc15");
+  const friend=makeChar("friend","#8f5b43","#dc2626","#303030",0.35,"#f8fafc");
+  const keyRoot=new B.TransformNode("key-root",scene);
+  const keyRing=B.MeshBuilder.CreateTorus("key-ring",{diameter:0.42,thickness:0.075,tessellation:24},scene);keyRing.parent=keyRoot;keyRing.material=gold;
+  const keyStem=B.MeshBuilder.CreateCylinder("key-stem",{height:0.72,diameter:0.11,tessellation:16},scene);keyStem.rotation.z=Math.PI/2;keyStem.position.x=0.52;keyStem.parent=keyRoot;keyStem.material=gold;
+  const tooth=B.MeshBuilder.CreateBox("key-tooth",{width:0.13,height:0.22,depth:0.11},scene);tooth.position.set(0.75,-0.12,0);tooth.parent=keyRoot;tooth.material=gold;
+  keyRoot.position.set(-1,0.34,0.25);
+  const shadows=new B.ShadowGenerator(1024,keyLight);shadows.useBlurExponentialShadowMap=true;shadows.blurKernel=24;
+  [ground,door,knob,hole,hero.root,friend.root].forEach(m=>{if(m.getChildMeshes)m.getChildMeshes().forEach(x=>shadows.addShadowCaster(x));else shadows.addShadowCaster(m);});
+  ground.receiveShadows=true;
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+  const lerp=(a,b,t)=>a+(b-a)*t;
+  function setTime(t){
+    t=clamp(Number(t)||0,0,8);
+    const run=smooth((t-1.2)/1.6);
+    hero.root.position.x=lerp(-1.45,-0.75,run);
+    hero.root.rotation.y=lerp(0,0.18,run);
+    hero.root.position.y=Math.max(0,Math.sin(Math.PI*clamp((t-1.2)/1.6,0,1))*0.16);
+    hero.armR.rotation.z=lerp(0,-1.05,smooth((t-2.8)/0.55));
+    friend.armR.rotation.z=lerp(0,-1.15,smooth((t-3.0)/0.4));
+    const pickup=smooth((t-2.8)/0.9);
+    keyRoot.position.x=lerp(-1,1.62,pickup);
+    keyRoot.position.y=lerp(0.34,1.48,pickup);
+    keyRoot.position.z=lerp(0.25,-2.25,pickup);
+    keyRoot.rotation.z=lerp(0,-0.2,pickup);
+    const open=smooth((t-4.4)/1.2);
+    door.rotation.y=-open*1.12;
+    door.position.x=2+open*0.68;
+    roomGlow.intensity=3.5*smooth((t-6.1)/0.8);
+    const reveal=smooth((t-6.2)/0.8);
+    camera.position.x=lerp(0,0.3,reveal);
+    camera.position.y=lerp(4.4,4.8,reveal);
+    camera.position.z=lerp(10,11.4,reveal);
+    camera.setTarget(new B.Vector3(lerp(0,0.5,reveal),1.6,lerp(-0.1,-0.7,reveal)));
+    if(t<2.8){camera.position.z=lerp(10,9.3,smooth(t/2.8));}
+    else if(t<4.4){camera.position.z=8.5;camera.setTarget(new B.Vector3(-0.3,0.6,0));}
+    else if(t<6.2){camera.position.z=lerp(8.5,9.6,smooth((t-4.4)/1.8));camera.setTarget(new B.Vector3(0.8,1.5,-1.4));}
+    hero.mouth.scaling.y=t>2.3&&t<3.4?2.8:1;
+    friend.mouth.scaling.y=t<2.8?2.4:1;
+    return t;
+  }
+  let fixedTime=null;
+  window.__setBenchmarkTime=(t)=>{fixedTime=setTime(t);scene.render();return fixedTime;};
+  window.__benchmark={engine:"babylon",scene,duration:8,setTime,hero,friend,keyRoot,door};
+  const start=performance.now();
+  engine.runRenderLoop(()=>{if(fixedTime===null)setTime((performance.now()-start)/1000%8);scene.render();});
+  window.addEventListener("resize",()=>engine.resize());
+  status.textContent="Babylon.js prototype | 8s | deterministic timeline ready";
+  window.__ready=true;
+})();
+</script>
+</body></html>
