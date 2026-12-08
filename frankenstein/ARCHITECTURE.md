@@ -29,7 +29,7 @@ real dry-run comparison pass.
 | `characters.py` | Immutable visual identity bible and deterministic emotion tracks | v1 prototype |
 | `animation.py` | Frame-rate-independent transform/gesture channels with overlap validation | v1 prototype |
 | `camera_motion.py` | Motivated smooth camera paths and explicit shot cuts | v1 prototype |
-| `visual_qa.py` | Frame metric checks for blur, exposure, framing, resolution and repeated frames | v1 prototype |
+| `visual_qa.py` | Frame metric checks for blur, exposure, framing, resolution and repeated frames | v1 prototype |\n| `story_bridge.py` | Compiles validated story beats into a typed scene without inventing motion or assets | v1 prototype |\n| `composer.py` | Cross-validates scene, world, cast and animation/camera timelines as one bundle | v1 prototype |\n| `continuity.py` | Checks character identity, prop identity and explicit location transitions across scenes | v1 prototype |\n| `repair.py` | Applies only safe descriptive whitespace cleanup before strict contract validation | v1 prototype |
 | `world/` | Environment graph, prop scale/placement, room/road/door constraints | planned |
 | `camera.py` | Deterministic 9:16 framing, safe-area checks, subject visibility and camera-path obstruction checks | v1 prototype |
 | `render/` | Existing Three.js renderer, Playwright capture and FFmpeg output | reuse, then adapt |
@@ -95,3 +95,28 @@ obstacles. It rejects impossible framing and blocked sight lines instead of
 silently clipping subjects. This is a geometry prototype, not yet connected
 to the Three.js renderer; side/orbiting camera paths and animated camera
 transitions remain future work.
+
+
+## Story bridge and scene composition
+
+`story_to_scene(plan)` converts validated story beats to one `ScenePlan`, retaining
+beat start/end times, actor IDs, prop references and shot focus. It intentionally
+uses static shot declarations and does not fabricate character transforms,
+animation curves, 3D assets or camera coordinates.
+
+`compose_scene(...)` creates a `SceneBundle` only after the scene contract,
+world geometry, exact cast/placement match, character identity fingerprints,
+emotion timeline durations, animation actor references and optional camera
+coverage all agree. It is a hard pre-render gate, not a renderer integration.
+
+## Continuity and conservative repair
+
+`validate_continuity(frames)` ensures recurring characters keep the same
+silhouette/palette/outfit/signature identity, recurring props keep their kind
+and placement, and location changes are marked as transitions.
+`normalize_scene(mapping)` trims only outer whitespace in approved descriptive
+fields, reports each change, then reparses the strict scene contract. It never
+changes IDs, timing, numeric values, references or story meaning.
+
+These modules remain isolated prototypes. They do not call Groq, modify the
+production generator, start workflows, or upload videos.
