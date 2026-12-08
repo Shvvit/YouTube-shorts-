@@ -241,6 +241,10 @@ def call_openai_compatible(prompt, api_key, base_url, model=None, provider="groq
                 json_retry_attempt += 1
                 body["temperature"] = 0.2
                 if narration_schema_validation:
+                    # Groq can reject otherwise valid output during strict-schema
+                    # validation for this small repair task. Fall back to JSON
+                    # object mode and enforce the exact shape/count locally.
+                    body["response_format"] = {"type": "json_object"}
                     count_match = re.search(r"exactly\s+(\d+)\s+strings", prompt, re.IGNORECASE)
                     expected_scene_texts = count_match.group(1) if count_match else "the same number as the input scenes"
                     retry_system = (
