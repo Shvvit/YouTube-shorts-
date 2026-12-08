@@ -2,7 +2,7 @@ import json
 import unittest
 
 from shorts_pipeline import (
-    DRAFT_SCHEMA, TOPIC_SCHEMA, VISUAL_SCHEMA, REVIEW_SCHEMA, LENGTH_REPAIR_SCHEMA, generate_short,
+    DRAFT_SCHEMA, TOPIC_SCHEMA, VISUAL_SCHEMA, REVIEW_SCHEMA, LENGTH_REPAIR_SCHEMA, generate_short, pad_slightly_short_narration,
 )
 
 
@@ -43,6 +43,26 @@ class GroqPipelineTests(unittest.TestCase):
         self.assertIn("scene_texts", LENGTH_REPAIR_SCHEMA["required"])
         for schema in (TOPIC_SCHEMA,DRAFT_SCHEMA,VISUAL_SCHEMA,REVIEW_SCHEMA):
             self.assertIs(schema["additionalProperties"],False)
+
+    def test_slight_narration_shortfall_is_padded_locally_without_api_call(self):
+        draft = valid_draft()
+        # Set an exact 97-word draft and leave room in one scene for the 3-word suffix.
+        words = sum(len(scene["text"].split()) for scene in draft["scenes"])
+        self.assertGreaterEqual(words, 100)
+        while count := sum(len(scene["text"].split()) for scene in draft["scenes"]):
+            if count <= 97:
+                break
+            for scene in reversed(draft["scenes"]):
+                parts = scene["text"].split()
+                if len(parts) > 5 and count > 97:
+                    parts.pop()
+                    scene["text"] = " ".join(parts)
+                    count -= 1
+        self.assertEqual(sum(len(scene["text"].split()) for scene in draft["scenes"]), 97)
+        self.assertTrue(pad_slightly_short_narration(draft))
+        total = sum(len(scene["text"].split()) for scene in draft["scenes"])
+        self.assertEqual(total, 100)
+        self.assertTrue(all(len(scene["text"].split()) <= 16 for scene in draft["scenes"]))
 
     def test_pipeline_calls_four_dedicated_tasks_and_merges_visuals(self):
         topic={"topic":"The impossible underwater garden","premise":"A hidden door opens beneath a staircase.",
