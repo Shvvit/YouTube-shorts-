@@ -27,6 +27,7 @@ from PIL import Image, ImageDraw, ImageFilter
 from video_quality import validate_video
 from llm_client import call_openai_compatible, extract_json_object, normalize_script_visuals
 from script_constraints import count_spoken_words, build_length_repair_prompt
+from adaptive_story import build_adaptive_prompt
 
 ROOT = Path(__file__).parent
 STATE_FILE = ROOT / "used_topics.json"
@@ -58,9 +59,6 @@ RENDER_SAMPLES = int(os.getenv("RENDER_SAMPLES", "48"))
 FPS = 30
 W, H = 1080, 1920
 
-HOOK = {"en": "In this town,", "pl": "W tym mieście,"}
-
-
 def log(*a):
     print(*a, flush=True)
 
@@ -88,68 +86,8 @@ def save_state(state):
 
 # ------------------------------------------------------------ scenariusz ---
 def build_prompt(recent):
-    """Krótki prompt: zachowuje wymagania kreatywne, ale ogranicza koszt TPM."""
-    lang = "English" if LANGUAGE == "en" else "Polish"
-    hook = HOOK[LANGUAGE]
-    avoid = "\n".join(f"- {r}" for r in recent[-15:] if r) or "- none"
-    return f"""Write one original, high-retention animated YouTube Short in the "In this town..." format.
-Narration language: {lang}. First spoken sentence must start exactly with "{hook}".
-Create a clear, instantly understandable strange town rule with a visible consequence.
-Use a relatable first-person newcomer as hero, with an immediate personal stake.
-Choose a fresh premise; do not copy or closely echo these recent rules:
-{avoid}
-
-STORY: 10-13 scenes; 85-100 spoken words total; aim for 8-10 words per scene,
-never more than 13. Before returning JSON, count every spoken word in all scene text
-fields and revise until the total is at least 85 and at most 100. Open with the rule
-already causing a visible problem. Build a clear
-cause-and-effect chain, show two distinct examples, escalate the danger or embarrassment,
-place a surprising twist at 70-75%, then finish with a visual payoff that resolves the
-opening problem. Each scene must change the situation; never repeat a static reaction.
-
-VISUAL DIRECTION: premium, cinematic, colorful 3D game animation. Treat every scene as
-a directed shot, not a slideshow. Use a strong foreground subject, layered midground and
-recognizable background. Alternate wide establishing shots, low-angle action shots,
-over-the-shoulder shots and expressive close-ups. Change location when the story moves.
-Keep hero identity, face, outfit and colors consistent across all scenes; supporting
-characters must look distinct. Every scene MUST include:
-- visual: 8-14 words describing the exact visible composition (not narration)
-- action: 5-9 words describing physical movement and its visible result
-- camera: choose wide, medium, close, closeup or low to fit the action
-- characters: 1-3 cast IDs with a pose and expression that match the action
-- props: 0-3 specific objects that participate in the action
-Avoid empty streets, identical backgrounds, characters merely standing/waving, random
-decorative props, and captions-as-the-only-visual-change. No scene may reuse the same
-camera framing and location for more than two consecutive scenes.
-
-OUTPUT RULES:
-- Return only the structured JSON requested. No explanations or Markdown.
-- Cast: 2-3 characters, hero first. Each scene uses 1-3 cast IDs.
-- Every scene has one short spoken sentence and one main visible action.
-- Vary the story mechanism, emotional stake, setting, character roles and payoff.
-- rule must be one short English sentence; title max 70 characters, no hashtags.
-- tags: 5-8 short relevant tags.
-- location: street, city, park, house, kitchen, bedroom, shop, school, beach.
-- time: day, sunset, night. camera: wide, medium, close, closeup, low.
-- expression: happy, laugh, shocked, angry, sad, smug, scared, confused, neutral.
-- pose: idle, wave, point, arms_up, cheer, jump, facepalm, cover, shrug, run, shock, angry, dance, sad.
-- props: 0-3 from crate, cone, balloon, tree, ball, car, bench, lamp, umbrella, cake,
-  sign, fence, fridge, bin, table, tv, calendar.
-- colors: red, blue, green, yellow, orange, purple, pink, white, black, gray, brown, teal, navy, lime.
-- skin: yellow, tan, brown, pale. hat: none, cap, tophat, crown, beanie,
-  hair_<color>, spiky_<color>, long_<color>.
-
-JSON shape (all keys required):
-{{
- "title":"...",
- "rule":"...",
- "description":"...",
- "tags":["..."],
- "cast":[{{"id":"hero","name":"...","shirt":"red","pants":"navy","skin":"yellow","hat":"cap","hat_color":"blue"}}],
- "scenes":[{{"text":"...","visual":"visible composition","action":"physical movement and result",
- "location":"street","time":"day","camera":"medium",
- "characters":[{{"id":"hero","expression":"shocked","pose":"arms_up"}}],"props":["cone"]}}]
-}}"""
+    """Topic-agnostic prompt; story and visual world are selected per video."""
+    return build_adaptive_prompt(recent, LANGUAGE)
 
 
 def call_llm(prompt):
@@ -244,8 +182,8 @@ def validate_script(d, check_word_count=True):
                 raise ValueError(f"scena {index}: wymagane jest niepuste, krótkie pole {field}")
     if check_word_count and not 85 <= len(spoken) <= 110:
         raise ValueError(f"scenariusz musi mieć 85-110 słów, ma {len(spoken)}")
-    if not d["scenes"][0]["text"].lower().startswith(HOOK[LANGUAGE].lower().rstrip(",")):
-        raise ValueError("scena 1 nie zaczyna się od hooka")
+    if not d["scenes"][0]["text"].strip():
+        raise ValueError("scena 1 musi od razu zawierać hook fabularny")
 
 
 # ------------------------------------------------------------------ głos ---
