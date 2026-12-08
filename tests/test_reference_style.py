@@ -105,10 +105,11 @@ class ReferenceStyleContractTests(unittest.TestCase):
 
     def test_emotion_prompt_uses_real_line_breaks_not_literal_backslash_n(self):
         source = (ROOT / "shorts_pipeline.py").read_text(encoding="utf-8")
-        self.assertIn("readable\\nfacial emotion", source)
-        self.assertNotIn(r"readable\nfacial", source)
-        self.assertIn("background.\\nChoose a concrete", source)
-        self.assertNotIn(r"background.\nChoose", source)
+        slash_n = chr(92) + "n"
+        self.assertIn("readable" + chr(10) + "facial emotion", source)
+        self.assertNotIn("readable" + slash_n + "facial", source)
+        self.assertIn("background." + chr(10) + "Choose a concrete", source)
+        self.assertNotIn("background." + slash_n + "Choose", source)
 
 
 if __name__ == "__main__":
