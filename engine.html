@@ -284,8 +284,35 @@ function bgChars(g,r,n){for(let k=0;k<n;k++){
   const ch=makeChar(c,g);ch.root.position.set(-9+r()*18,0,-(5.5+r()*3));ch.root.rotation.y=(r()-0.5)*0.8;ch.root.scale.setScalar(0.95);ch.bg=true;ch.idx=k+5;chars.push(ch);}}
 
 function buildLocation(g,loc,time,r,context=''){
-  const night=time==='night';loc=String(loc||'unspecified').toLowerCase();
-  const theme=(loc+' '+String(context||'')).toLowerCase();
+  const night=time==='night';
+  const rawLoc=String(loc||'unspecified').toLowerCase().replace(/[_-]+/g,' ').trim();
+  // Normalize natural-language labels to the concrete sets supported below.
+  const locationAliases=[
+    ['classroom','classroom'],['class room','classroom'],
+    ['school','school'],['schoolyard','school'],['school hallway','school'],
+    ['grocery store','shop'],['supermarket','shop'],['convenience store','shop'],['corner shop','shop'],['shop','shop'],['store','shop'],['market','shop'],
+    ['coffee shop','cafe'],['bakery','cafe'],['restaurant','cafe'],['diner','cafe'],['cafe','cafe'],
+    ['bedroom','bedroom'],['kitchen','kitchen'],
+    ['living room','living_room'],['family room','living_room'],['lounge','living_room'],['house interior','living_room'],['home interior','living_room'],
+    ['library','library'],['bookstore','library'],['museum','museum'],['gallery','museum'],
+    ['office','office'],['workplace','office'],['hospital','hospital'],['clinic','hospital'],['laboratory','laboratory'],['lab','laboratory'],
+    ['airport','airport'],['terminal','airport'],['hangar','airport'],
+    ['train station','train_station'],['railway station','train_station'],['subway','subway'],['metro platform','subway'],
+    ['playground','playground'],['garden','garden'],['park','park'],['forest','forest'],['woods','forest'],['jungle','jungle'],
+    ['wheat field','farm'],['barn','farm'],['ranch','farm'],['farm','farm'],
+    ['beach','beach'],['seaside','beach'],['shore','beach'],['island','island'],['poolside','pool'],
+    ['graveyard','graveyard'],['cemetery','graveyard'],['haunted house','haunted'],['abandoned asylum','haunted'],
+    ['castle','castle'],['fortress','castle'],['dungeon','dungeon'],['medieval village','village'],
+    ['space station','space_station'],['spaceship','spaceship'],['moon base','moonbase'],['outer space','space'],
+    ['underwater','underwater'],['ocean floor','underwater'],['coral reef','underwater'],['deep sea','underwater'],
+    ['desert','desert'],['dunes','desert'],['pyramid','pyramid'],['canyon','canyon'],
+    ['snowy mountain','mountain'],['mountain','mountain'],['arctic','arctic'],['glacier','glacier'],['ice cave','ice_cave'],
+    ['city street','street'],['town street','street'],['downtown','downtown'],['city centre','street'],['city center','street'],['suburban street','street'],['street','street'],['road','road'],['avenue','avenue']
+  ];
+  let normalizedLoc=rawLoc;
+  for(const [label,canonical] of locationAliases){if(rawLoc.includes(label)){normalizedLoc=canonical;break;}}
+  loc=normalizedLoc.replace(/ /g,'_');
+  const theme=(rawLoc+' '+loc+' '+String(context||'')).toLowerCase();
   const grass=night?'#235032':'#46a04b';
   const ground=(c)=>box(g,120,0.4,120,c,0,-0.2,-20,{rough:0.9});
   const floor=()=>box(g,60,0.4,60,'#ffffff',0,-0.2,-10,{map:woodTex(14,14),rough:0.5});
@@ -422,11 +449,25 @@ function buildLocation(g,loc,time,r,context=''){
     for(const px of [-7,8]){cyl(g,0.4,0.4,4.5,'#825a37',px,2.2,-6);
       for(let k=0;k<6;k++){const a=k*Math.PI/3;const m=cone(g,0.6,2.4,'#3caa50',px+1.1*Math.cos(a),4.7,-6-1.1*Math.sin(a));m.rotation.set(Math.sin(a)*1.2,0,-Math.cos(a)*1.2);}}
     clouds(g,r);return;}
-  if(['school','classroom'].includes(loc)){
+  if(loc==='classroom'){
+    floor();walls('#d9e2e8',6);
+    box(g,13,3.0,0.18,'#315b4a',0,3.1,-5.7,{r:0.08,rough:0.8});
+    box(g,12.4,0.12,0.08,'#b9c3c8',0,1.55,-5.58,{r:0.03});
+    for(let row=0;row<2;row++)for(let col=-2;col<=2;col++){
+      const x=col*3.1,z=-1.2-row*2.0;
+      box(g,1.8,0.18,1.1,'#9b704b',x,1.05,z,{r:0.06,cast:true});
+      for(const sx of [-0.7,0.7])for(const sz of [-0.35,0.35])box(g,0.12,0.9,0.12,'#66503d',x+sx,0.52,z+sz,{r:0.03});
+      box(g,0.75,0.06,0.72,'#e8e4d8',x,1.17,z,{r:0.04});
+    }
+    for(const x of [-14,14])box(g,2.2,2.3,0.12,'#9ac9e6',x,3.0,-5.6,{r:0.04});
+    return;
+  }
+  if(loc==='school'){
     ground(grass);box(g,22,7,4,'#e67864',0,3.5,-9,{r:0.06,rough:0.8});box(g,22,0.6,4.2,'#78504a',0,7.2,-9);
     for(let wx=-9;wx<=9;wx+=3)for(const wz of [2.5,5.0])box(g,1.4,1.6,0.1,'#aadcfa',wx,wz,-6.95,{rough:0.2,emit:night?1:0});
     box(g,2.2,3.0,0.15,'#6e4b32',0,1.5,-6.95);box(g,30,0.05,3.0,'#d7c8aa',0,0.02,-3.0,{rough:1});
-    cyl(g,0.12,0.12,6.5,'#c8c8c8',-6,3.2,-5);box(g,1.4,0.9,0.05,'#3c78e6',-5.3,6.0,-5);clouds(g,r);return;}
+    cyl(g,0.12,0.12,6.5,'#c8c8c8',-6,3.2,-5);box(g,1.4,0.9,0.05,'#3c78e6',-5.3,6.0,-5);clouds(g,r);return;
+  }
   if(['park','forest','garden','farm','playground'].includes(loc)){
     ground(grass);box(g,30,0.05,2.6,'#d7be8c',0,0.02,-3.4,{rough:1});
     for(const px of [-9,-5,4.5,9,-12,12])prop(g,'tree',px,-(6+r()*4),r);
