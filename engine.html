@@ -629,19 +629,27 @@ window.frame=function(t){
   storyMotion.forEach(fn=>fn(lt));
   const cam=sc.camera in CAMS?sc.camera:'medium',C=CAMS[cam];
   let d=C.d-(cam==='closeup'?0.5:1.0)*p;if(i===0)d*=1-0.3*(1-easeOutCubic(clamp(lt/0.55,0,1)));
-  const hx=Math.sin(lt*1.7+i)*0.06,hy=Math.sin(lt*2.3+i*2)*0.04;
-  const drift=Math.sin(lt*0.48+i*1.3)*0.38;
-  const cinematicPush=0.42*Math.sin(Math.PI*p);
+  // Keep the main subject inside the narrow vertical safe area. Close shots
+  // follow the lead avatar; interaction shots frame the first two participants;
+  // wide shots balance the full cast. Use live positions so movement stays framed.
+  const focusChars=chars.slice(0,cam==='wide'?4:cam==='medium'?2:1);
+  const focusX=focusChars.length
+    ?focusChars.reduce((sum,ch)=>sum+ch.root.position.x,0)/focusChars.length:0;
+  const focusY=focusChars.length
+    ?Math.min(0.55,Math.max(0,...focusChars.map(ch=>ch.root.position.y))*0.28):0;
+  const hx=Math.sin(lt*1.7+i)*0.025,hy=Math.sin(lt*2.3+i*2)*0.025;
+  const drift=Math.sin(lt*0.48+i*1.3)*0.12;
+  const cinematicPush=0.30*Math.sin(Math.PI*p);
   const actionText=String(sc.action||'').toLowerCase();
   const tracking=/\b(run|runs|chase|escape|sprint|rush|drive|flies|fly)\b/.test(actionText);
   const reveal=/\b(reveal|reveals|discover|discovers|opens|appears|transforms)\b/.test(actionText);
   const impact=/\b(crash|crashes|hit|hits|explode|explodes|falls|slams|collide|collides)\b/.test(actionText);
-  const trackPan=tracking?Math.sin(p*Math.PI)*0.62:0;
-  const revealZoom=reveal?0.48*p:0;
-  const shake=impact?Math.sin(lt*34)*0.075:0;
-  camera.position.set(drift+hx+cinematicPush*0.22+trackPan,C.h+Math.sin(lt*0.5)*0.05+hy+shake,d-cinematicPush-revealZoom);
-  camera.lookAt(Math.sin(lt*0.32+i)*0.18+trackPan*0.32,C.t,0);
-  const sgn=(i%2?-1:1);camera.rotateZ(C.tilt*sgn+Math.sin(lt*1.3)*0.012+shake*0.25);
+  const trackPan=tracking?Math.sin(p*Math.PI)*0.32:0;
+  const revealZoom=reveal?0.32*p:0;
+  const shake=impact?Math.sin(lt*34)*0.045:0;
+  camera.position.set(focusX+drift+hx+cinematicPush*0.16+trackPan,C.h+focusY+hy+shake,d-cinematicPush-revealZoom);
+  camera.lookAt(focusX+trackPan*0.22,C.t+focusY,0);
+  camera.rotateZ(C.tilt+Math.sin(lt*1.3)*0.006+shake*0.18);
   renderer.render(scene,camera);
   return;
 };
