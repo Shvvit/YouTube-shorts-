@@ -6,6 +6,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class ReferenceStyleContractTests(unittest.TestCase):
+    def test_scene_count_repair_is_bounded_and_validates_repaired_scenes(self):
+        source = (ROOT / "shorts_pipeline.py").read_text(encoding="utf-8")
+        self.assertIn("def repair_scene_count(", source)
+        self.assertIn("exactly {target_count} scenes", source)
+        self.assertIn("draft = repair_scene_count(draft, call_task, language, logger)", source)
+        self.assertIn("Naprawa liczby scen nie powiodła się", source)
+        self.assertIn("at most 16 words", source)
+
     def test_story_pipeline_targets_reference_style_and_current_word_range(self):
         source = (ROOT / "shorts_pipeline.py").read_text(encoding="utf-8")
         self.assertIn("Roblox gameplay-style", source)
