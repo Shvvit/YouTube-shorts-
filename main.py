@@ -26,6 +26,7 @@ from PIL import Image, ImageDraw, ImageFilter
 from video_quality import validate_video
 from llm_client import call_openai_compatible
 from shorts_pipeline import generate_short
+from frankenstein.production_qa import ProductionVisualQAError, require_production_visual_quality
 
 ROOT = Path(__file__).parent
 STATE_FILE = ROOT / "used_topics.json"
@@ -814,6 +815,14 @@ def make_one(state):
         total = assemble(voice_parts, images, work, out_path, video=video)
     validate_video(out_path, expected_duration=total)
     log(f"Kontrola jakości MP4: OK (1080x1920, H.264/AAC, {total:.1f}s, pełne dekodowanie)")
+    visual_qa = require_production_visual_quality(out_path)
+    for warning in visual_qa.warnings:
+        log(f"Visual QA — ostrzeżenie: {warning}")
+    log(
+        f"Visual QA: OK ({visual_qa.report.qa.checked_frames} próbek, "
+        f"{visual_qa.report.source_width}x{visual_qa.report.source_height}); "
+        "detekcja postaci nie jest jeszcze dostępna."
+    )
     log(f"Wideo gotowe: {out_path} ({total:.1f}s)")
     if DRY_RUN:
         # Keep topic history even for scheduled previews so the selector avoids repeats.
