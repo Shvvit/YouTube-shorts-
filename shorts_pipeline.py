@@ -82,34 +82,47 @@ SCENE_COUNT_REPAIR_SCHEMA = _object_schema({
 
 
 def pad_slightly_short_narration(draft, minimum=100, maximum=140):
-    """Locally pad tiny narration shortfalls; avoid a fragile extra API call."""
+    """Fill modest narration shortfalls locally, without another fragile LLM call."""
     scenes = draft.get("scenes", [])
-    current = count_spoken_words(draft)
-    missing = minimum - current
-    if missing <= 0 or missing > 8:
+    missing = minimum - count_spoken_words(draft)
+    # A model occasionally returns a noticeably short draft despite the 110-125
+    # word instruction. Repair up to 24 words locally; larger gaps still use LLM.
+    if missing <= 0 or missing > 24:
         return False
-    phrases = {
-        3: "for a moment",
-        4: "for one brief moment",
-        5: "as time seemed frozen",
-        6: "while the silence grew deeper",
-        7: "as the strange lights flickered nearby",
-        8: "while the strange lights flickered all around",
-    }
-    phrase = phrases.get(missing)
-    if not phrase:
-        return False
-    candidates = [
-        (len(scene.get("text", "").split()), index, scene)
-        for index, scene in enumerate(scenes)
-        if isinstance(scene.get("text"), str)
-        and scene.get("text", "").strip()
-        and len(scene["text"].split()) + missing <= 16
+    phrases = [
+        "before anyone could react",  # 4
+        "as the lights flickered",    # 4
+        "for one brief moment",       # 4
+        "while everyone watched",     # 3
+        "as silence fell",            # 3
+        "in the fading light",        # 4
+        "without warning",            # 2
+        "just beyond them",           # 3
+        "for a moment",               # 3
+        "just then",                  # 2
+        "nearby",                     # 1
     ]
-    if not candidates:
-        return False
-    _, _, target = max(candidates, key=lambda item: item[0])
-    target["text"] = target["text"].rstrip().rstrip(".!?") + ", " + phrase + "."
+    used = set()
+    while missing > 0:
+        choices = []
+        for phrase in phrases:
+            count = len(phrase.split())
+            if count > missing:
+                continue
+            for index, scene in enumerate(scenes):
+                if index in used or not isinstance(scene.get("text"), str) or not scene["text"].strip():
+                    continue
+                if len(scene["text"].split()) + count <= 16:
+                    choices.append((count, len(scene["text"].split()), index, phrase))
+        if not choices:
+            return False
+        # Prefer the largest useful phrase and a scene with room, spreading
+        # additions across distinct beats instead of bloating one caption.
+        count, _, index, phrase = max(choices, key=lambda item: (item[0], item[1]))
+        scene = scenes[index]
+        scene["text"] = scene["text"].rstrip().rstrip(".!?") + ", " + phrase + "."
+        used.add(index)
+        missing -= count
     return minimum <= count_spoken_words(draft) <= maximum and all(
         len(scene.get("text", "").split()) <= 16 for scene in scenes
     )
