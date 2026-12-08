@@ -95,6 +95,16 @@ class ReferenceStyleContractTests(unittest.TestCase):
         self.assertIn("same canonical location wording", source)
         self.assertIn("Avoid vague labels", source)
 
+    def test_doors_and_pickups_have_action_driven_interactions(self):
+        source = (ROOT / "engine.html").read_text(encoding="utf-8")
+        self.assertIn("hinge.rotation.y=-1.15*clamp(t/0.8,0,1)", source)
+        self.assertIn("const pickingUp=", source)
+        self.assertIn("ch.heldProp.visible=p>0.52", source)
+        self.assertIn("ch.arms[1].rotation.x+=0.95*reach", source)
+        prompt = (ROOT / "shorts_pipeline.py").read_text(encoding="utf-8")
+        self.assertIn("reach-down then lift motion", prompt)
+        self.assertIn("around its hinge", prompt)
+
     def test_story_props_can_be_held_and_are_placed_near_the_action(self):
         source = (ROOT / "engine.html").read_text(encoding="utf-8")
         self.assertIn("function attachHeldProp(ch,kind)", source)
