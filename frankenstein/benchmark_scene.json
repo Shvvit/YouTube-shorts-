@@ -1,0 +1,151 @@
+{
+  "benchmark_version": 1,
+  "id": "frankenstein-engine-comparison",
+  "duration_seconds": 8,
+  "fps": 30,
+  "resolution": [
+    1080,
+    1920
+  ],
+  "style": "bright, polished Roblox-like 3D short",
+  "description": "Two consistent block-style characters discover a glowing key beside a door; one picks it up, unlocks the door, and the camera follows the reveal.",
+  "characters": [
+    {
+      "id": "hero",
+      "silhouette": "blocky humanoid, large square head, compact torso and limbs",
+      "palette": {
+        "skin": "#f2c99b",
+        "top": "#2563eb",
+        "bottom": "#202b54",
+        "accent": "#facc15"
+      },
+      "signature": [
+        "blue hoodie",
+        "yellow wrist band"
+      ],
+      "emotion_track": [
+        {
+          "time": 0,
+          "emotion": "curious"
+        },
+        {
+          "time": 2.5,
+          "emotion": "surprised"
+        },
+        {
+          "time": 6,
+          "emotion": "happy"
+        }
+      ]
+    },
+    {
+      "id": "friend",
+      "silhouette": "blocky humanoid, large square head, compact torso and limbs",
+      "palette": {
+        "skin": "#8f5b43",
+        "top": "#dc2626",
+        "bottom": "#303030",
+        "accent": "#f8fafc"
+      },
+      "signature": [
+        "red jacket",
+        "white cap"
+      ],
+      "emotion_track": [
+        {
+          "time": 0,
+          "emotion": "worried"
+        },
+        {
+          "time": 4,
+          "emotion": "excited"
+        }
+      ]
+    }
+  ],
+  "props": [
+    {
+      "id": "key",
+      "kind": "oversized glowing golden key",
+      "position": [
+        -1,
+        0.4,
+        0
+      ],
+      "interaction": "hero_pickup"
+    },
+    {
+      "id": "door",
+      "kind": "large wooden door with visible keyhole",
+      "position": [
+        2,
+        1.5,
+        -2
+      ],
+      "interaction": "hero_unlock_and_open"
+    }
+  ],
+  "beats": [
+    {
+      "start": 0,
+      "end": 1.2,
+      "event": "visual_hook",
+      "action": "friend notices the glowing key"
+    },
+    {
+      "start": 1.2,
+      "end": 2.8,
+      "event": "reaction",
+      "action": "hero reacts and runs to the key"
+    },
+    {
+      "start": 2.8,
+      "end": 4.4,
+      "event": "interaction",
+      "action": "hero picks up the key; friend points to the door"
+    },
+    {
+      "start": 4.4,
+      "end": 6.2,
+      "event": "payoff_setup",
+      "action": "hero unlocks and opens the door"
+    },
+    {
+      "start": 6.2,
+      "end": 8,
+      "event": "reveal",
+      "action": "bright magical room reveal; both characters react"
+    }
+  ],
+  "camera": [
+    {
+      "start": 0,
+      "end": 2.8,
+      "shot": "medium two-shot with a quick push-in"
+    },
+    {
+      "start": 2.8,
+      "end": 4.4,
+      "shot": "low close-up on key pickup"
+    },
+    {
+      "start": 4.4,
+      "end": 6.2,
+      "shot": "tracking shot following the key to the lock"
+    },
+    {
+      "start": 6.2,
+      "end": 8,
+      "shot": "wide reveal with both characters visible"
+    }
+  ],
+  "quality_gates": {
+    "same_character_design_across_frames": true,
+    "all_interactions_have_visible_causal_result": true,
+    "no_missing_or_floating_props": true,
+    "faces_and_hands_readable_on_phone": true,
+    "no_motion_blur_or_upscaling_smear": true,
+    "all_subjects_inside_vertical_safe_area": true,
+    "no_camera_clipping_or_unmotivated_cuts": true
+  }
+}
