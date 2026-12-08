@@ -9,6 +9,7 @@ A free-first automated YouTube Shorts production pipeline.
 3. Three.js renders animated 3D scenes in Chromium through Playwright.
 4. FFmpeg assembles the vertical video and audio.
 5. The video validator checks the finished MP4.
+6. A sampled-frame visual QA gate checks blur, frozen frames and exposure before preview/upload.
 6. GitHub Actions stores a preview artifact when running in dry-run mode.
 
 ## Run safely
@@ -30,6 +31,8 @@ YouTube OAuth secrets are only needed if you intentionally configure and confirm
 - FFmpeg
 - Node.js/npm (for Three.js)
 - Playwright Chromium
+
+The production pipeline still uses the established Three.js renderer. Babylon.js remains an isolated benchmark candidate until it passes a real browser render comparison. Sampled-frame QA does not yet detect characters or judge story quality.
 
 Install Python packages with `pip install -r requirements.txt`, install Three.js with `npm install three@0.170.0`, and install Chromium with `python -m playwright install chromium`.
 
