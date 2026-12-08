@@ -26,7 +26,7 @@ real dry-run comparison pass.
 | `director.py` | Pure timeline evaluation, actor transforms, action states, prop snapshots | v1 prototype |
 | `story/` | Topic scoring, causality, hook/payoff and continuity | planned |
 | `world/` | Environment graph, prop scale/placement, room/road/door constraints | planned |
-| `camera/` | Motivated shots, subject framing, visibility and camera collision checks | planned |
+| `camera.py` | Deterministic 9:16 framing, safe-area checks, subject visibility and camera-path obstruction checks | v1 prototype |
 | `render/` | Existing Three.js renderer, Playwright capture and FFmpeg output | reuse, then adapt |
 | `qa/` | Static contract checks, browser console, contact sheets and video validation | planned |
 | `orchestration/` | Checkpoints, retries, resumability and stage reports | planned |
@@ -58,3 +58,15 @@ yaw follows the shortest angular route. Missing paths are stationary. The
 director has no playback clock, random state, renderer dependency or external
 package. Action intervals are start-inclusive/end-exclusive. Overlapping
 actions for one actor fail at evaluation time instead of silently choosing one.
+
+
+## Camera API
+
+`plan_camera(subjects, shot, config, obstacles)` computes a deterministic
+frontal camera pose for a group of subjects. It fits subject bounds into a
+vertical 9:16 frame with configurable safe areas and shot scale (close,
+medium, wide), then checks the camera-to-target segment against axis-aligned
+obstacles. It rejects impossible framing and blocked sight lines instead of
+silently clipping subjects. This is a geometry prototype, not yet connected
+to the Three.js renderer; side/orbiting camera paths and animated camera
+transitions remain future work.
