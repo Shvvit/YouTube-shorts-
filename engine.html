@@ -517,10 +517,10 @@ function buildStoryVisual(sc){
     cyl(storyGroup,1.12,1.12,0.28,'#fff1d9',3.5,1.96,-4.2,{rough:0.45});
     for(let k=0;k<5;k++)cyl(storyGroup,0.06,0.06,0.42,'#f5d35f',2.75+k*0.37,2.28,-4.2,{rough:0.25,emit:0.45});
   } else {
-    // Generic visual beat: a bright, animated object with depth and a readable silhouette.
-    const glow=sph(storyGroup,1.2,1.2,0.12,'#ffd36a',3.5,2.7,-4.0,{emit:0.8,rough:0.25});
-    const ring=cyl(storyGroup,2.3,2.3,0.08,'#f0b84c',3.5,0.25,-4.0,{rot:[0,0,0],rough:0.35});
-    storyMotion.push(t=>{glow.scale.setScalar(1+0.08*Math.sin(t*4));ring.rotation.y=t*0.25;});
+    // No unrelated placeholder object: the authored location, avatars and concrete
+    // scene props remain the visual focus when no dedicated set-piece applies.
+    // This avoids the repeated glowing-orb shot that previously appeared in
+    // otherwise unrelated scenes and weakened narration-to-image matching.
   }
 }
 
