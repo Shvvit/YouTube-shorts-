@@ -107,7 +107,7 @@ class ReferenceStyleContractTests(unittest.TestCase):
 
     def test_story_props_can_be_held_and_are_placed_near_the_action(self):
         source = (ROOT / "engine.html").read_text(encoding="utf-8")
-        self.assertIn("function attachHeldProp(ch,kind)", source)
+        self.assertIn("function attachHeldProp(ch,kind,armIndex=1)", source)
         self.assertIn("portableKinds=new Set(['phone','book','key','ball'])", source)
         self.assertIn("attachHeldProp(chars[0],first)", source)
         self.assertIn("const leadX=chars[0]?.root.position.x||0", source)
@@ -125,7 +125,7 @@ class ReferenceStyleContractTests(unittest.TestCase):
     def test_two_character_dialogue_has_face_to_face_staging_and_listener_reaction(self):
         engine = (ROOT / "engine.html").read_text(encoding="utf-8")
         self.assertIn("const interactionScene=list.length===2", engine)
-        self.assertIn("const stageX=interactionScene?(k===0?-0.95:0.95):x", engine)
+        self.assertIn("const stageX=twoPersonScene?(k===0?-0.95:0.95):x", engine)
         self.assertIn("ch.pose='talk'", engine)
         self.assertIn("ch.isListener=true", engine)
         self.assertIn("if(ch.isListener)ch.head.rotation.y", engine)
@@ -134,6 +134,20 @@ class ReferenceStyleContractTests(unittest.TestCase):
         self.assertIn("list the speaking character first and the reacting listener second", prompt)
         self.assertIn("natural conversational distance", prompt)
         self.assertIn("distinct fitting reaction", prompt)
+
+
+    def test_portable_props_are_handed_between_two_characters(self):
+        engine = (ROOT / "engine.html").read_text(encoding="utf-8")
+        self.assertIn("offer:{A:[0,6],B:[-62,48]}", engine)
+        self.assertIn("receive:{A:[-62,-48],B:[0,6]}", engine)
+        self.assertIn("const handoffScene=list.length===2", engine)
+        self.assertIn("activeHandoff={object:held,from:chars[0],to:chars[1],fromArm:1,toArm:0}", engine)
+        self.assertIn("const transfer=clamp((p-0.18)/0.64,0,1)", engine)
+        self.assertIn("activeHandoff.to.arms[activeHandoff.toArm].attach(activeHandoff.object)", engine)
+        prompt = (ROOT / "shorts_pipeline.py").read_text(encoding="utf-8")
+        self.assertIn("the giver first and the receiver second", prompt)
+        self.assertIn("one continuous handoff", prompt)
+        self.assertIn("do not duplicate the prop", prompt)
 
 
 if __name__ == "__main__":
