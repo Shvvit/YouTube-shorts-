@@ -241,7 +241,7 @@ def call_openai_compatible(prompt, api_key, base_url, model=None, provider="groq
                 json_retry_attempt += 1
                 body["temperature"] = 0.2
                 if narration_schema_validation:
-                    count_match = re.search(r"exactly\\s+(\\d+)\\s+strings", prompt, re.IGNORECASE)
+                    count_match = re.search(r"exactly\s+(\d+)\s+strings", prompt, re.IGNORECASE)
                     expected_scene_texts = count_match.group(1) if count_match else "the same number as the input scenes"
                     retry_system = (
                         "Return exactly one valid JSON object matching the strict schema. "
@@ -251,7 +251,7 @@ def call_openai_compatible(prompt, api_key, base_url, model=None, provider="groq
                         "16 words. The combined strings must contain 100 to 140 spoken words."
                     )
                     retry_prompt = (
-                        prompt + "\\n\\nRETRY: The previous narration repair failed schema validation. "
+                        prompt + "\n\nRETRY: The previous narration repair failed schema validation. "
                         f"Regenerate the entire scene_texts array from scratch with exactly "
                         f"{expected_scene_texts} short strings, one for each existing scene, "
                         "with 100-140 words total. Keep every string at 16 words or fewer. "
