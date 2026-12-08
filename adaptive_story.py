@@ -75,8 +75,8 @@ Return only valid JSON matching the required schema.
 - camera: wide, medium, close, closeup or low.
 - characters: 1-3 cast IDs, each with a matching expression and pose.
 - props: 0-3 concrete, topic-relevant object names. Use specific nouns, not generic
-  placeholders. Unknown props receive a labeled procedural stand-in; prefer clear,
-  recognizable objects so the visual meaning remains obvious.
+  placeholders. Unknown props are omitted rather than replaced with misleading generic cubes;
+  prefer supported, recognizable objects so the visual meaning remains obvious.
 - expression: happy, laugh, shocked, angry, sad, smug, scared, confused or neutral.
 - pose: idle, wave, point, arms_up, cheer, jump, facepalm, cover, shrug, run, shock,
   angry, dance or sad.
