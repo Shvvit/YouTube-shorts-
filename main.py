@@ -215,30 +215,43 @@ def audio_duration(path):
     return float(out.strip())
 
 
-def make_voice(scenes, work):
-    """Zwraca listę (plik_mp3, czas_trwania, słowa[(start, dur, tekst)])."""
+async def _make_voice_async(scenes, work):
+    """Generuje niezależne fragmenty TTS równolegle, zachowując kolejność scen."""
     voice = VOICES[LANGUAGE]
-    result = []
-    for i, sc in enumerate(scenes):
+    limit = max(1, min(5, int(os.getenv("TTS_CONCURRENCY", "3"))))
+    semaphore = asyncio.Semaphore(limit)
+
+    async def generate_one(i, sc):
         mp3 = work / f"voice_{i}.mp3"
-        words = []
-        for attempt in range(3):
-            try:
-                words = asyncio.run(tts_scene(sc["text"], voice, mp3))
-                if mp3.exists() and mp3.stat().st_size > 1000:
-                    break
-            except Exception as e:  # noqa: BLE001
-                log(f"edge-tts próba {attempt + 1} nieudana: {e}")
-                time.sleep(3)
-        else:
-            raise RuntimeError("edge-tts nie działa")
+        async with semaphore:
+            words = []
+            for attempt in range(3):
+                try:
+                    words = await tts_scene(sc["text"], voice, mp3)
+                    if mp3.exists() and mp3.stat().st_size > 1000:
+                        break
+                    raise RuntimeError("TTS zwrócił pusty lub niekompletny plik")
+                except Exception as e:  # noqa: BLE001
+                    log(f"edge-tts scena {i + 1}, próba {attempt + 1} nieudana: {e}")
+                    if attempt < 2:
+                        await asyncio.sleep(2 + attempt)
+            else:
+                raise RuntimeError(f"edge-tts nie wygenerował sceny {i + 1}")
+
         dur = audio_duration(mp3)
-        if not words:  # brak znaczników -> rozłóż słowa równomiernie
+        if not words:
             toks = sc["text"].split()
             step = dur / max(len(toks), 1)
-            words = [(k * step, step, t) for k, t in enumerate(toks)]
-        result.append((mp3, dur, words))
-    return result
+            words = [(k * step, step, token) for k, token in enumerate(toks)]
+        return mp3, dur, words
+
+    # gather zwraca wyniki w kolejności wejściowej, niezależnie od czasu zakończenia.
+    return await asyncio.gather(*(generate_one(i, sc) for i, sc in enumerate(scenes)))
+
+
+def make_voice(scenes, work):
+    """Zwraca sceny w oryginalnej kolejności; TTS działa maksymalnie w 3-5 równoległych żądaniach."""
+    return asyncio.run(_make_voice_async(scenes, work))
 
 
 # ---------------------------------------------------------------- napisy ---
