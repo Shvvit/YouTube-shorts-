@@ -28,7 +28,7 @@ class LLMClientTests(unittest.TestCase):
     def test_groq_defaults_to_supported_gpt_oss_only(self):
         self.assertEqual(DEFAULT_GROQ_MODELS, ("openai/gpt-oss-20b", "openai/gpt-oss-120b"))
         self.assertEqual(SCRIPT_SCHEMA["required"], [
-            "title", "rule", "description", "tags", "cast", "scenes"
+            "title", "rule", "description", "world", "visual_style", "tags", "cast", "scenes"
         ])
         self.assertIs(SCRIPT_SCHEMA["additionalProperties"], False)
 
