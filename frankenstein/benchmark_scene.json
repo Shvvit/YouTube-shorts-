@@ -26,7 +26,7 @@
       "emotion_track": [
         {
           "time": 0,
-          "emotion": "curious"
+          "emotion": "confident"
         },
         {
           "time": 2.5,
@@ -54,11 +54,11 @@
       "emotion_track": [
         {
           "time": 0,
-          "emotion": "worried"
+          "emotion": "afraid"
         },
         {
           "time": 4,
-          "emotion": "excited"
+          "emotion": "happy"
         }
       ]
     }
