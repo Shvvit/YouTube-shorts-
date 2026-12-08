@@ -26,6 +26,15 @@ class ReferenceStyleContractTests(unittest.TestCase):
             self.assertIn("kind==='%s'" % kind, source)
             self.assertIn("%s:'%s'" % (kind, kind), source)
 
+    def test_scene_actions_drive_avatar_poses_and_walk_motion(self):
+        source = (ROOT / "engine.html").read_text(encoding="utf-8")
+        self.assertIn("if(k===0&&ch.pose==='idle')", source)
+        self.assertIn("ch.pose='run'", source)
+        self.assertIn("ch.pose='jump'", source)
+        self.assertIn("ch.pose='wave'", source)
+        self.assertIn("walk|walks|walking|approach", source)
+        self.assertIn("back away|retreat|retreats", source)
+
     def test_action_animation_regexes_use_real_word_boundaries(self):
         source = (ROOT / "engine.html").read_text(encoding="utf-8")
         self.assertNotIn(r")\\b/.test", source)
