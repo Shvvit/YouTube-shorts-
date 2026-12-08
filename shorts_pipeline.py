@@ -47,14 +47,13 @@ def build_draft_schema():
 
 
 def build_visual_schema():
+    # Keep this contract minimal: Groq models sometimes omit metadata even when
+    # strict schema marks it required. Visual/action are the only model-owned fields;
+    # location and time are inferred/fallback-filled locally after parsing.
     scene_properties = {
         "visual": {"type": "string"},
         "action": {"type": "string"},
-        "location": {"type": "string", "description": "May be an empty string; local code fills a safe fallback."},
-        "time": {"type": "string", "description": "May be an empty string; local code fills a safe fallback."},
     }
-    # Groq strict JSON Schema requires every declared property to be required.
-    # location/time may be empty strings; complete_visual_scene supplies safe defaults.
     scene_schema = _object_schema(
         scene_properties, list(scene_properties.keys()), "visual_scene"
     )
@@ -228,21 +227,23 @@ def normalize_tags(data, topic):
 
 
 def complete_visual_scene(scene, visual_scene, fallback_location, fallback_time="day"):
-    """Merge visual output and fill optional metadata locally without rejecting a scene."""
+    """Merge required visual/action and infer nonessential metadata locally."""
     for key in ("visual", "action"):
         value = visual_scene.get(key)
         if isinstance(value, str) and value.strip():
             scene[key] = value.strip()
-    location = visual_scene.get("location")
-    if isinstance(location, str) and location.strip():
-        scene["location"] = location.strip()
-    elif not str(scene.get("location", "")).strip() or scene.get("location") == "unspecified":
+    # Location/time are deliberately not part of the LLM schema: omissions must
+    # never abort a render. Preserve script metadata, otherwise use safe defaults.
+    if not str(scene.get("location", "")).strip() or scene.get("location") == "unspecified":
         scene["location"] = fallback_location or "town street"
-    time = visual_scene.get("time")
-    if isinstance(time, str) and time.strip().lower() in {"day", "sunset", "night"}:
-        scene["time"] = time.strip().lower()
-    elif not str(scene.get("time", "")).strip():
-        scene["time"] = fallback_time
+    if not str(scene.get("time", "")).strip():
+        description = (str(scene.get("visual", "")) + " " + str(scene.get("action", ""))).lower()
+        if any(word in description for word in ("midnight", "nighttime", "at night", "moonlight", "moonlit", "dark sky", "evening")):
+            scene["time"] = "night"
+        elif any(word in description for word in ("sunset", "dusk", "golden hour")):
+            scene["time"] = "sunset"
+        else:
+            scene["time"] = fallback_time
     scene["camera"] = choose_camera(visual_scene, 1)
 
 
@@ -392,11 +393,11 @@ midground action area and detailed background; avoid large empty dark walls or
 blank skies behind actors. Night scenes must remain clearly lit by motivated
 windows, lamps, signs, moonlight or practical fixtures, with faces and story props
 readable. Keep set details specific to the location; do not add unrelated objects.
-Use only day/sunset/night for time. Shot framing may be hinted in the visual description
+Describe time-of-day naturally inside the visual description when it matters; do not output separate location or time fields. Shot framing may be hinted in the visual description
 using wide/medium/close/closeup/low, but do NOT output a separate camera field;
 the renderer assigns camera metadata deterministically. Set visual_style to a concise,
-specific Roblox game-cinematic direction. Return world, visual_style and exactly one
-visual scene object per input scene, in the same order. Input:
+specific Roblox game-cinematic direction. Return world, visual_style and exactly one visual scene object per input scene,
+containing only visual and action, in the same order. Input:
 {json.dumps(visual_input, ensure_ascii=False)}
 Return only JSON matching the visual schema."""
     visual = _call(call_task, "visuals", visual_prompt, VISUAL_SCHEMA, "shorts_visuals", 1800)
