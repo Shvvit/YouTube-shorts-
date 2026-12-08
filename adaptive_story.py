@@ -10,7 +10,7 @@ topic and the world that naturally belongs to it. Topics may involve real places
 fantasy, mystery, adventure, school, family, animals, history, science fiction,
 sports, games, survival, comedy, or an unusual everyday situation. Vary topic,
 genre, setting, character roles, visual palette and story mechanism across videos.
-Avoid repeating or closely echoing these recent premises:
+Avoid repeating or closely echoing these recent topics and premises:
 {avoid}
 
 STORY DESIGN:
