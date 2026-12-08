@@ -17,6 +17,8 @@ SCRIPT_SCHEMA = {
         "title": {"type": "string"},
         "rule": {"type": "string"},
         "description": {"type": "string"},
+        "world": {"type": "string"},
+        "visual_style": {"type": "string"},
         "tags": {"type": "array", "items": {"type": "string"}},
         "cast": {
             "type": "array",
@@ -66,7 +68,7 @@ SCRIPT_SCHEMA = {
             },
         },
     },
-    "required": ["title", "rule", "description", "tags", "cast", "scenes"],
+    "required": ["title", "rule", "description", "world", "visual_style", "tags", "cast", "scenes"],
     "additionalProperties": False,
 }
 
