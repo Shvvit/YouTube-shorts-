@@ -50,7 +50,7 @@ class GroqPipelineTests(unittest.TestCase):
         visuals={"world":"A vast underwater garden beneath an old house, glowing blue plants and golden light.",
                  "visual_style":"Cinematic stylized 3D with expressive characters and rich underwater lighting.",
                  "scenes":[{"visual":f"Scene {i+1} with Maya and a distinctive underwater environment.",
-                            "action":"Maya moves forward and changes the situation.",
+                            "action":f"Maya takes action {i+1} and changes the scene outcome.",
                             "location":"underwater garden" if i%2==0 else "basement portal","time":"night","camera":"wide" if i%2==0 else "close"}
                            for i in range(10)]}
         responses=[topic,draft,visuals,{"approved":True,"issues":[],"repair_instructions":""}]
