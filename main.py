@@ -90,21 +90,33 @@ def build_prompt(recent):
     return build_adaptive_prompt(recent, LANGUAGE)
 
 
-def call_llm(prompt):
-    """Generuje tekst przez skonfigurowanego dostawcę LLM."""
+def call_llm(prompt, task="script"):
+    """Generuje tekst przez Groq, wybierając klucz przypisany do zadania."""
+    task_secrets = {
+        "topics": "GROQ_TOPICS_KEY",
+        "script": "GROQ_SCRIPT_KEY",
+        "visuals": "GROQ_VISUALS_KEY",
+        "review": "GROQ_REVIEW_KEY",
+    }
+    secret_name = task_secrets.get(task)
+    api_key = (os.getenv(secret_name, "") if secret_name else "") or os.getenv("LLM_API_KEY", "")
+    if not api_key:
+        raise RuntimeError(
+            f"Brak klucza API dla zadania '{task}'. Dodaj sekret {secret_name or 'LLM_API_KEY'} w GitHub Actions."
+        )
     if LLM_PROVIDER == "gemini":
         model = LLM_MODEL or "gemini-2.5-flash"
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
         body = {"contents": [{"parts": [{"text": prompt}]}],
                 "generationConfig": {"temperature": 1.0, "maxOutputTokens": 2200,
                                      "responseMimeType": "application/json"}}
-        r = requests.post(url, json=body, headers={"x-goog-api-key": os.environ["LLM_API_KEY"]}, timeout=90)
+        r = requests.post(url, json=body, headers={"x-goog-api-key": api_key}, timeout=90)
         r.raise_for_status()
         return r.json()["candidates"][0]["content"]["parts"][0]["text"]
 
     return call_openai_compatible(
         prompt=prompt,
-        api_key=os.environ["LLM_API_KEY"],
+        api_key=api_key,
         base_url=LLM_BASE_URL,
         model=LLM_MODEL or None,
         provider=LLM_PROVIDER,
@@ -115,7 +127,7 @@ def call_llm(prompt):
 def gemini_script(recent):  # nazwa historyczna: działa z każdym dostawcą
     # Groq retries rate limits inside llm_client; only one targeted repair is
     # allowed for a narration-length mismatch. Never regenerate the whole story.
-    response_text = call_llm(build_prompt(recent))
+    response_text = call_llm(build_prompt(recent), task="script")
     data = extract_json_object(response_text)
     normalized = normalize_script_visuals(data)
     if normalized:
@@ -128,7 +140,7 @@ def gemini_script(recent):  # nazwa historyczna: działa z każdym dostawcą
     if not 85 <= word_count <= 110:
         log(f"Scenariusz ma {word_count} słów; wykonuję jedną, ukierunkowaną korektę narracji.")
         repair_prompt = build_length_repair_prompt(data, word_count)
-        repaired = extract_json_object(call_llm(repair_prompt))
+        repaired = extract_json_object(call_llm(repair_prompt, task="review"))
         normalized = normalize_script_visuals(repaired)
         if normalized:
             log(f"Normalizacja pól wizualnych po korekcie: {normalized} wartości.")
