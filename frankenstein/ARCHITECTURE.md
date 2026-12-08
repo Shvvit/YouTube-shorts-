@@ -26,6 +26,10 @@ real dry-run comparison pass.
 | `director.py` | Pure timeline evaluation, actor transforms, action states, prop snapshots | v1 prototype |
 | `story.py` | Hook/setup/escalation/twist/payoff validation, deterministic scoring and topic deduplication | v1 prototype |
 | `interactions.py` | Causal actor/prop interaction graph and stable action schedule | v1 prototype |
+| `characters.py` | Immutable visual identity bible and deterministic emotion tracks | v1 prototype |
+| `animation.py` | Frame-rate-independent transform/gesture channels with overlap validation | v1 prototype |
+| `camera_motion.py` | Motivated smooth camera paths and explicit shot cuts | v1 prototype |
+| `visual_qa.py` | Frame metric checks for blur, exposure, framing, resolution and repeated frames | v1 prototype |
 | `world/` | Environment graph, prop scale/placement, room/road/door constraints | planned |
 | `camera.py` | Deterministic 9:16 framing, safe-area checks, subject visibility and camera-path obstruction checks | v1 prototype |
 | `render/` | Existing Three.js renderer, Playwright capture and FFmpeg output | reuse, then adapt |
@@ -68,6 +72,18 @@ actions for one actor fail at evaluation time instead of silently choosing one.
 ## Interaction API
 
 `compile_interactions` validates actor/target references, visible outcomes, timeline bounds, causal dependencies and actor overlap. It topologically sorts events with deterministic time/ID tie-breaking and emits a renderer-neutral actor action schedule. It does not animate models or alter the production renderer.
+
+## Character and animation APIs
+
+`CharacterSpec` stores a stable silhouette, palette, outfit and signature details; emotion timelines change expression state without changing the identity fingerprint. `AnimationTimeline` evaluates numeric channels at absolute time with linear, smooth or step interpolation and rejects conflicting tracks on the same actor/channel.
+
+## Camera motion API
+
+`CameraMotionTimeline` evaluates smooth 3D camera position and look-target keyframes inside motivated, non-overlapping shots. Gaps are explicit errors rather than silently filled. This remains a renderer-neutral path planner.
+
+## Visual QA API
+
+`inspect_frames` evaluates measured frame metadata for expected resolution, sharpness, exposure, clipping, subject visibility/coverage, repeated frames and near-duplicates. It returns structured findings. It does not decode video or calculate sharpness/hash itself; a future renderer adapter must supply those measurements.
 
 ## Camera API
 
