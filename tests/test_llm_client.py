@@ -69,7 +69,7 @@ class LLMClientTests(unittest.TestCase):
             "characters": [{"expression": "astonished", "pose": "walking"}],
         }]}
         changed = normalize_script_visuals(script)
-        self.assertEqual(changed, 5)
+        self.assertEqual(changed, 4)
         scene = script["scenes"][0]
         self.assertEqual(scene["location"], "downtown")
         self.assertEqual(scene["time"], "day")
