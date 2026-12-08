@@ -66,6 +66,21 @@ class ReferenceStyleContractTests(unittest.TestCase):
         self.assertIn("do not crop faces, feet during movement", source)
         self.assertIn("unmotivated dutch angles", source)
 
+    def test_scene_actions_drive_character_expressions_and_reaction_gestures(self):
+        source = (ROOT / "engine.html").read_text(encoding="utf-8")
+        self.assertIn("head,face,c,pose:", source)
+        self.assertIn("let inferredExpression=null", source)
+        self.assertIn("faceTexture(inferredExpression)", source)
+        self.assertIn("ch.pose='facepalm'", source)
+        self.assertIn("ch.pose='shrug'", source)
+        self.assertIn("ch.pose='cover'", source)
+
+    def test_visual_prompt_requests_distinct_scene_specific_emotions(self):
+        source = (ROOT / "shorts_pipeline.py").read_text(encoding="utf-8")
+        self.assertIn("do not give every", source)
+        self.assertIn("same happy face", source)
+        self.assertIn("simple physical gesture", source)
+
 
 if __name__ == "__main__":
     unittest.main()
