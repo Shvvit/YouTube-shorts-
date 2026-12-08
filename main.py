@@ -816,7 +816,12 @@ def make_one(state):
     log(f"Kontrola jakości MP4: OK (1080x1920, H.264/AAC, {total:.1f}s, pełne dekodowanie)")
     log(f"Wideo gotowe: {out_path} ({total:.1f}s)")
     if DRY_RUN:
-        log("DRY_RUN - pomijam upload.")
+        # Keep topic history even for scheduled previews so the selector avoids repeats.
+        state.append({"date": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                      "title": data["title"], "rule": data["rule"], "video_id": None,
+                      "preview": True})
+        save_state(state)
+        log("DRY_RUN - pomijam upload; zapisano temat do historii.")
         return
     vid = upload(out_path, data)
     log(f"Wysłano: https://youtube.com/shorts/{vid}")
