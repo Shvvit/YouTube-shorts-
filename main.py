@@ -26,6 +26,7 @@ import requests
 from PIL import Image, ImageDraw, ImageFilter
 from video_quality import validate_video
 from llm_client import call_openai_compatible, extract_json_object, normalize_script_visuals
+from script_constraints import count_spoken_words, build_length_repair_prompt
 
 ROOT = Path(__file__).parent
 STATE_FILE = ROOT / "used_topics.json"
@@ -172,18 +173,32 @@ def call_llm(prompt):
 
 
 def gemini_script(recent):  # nazwa historyczna: działa z każdym dostawcą
-    # Groq retries rate limits inside llm_client; never resend the full prompt
-    # four times after schema/validation failures.
+    # Groq retries rate limits inside llm_client; only one targeted repair is
+    # allowed for a narration-length mismatch. Never regenerate the whole story.
     response_text = call_llm(build_prompt(recent))
     data = extract_json_object(response_text)
     normalized = normalize_script_visuals(data)
     if normalized:
         log(f"Normalizacja pól wizualnych: {normalized} wartości dopasowano do obsługiwanego zestawu.")
+
+    # Validate structure and scene constraints first. A word-count mismatch is
+    # recoverable; malformed scenes, cast IDs or visual fields are not.
+    validate_script(data, check_word_count=False)
+    word_count = count_spoken_words(data)
+    if not 85 <= word_count <= 110:
+        log(f"Scenariusz ma {word_count} słów; wykonuję jedną, ukierunkowaną korektę narracji.")
+        repair_prompt = build_length_repair_prompt(data, word_count)
+        repaired = extract_json_object(call_llm(repair_prompt))
+        normalized = normalize_script_visuals(repaired)
+        if normalized:
+            log(f"Normalizacja pól wizualnych po korekcie: {normalized} wartości.")
+        data = repaired
+
     validate_script(data)
     return data
 
 
-def validate_script(d):
+def validate_script(d, check_word_count=True):
     if not isinstance(d, dict):
         raise ValueError("scenariusz musi być obiektem JSON")
     for key in ("title", "rule", "description", "tags", "cast", "scenes"):
@@ -225,7 +240,7 @@ def validate_script(d):
             value = scene.get(field)
             if not isinstance(value, str) or not value.strip() or len(value) > 600:
                 raise ValueError(f"scena {index}: wymagane jest niepuste, krótkie pole {field}")
-    if not 85 <= len(spoken) <= 110:
+    if check_word_count and not 85 <= len(spoken) <= 110:
         raise ValueError(f"scenariusz musi mieć 85-110 słów, ma {len(spoken)}")
     if not d["scenes"][0]["text"].lower().startswith(HOOK[LANGUAGE].lower().rstrip(",")):
         raise ValueError("scena 1 nie zaczyna się od hooka")
