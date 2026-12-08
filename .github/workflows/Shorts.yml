@@ -56,7 +56,6 @@ jobs:
 
       - name: Generate (and upload) Short
         env:
-          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           GROQ_TOPICS_KEY: ${{ secrets.GROQ_TOPICS_KEY }}
           GROQ_SCRIPT_KEY: ${{ secrets.GROQ_SCRIPT_KEY }}
           GROQ_VISUALS_KEY: ${{ secrets.GROQ_VISUALS_KEY }}
