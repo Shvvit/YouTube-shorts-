@@ -84,6 +84,25 @@ class GroqPipelineTests(unittest.TestCase):
         self.assertEqual(sum(len(scene["text"].split()) for scene in draft["scenes"]), 100)
         self.assertTrue(all(len(scene["text"].split()) <= 16 for scene in draft["scenes"]))
 
+    def test_visual_schema_requires_only_visual_and_action(self):
+        from shorts_pipeline import VISUAL_SCHEMA
+        scene_schema = VISUAL_SCHEMA["properties"]["scenes"]["items"]
+        self.assertEqual(set(scene_schema["properties"]), {"visual", "action"})
+        self.assertEqual(set(scene_schema["required"]), {"visual", "action"})
+
+    def test_visual_metadata_defaults_when_model_omits_location_and_time(self):
+        from shorts_pipeline import complete_visual_scene
+        scene = {"location": "unspecified", "time": ""}
+        complete_visual_scene(
+            scene,
+            {"visual": "Sam stands beneath moonlight in a quiet backyard",
+             "action": "Sam looks up, surprised"},
+            "suburban backyard",
+            "day",
+        )
+        self.assertEqual(scene["location"], "suburban backyard")
+        self.assertEqual(scene["time"], "night")
+
     def test_quality_repair_changes_only_visual_metadata(self):
         topic={"topic":"The impossible underwater garden","premise":"A hidden door opens beneath a staircase.",
                "hook":"What if a basement door opened into an ocean?","genre":"fantasy mystery",
