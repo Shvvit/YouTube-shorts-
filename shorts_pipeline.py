@@ -180,6 +180,9 @@ def normalize_tags(data, topic):
 
 def choose_camera(visual_scene, index):
     """Choose a supported shot locally; never depend on the LLM emitting camera metadata."""
+    candidate = str(visual_scene.get("camera", "")).strip().lower()
+    if candidate in {"wide", "medium", "close", "closeup", "low"}:
+        return candidate
     visual = str(visual_scene.get("visual", "")).lower()
     tokens = {word.strip(".,:;()[]{}") for word in visual.split()}
     for shot in ("closeup", "medium", "wide", "close", "low"):
