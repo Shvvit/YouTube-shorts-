@@ -78,7 +78,7 @@ class ReferenceStyleContractTests(unittest.TestCase):
         self.assertNotIn('"location": {"type": "string"', source)
         self.assertNotIn('"time": {"type": "string"', source)
         self.assertIn('Location/time are deliberately not part of the LLM schema', source)
-        self.assertIn('describe time-of-day naturally inside the visual description', source)
+        self.assertIn('Describe time-of-day naturally inside the visual description', source)
         self.assertIn('def complete_visual_scene(scene, visual_scene, fallback_location', source)
         self.assertIn('scene["location"] = fallback_location or "town street"', source)
         self.assertIn('scene["time"] = fallback_time', source)
