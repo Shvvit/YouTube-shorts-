@@ -75,6 +75,54 @@ LENGTH_REPAIR_SCHEMA = _object_schema({
     "scene_texts": {"type": "array", "items": {"type": "string"}},
 }, ["scene_texts"], "narration_repair")
 
+SCENE_COUNT_REPAIR_SCHEMA = _object_schema({
+    "scenes": {"type": "array", "items": _copy_schema(DRAFT_SCHEMA["properties"]["scenes"]["items"])},
+}, ["scenes"], "scene_count_repair")
+
+
+def repair_scene_count(draft, call_task, language, logger=print):
+    """Repair a model draft that violates the hard 10-13 scene contract."""
+    scenes = draft.get("scenes", [])
+    if isinstance(scenes, list) and 10 <= len(scenes) <= 13:
+        return draft
+    original_count = len(scenes) if isinstance(scenes, list) else 0
+    target_count = 10
+    lang = "English" if str(language).lower() == "en" else "Polish"
+    prompt = f"""Repair the scene structure of this Short in {lang}.
+Return exactly {target_count} scenes in the required JSON schema.
+Preserve the same premise, characters, core events, cause-and-effect and ending.
+If there are too few scenes, split the existing story into additional meaningful
+visual beats (setup, reaction, consequence, discovery); do not add unrelated events.
+If there are too many, combine only redundant beats without losing story information.
+Each scene needs 1-3 existing cast character IDs, 0-3 relevant props, and one
+spoken narration string of at most 16 words. Keep the full narration between
+100 and 140 words; aim for 110-125. Keep a strong first-scene hook and a clear
+final reveal. Do not write visual/action/location fields.
+Current scene count: {original_count}. Story to repair:
+{json.dumps({k: draft.get(k) for k in ("title", "rule", "description", "cast", "scenes")}, ensure_ascii=False)}
+Return only JSON matching the scene-count repair schema."""
+    repaired = _call(call_task, "script", prompt, SCENE_COUNT_REPAIR_SCHEMA,
+                     "shorts_scene_count_repair", 1500)
+    repaired_scenes = repaired.get("scenes") if isinstance(repaired, dict) else None
+    if not isinstance(repaired_scenes, list) or not 10 <= len(repaired_scenes) <= 13:
+        raise ValueError(
+            f"Naprawa liczby scen nie powiodła się: oczekiwano 10-13, "
+            f"otrzymano {len(repaired_scenes) if isinstance(repaired_scenes, list) else 'brak'}."
+        )
+    for index, scene in enumerate(repaired_scenes, 1):
+        if not isinstance(scene, dict) or not isinstance(scene.get("text"), str) or not scene["text"].strip():
+            raise ValueError(f"Naprawa liczby scen: scena {index} nie ma tekstu.")
+        if len(scene["text"].split()) > 16:
+            raise ValueError(f"Naprawa liczby scen: scena {index} przekracza 16 słów.")
+        if not isinstance(scene.get("characters"), list) or not 1 <= len(scene["characters"]) <= 3:
+            raise ValueError(f"Naprawa liczby scen: scena {index} ma nieprawidłową obsadę.")
+        if not isinstance(scene.get("props"), list) or len(scene["props"]) > 3:
+            raise ValueError(f"Naprawa liczby scen: scena {index} ma nieprawidłowe rekwizyty.")
+    draft["scenes"] = repaired_scenes
+    logger(f"Naprawiono strukturę scen: {original_count} -> {len(repaired_scenes)}.")
+    return draft
+
+
 
 def _call(call_task, task, prompt, schema, schema_name, max_tokens):
     raw = call_task(task, prompt, schema, schema_name, max_tokens)
@@ -201,6 +249,7 @@ Do NOT write visual descriptions, world design, camera, time or location; those 
 to the next dedicated stage. Return only JSON matching the draft schema."""
     draft = _call(call_task, "script", draft_prompt, DRAFT_SCHEMA, "shorts_story", 1800)
     _require_text(draft, ["title", "rule", "description"], "script")
+    draft = repair_scene_count(draft, call_task, language, logger)
     original_tag_count = len(draft.get("tags", [])) if isinstance(draft.get("tags"), list) else 0
     normalize_tags(draft, topic)
     if len(draft["tags"]) != original_tag_count:
