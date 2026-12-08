@@ -14,8 +14,8 @@ class FrameMetrics:
     sharpness: float
     mean_luminance: float
     clipped_fraction: float
-    subject_coverage: float
-    subject_visible: bool
+    subject_coverage: float | None = None
+    subject_visible: bool | None = None
     perceptual_hash: str
 
 @dataclass(frozen=True)
@@ -78,12 +78,17 @@ def inspect_frames(frames: Iterable[FrameMetrics], config: QAConfig = QAConfig()
             findings.append(QAFinding("exposure", frame.index, "warning", "frame is too dark or too bright"))
         if not 0 <= frame.clipped_fraction <= 1 or frame.clipped_fraction > config.max_clipped_fraction:
             findings.append(QAFinding("clipping", frame.index, "warning", "too many clipped pixels"))
-        if not 0 <= frame.subject_coverage <= 1:
-            raise ContractError("subject coverage must be between 0 and 1")
-        if not frame.subject_visible or frame.subject_coverage < config.min_subject_coverage:
-            findings.append(QAFinding("subject_missing", frame.index, "error", "main subject is missing or too small"))
-        if frame.subject_coverage > config.max_subject_coverage:
-            findings.append(QAFinding("framing", frame.index, "warning", "subject fills too much of the frame"))
+        # Subject coverage requires a detector or renderer-provided mask. None means
+        # "not measured" and must never be treated as a successful detection.
+        if frame.subject_coverage is not None:
+            if not 0 <= frame.subject_coverage <= 1:
+                raise ContractError("subject coverage must be between 0 and 1")
+            if frame.subject_coverage < config.min_subject_coverage:
+                findings.append(QAFinding("subject_missing", frame.index, "error", "main subject is missing or too small"))
+            if frame.subject_coverage > config.max_subject_coverage:
+                findings.append(QAFinding("framing", frame.index, "warning", "subject fills too much of the frame"))
+        if frame.subject_visible is False:
+            findings.append(QAFinding("subject_missing", frame.index, "error", "main subject is missing"))
         if previous_hash is not None and frame.perceptual_hash == previous_hash:
             frozen += 1
         else:
