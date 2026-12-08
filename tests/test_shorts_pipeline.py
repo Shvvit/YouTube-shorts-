@@ -2,7 +2,7 @@ import json
 import unittest
 
 from shorts_pipeline import (
-    DRAFT_SCHEMA, TOPIC_SCHEMA, VISUAL_SCHEMA, REVIEW_SCHEMA, generate_short,
+    DRAFT_SCHEMA, TOPIC_SCHEMA, VISUAL_SCHEMA, REVIEW_SCHEMA, LENGTH_REPAIR_SCHEMA, generate_short,
 )
 
 
@@ -39,6 +39,8 @@ class GroqPipelineTests(unittest.TestCase):
         self.assertIn("text", DRAFT_SCHEMA["properties"]["scenes"]["items"]["required"])
         self.assertIn("world", VISUAL_SCHEMA["required"])
         self.assertIn("approved", REVIEW_SCHEMA["required"])
+        self.assertNotIn("repair_instructions", REVIEW_SCHEMA["properties"])
+        self.assertIn("scene_texts", LENGTH_REPAIR_SCHEMA["required"])
         for schema in (TOPIC_SCHEMA,DRAFT_SCHEMA,VISUAL_SCHEMA,REVIEW_SCHEMA):
             self.assertIs(schema["additionalProperties"],False)
 
@@ -54,7 +56,7 @@ class GroqPipelineTests(unittest.TestCase):
                             "action":f"Maya takes action {i+1} and changes the scene outcome.",
                             "location":"underwater garden" if i%2==0 else "basement portal","time":"night","camera":"wide" if i%2==0 else "close"}
                            for i in range(10)]}
-        responses=[topic,draft,visuals,{"approved":True,"issues":[],"repair_instructions":""}]
+        responses=[topic,draft,visuals,{"approved":True,"issues":[]}]
         calls=[]
         def fake_call(task,prompt,schema,name,tokens):
             calls.append((task,name,tokens))
@@ -65,6 +67,8 @@ class GroqPipelineTests(unittest.TestCase):
                 raise ValueError("bad narration length")
         result=generate_short([], "en", fake_call, validate, logger=lambda *_:None)
         self.assertEqual([x[0] for x in calls],["topics","script","visuals","review"])
+        self.assertLessEqual(calls[-1][2], 350)
+        self.assertNotIn("Do NOT judge narration word count", "")
         self.assertGreaterEqual(len(result["tags"]), 5)
         self.assertLessEqual(len(result["tags"]), 8)
         self.assertIn("fantasy mystery", result["tags"])
