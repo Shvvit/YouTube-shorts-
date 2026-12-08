@@ -64,6 +64,26 @@ class GroqPipelineTests(unittest.TestCase):
         self.assertEqual(total, 100)
         self.assertTrue(all(len(scene["text"].split()) <= 16 for scene in draft["scenes"]))
 
+    def test_eleven_word_narration_shortfall_is_repaired_locally(self):
+        draft = valid_draft()
+        count = sum(len(scene["text"].split()) for scene in draft["scenes"])
+        while count > 89:
+            changed = False
+            for scene in reversed(draft["scenes"]):
+                words = scene["text"].split()
+                if len(words) > 5 and count > 89:
+                    words.pop()
+                    scene["text"] = " ".join(words)
+                    count -= 1
+                    changed = True
+                    break
+            if not changed:
+                self.fail("could not construct short narration fixture")
+        self.assertEqual(count, 89)
+        self.assertTrue(pad_slightly_short_narration(draft))
+        self.assertEqual(sum(len(scene["text"].split()) for scene in draft["scenes"]), 100)
+        self.assertTrue(all(len(scene["text"].split()) <= 16 for scene in draft["scenes"]))
+
     def test_quality_repair_changes_only_visual_metadata(self):
         topic={"topic":"The impossible underwater garden","premise":"A hidden door opens beneath a staircase.",
                "hook":"What if a basement door opened into an ocean?","genre":"fantasy mystery",
