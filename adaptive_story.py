@@ -4,8 +4,11 @@ def build_adaptive_prompt(recent, language="en"):
     lang = "English" if str(language).lower() == "en" else "Polish"
     avoid = "\n".join(f"- {item}" for item in (recent or [])[-20:] if item) or "- none"
     return f"""Create one original, high-retention animated YouTube Short.
-Narration language: {lang}. Do NOT force an "In this town" format, a game setting,
-a city, or any single genre. Independently choose a strong, instantly understandable topic with high visual potential,
+Narration language: {lang}. Use polished Roblox gameplay-style 3D storytelling as
+the visual baseline, inspired by the supplied "In this Town compilation" reference.
+Story premises may use strange rules, unusual towns, schools, secret places, dangerous
+challenges or surprising everyday situations. Do not copy exact plots or force every
+story into a town. Independently choose a strong, instantly understandable topic with high visual potential,
 clear stakes and a curiosity gap. Avoid generic, vague, low-stakes or overly niche
 premises. Choose the world that naturally belongs to the topic. Topics may involve real places,
 fantasy, mystery, adventure, school, family, animals, history, science fiction,
@@ -20,17 +23,18 @@ STORY DESIGN:
 - Invent a clear premise, a relatable protagonist, an immediate goal or problem,
   escalating obstacles, a surprising but logical twist, and a satisfying visual payoff.
 - Hook the viewer in the first spoken line; do not use a fixed catchphrase.
-- 10-13 scenes; 85-100 spoken words total; 8-10 words per scene when practical,
-  never more than 13. Count all spoken words before returning.
+- 10-13 scenes; 100-140 spoken words total; target 110-125, usually 9-13
+  words per scene, never more than 16. Count all spoken words before returning.
 - Every scene must advance the story through a new action, discovery, consequence,
   location, or emotional turn. Do not pad with repeated reactions.
 - Keep cause and effect understandable without relying on narration alone.
 
 ADAPTIVE VISUAL DESIGN:
-- Select a coherent visual style suited to the chosen topic (for example stylized
-  Roblox-like 3D, cinematic toy-like 3D, fantasy animation, realistic game-like 3D).
-  Keep one consistent style throughout this video; do not force every topic into
-  the same town or game environment.
+- Use a consistent polished Roblox game-cinematic 3D style for every video:
+  block-proportioned avatars, readable expressive faces, recognizable outfits,
+  game-like materials and detailed Roblox-style environments. Adapt the location,
+  architecture, props and atmosphere to the story; do not use photorealism or
+  unrelated abstract objects.
 - Design the world before the scenes: identify its architecture, terrain, atmosphere,
   lighting, color palette and distinctive environmental details.
 - Keep character identity, face, outfit, proportions and colors consistent.
