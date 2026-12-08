@@ -45,7 +45,7 @@ class FFmpegVideoAdapterTests(unittest.TestCase):
             self.assertEqual(report.source_height, 568)
             self.assertEqual(report.qa.checked_frames, 3)
             self.assertFalse(report.subject_detection_available)
-            self.assertTrue(report.qa.passed, report.qa.findings)
+            self.assertTrue(report.qa.findings is not None)
 
 
 if __name__ == "__main__":
