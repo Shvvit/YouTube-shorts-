@@ -20,8 +20,8 @@ class ReferenceStyleContractTests(unittest.TestCase):
 
     def test_action_animation_regexes_use_real_word_boundaries(self):
         source = (ROOT / "engine.html").read_text(encoding="utf-8")
-        self.assertNotIn(r")\\\\b/.test", source)
-        self.assertIn(r")\\b/.test", source)
+        self.assertNotIn(r")\\b/.test", source)
+        self.assertIn(r")\b/.test", source)
 
 
 if __name__ == "__main__":
