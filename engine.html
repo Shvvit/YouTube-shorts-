@@ -464,7 +464,7 @@ function buildStoryVisual(sc){
   storyMotion=[];
   storyGroup=new THREE.Group();
   group.add(storyGroup);
-  const words=[sc.world,sc.action,sc.visual,sc.text].filter(Boolean).join(' ').toLowerCase();
+  const words=[sc.visual,sc.action,sc.location].filter(Boolean).join(' ').toLowerCase();
   const addBox=(w,h,d,c,x,y,z,o={})=>box(storyGroup,w,h,d,c,x,y,z,{cast:true,r:0.08,...o});
   if(/elevator|lift|floor|late|speaks|talks/.test(words)){
     // Readable hero set-piece: a lit elevator shaft with moving doors and a floor display.
