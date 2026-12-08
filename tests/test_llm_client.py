@@ -54,6 +54,21 @@ class LLMClientTests(unittest.TestCase):
         self.assertTrue(any("prompt=900" in " ".join(map(str, entry)) for entry in logs))
 
 
+    def test_task_specific_schema_and_token_budget_are_forwarded(self):
+        custom_schema = {"type": "object", "properties": {"topic": {"type": "string"}},
+                         "required": ["topic"], "additionalProperties": False}
+        post = Mock(return_value=self.success('{"topic":"test"}'))
+        call_openai_compatible(
+            "topic prompt", "topic-key", "https://api.groq.com/openai/v1",
+            post=post, logger=lambda *_: None, sleep_fn=lambda _: None,
+            schema=custom_schema, schema_name="shorts_topic", max_completion_tokens=500,
+        )
+        body = post.call_args.kwargs["json"]
+        self.assertEqual(body["response_format"]["json_schema"]["name"], "shorts_topic")
+        self.assertEqual(body["response_format"]["json_schema"]["schema"], custom_schema)
+        self.assertEqual(body["max_completion_tokens"], 500)
+        self.assertEqual(post.call_args.kwargs["headers"]["Authorization"], "Bearer topic-key")
+
     def test_visual_schema_uses_strings_and_normalizes_unknown_labels(self):
         scene_props = SCRIPT_SCHEMA["properties"]["scenes"]["items"]["properties"]
         self.assertNotIn("enum", scene_props["location"])
