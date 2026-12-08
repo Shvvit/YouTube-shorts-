@@ -84,6 +84,50 @@ def _require_text(obj, fields, stage):
             raise ValueError(f"{stage}: missing or empty '{field}'")
 
 
+def normalize_tags(data, topic):
+    """Repair non-critical tag-count drift deterministically without another API call."""
+    raw = data.get("tags", [])
+    tags = []
+    seen = set()
+
+    def add(value):
+        if not isinstance(value, str):
+            return
+        value = " ".join(value.strip().split())[:40].strip(" ,#")
+        key = value.casefold()
+        if value and key not in seen and len(tags) < 8:
+            tags.append(value)
+            seen.add(key)
+
+    if isinstance(raw, list):
+        for value in raw:
+            add(value)
+
+    for field in ("genre", "setting", "topic"):
+        add(topic.get(field, ""))
+
+    stop_words = {
+        "the", "and", "for", "with", "from", "that", "this", "into", "what",
+        "when", "where", "why", "how", "are", "was", "were", "has", "have",
+        "hidden", "little", "story", "about", "under", "over", "through",
+    }
+    source = " ".join(str(topic.get(field, "")) for field in ("premise", "hook", "why_compelling"))
+    for word in source.replace(",", " ").replace(".", " ").replace("?", " ").split():
+        cleaned = word.strip(" \\t\\n:;.!?()[]{}\"'").lower()
+        if len(cleaned) >= 4 and cleaned not in stop_words:
+            add(cleaned)
+        if len(tags) >= 5:
+            break
+
+    for fallback in ("animated short", "short story", "3D animation", "YouTube Shorts"):
+        if len(tags) >= 5:
+            break
+        add(fallback)
+
+    data["tags"] = tags[:8]
+    return data["tags"]
+
+
 def visual_quality_issues(data):
     """Cheap deterministic checks for common low-quality or incomplete scene data."""
     issues = []
@@ -141,7 +185,8 @@ Return only JSON matching the topic schema."""
 Language: {lang}
 TOPIC: {json.dumps(topic, ensure_ascii=False)}
 Create an original high-retention animated Short: immediate hook, clear protagonist
-goal, escalating obstacles, logical twist and satisfying ending. 10-13 scenes;
+goal, escalating obstacles, logical twist and satisfying ending. Include 5-8 relevant,
+distinct YouTube tags (short lowercase phrases, no # symbol). 10-13 scenes;
 85-100 spoken words total; 8-10 per scene when practical, max 13 words each.
 Every scene advances the story. Use 2-3 distinct consistent characters, protagonist
 first. Scene characters must reference cast IDs. Props must be concrete and relevant.
@@ -149,6 +194,10 @@ Do NOT write visual descriptions, world design, camera, time or location; those 
 to the next dedicated stage. Return only JSON matching the draft schema."""
     draft = _call(call_task, "script", draft_prompt, DRAFT_SCHEMA, "shorts_story", 1800)
     _require_text(draft, ["title", "rule", "description"], "script")
+    original_tag_count = len(draft.get("tags", [])) if isinstance(draft.get("tags"), list) else 0
+    normalize_tags(draft, topic)
+    if len(draft["tags"]) != original_tag_count:
+        logger(f"Automatycznie naprawiono liczbę tagów: {original_tag_count} -> {len(draft['tags'])}.")
     draft["world"] = "Pending dedicated visual design."
     draft["visual_style"] = "Pending dedicated visual design."
     for scene in draft.get("scenes", []):
