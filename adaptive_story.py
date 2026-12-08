@@ -5,11 +5,14 @@ def build_adaptive_prompt(recent, language="en"):
     avoid = "\n".join(f"- {item}" for item in (recent or [])[-20:] if item) or "- none"
     return f"""Create one original, high-retention animated YouTube Short.
 Narration language: {lang}. Do NOT force an "In this town" format, a game setting,
-a city, or any single genre. Independently choose a strong, visually understandable
-topic and the world that naturally belongs to it. Topics may involve real places,
+a city, or any single genre. Independently choose a strong, instantly understandable topic with high visual potential,
+clear stakes and a curiosity gap. Avoid generic, vague, low-stakes or overly niche
+premises. Choose the world that naturally belongs to the topic. Topics may involve real places,
 fantasy, mystery, adventure, school, family, animals, history, science fiction,
 sports, games, survival, comedy, or an unusual everyday situation. Vary topic,
 genre, setting, character roles, visual palette and story mechanism across videos.
+Do not repeat the same genre or setting used in recent videos unless the new premise
+is clearly distinctive.
 Avoid repeating or closely echoing these recent topics and premises:
 {avoid}
 
@@ -54,7 +57,9 @@ Return only valid JSON matching the required schema.
 - visual_style: a concise, specific style direction for the renderer.
 - tags: 5-8 relevant short tags.
 - cast: 2-3 characters, protagonist first. Give each a memorable name and consistent
-  species (human, robot, animal, alien, monster, skeleton or a suitable specific type),\n  shirt, pants, skin, hat and hat_color values. Match species to the story; do not make\n  every character human when the topic calls for creatures or robots.
+  species (human, robot, animal, alien, monster, skeleton or a suitable specific type),
+  shirt, pants, skin, hat and hat_color values. Match species to the story; do not make
+  every character human when the topic calls for creatures or robots.
 - scenes: 10-13 ordered scenes. Every scene has text, visual, action, location, time,
   camera, characters and props.
 - text: one short spoken sentence, 13 words maximum.
@@ -66,8 +71,8 @@ Return only valid JSON matching the required schema.
 - camera: wide, medium, close, closeup or low.
 - characters: 1-3 cast IDs, each with a matching expression and pose.
 - props: 0-3 concrete, topic-relevant object names. Use specific nouns, not generic
-  placeholders. The renderer may approximate unsupported objects, so choose clear
-  recognizable objects.
+  placeholders. Unknown props receive a labeled procedural stand-in; prefer clear,
+  recognizable objects so the visual meaning remains obvious.
 - expression: happy, laugh, shocked, angry, sad, smug, scared, confused or neutral.
 - pose: idle, wave, point, arms_up, cheer, jump, facepalm, cover, shrug, run, shock,
   angry, dance or sad.
