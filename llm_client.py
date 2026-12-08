@@ -244,9 +244,9 @@ def normalize_script_visuals(data):
             changed += 1
         obj[key] = value
 
+    # Location is deliberately open-vocabulary: never collapse an unfamiliar
+    # story world (space station, castle, hospital, underwater base, etc.) to "street".
     scene_choices = {
-        "location": ({"street", "city", "park", "house", "kitchen", "bedroom", "shop", "school", "beach"}, "street",
-                     {"town": "city", "downtown": "city", "home": "house", "store": "shop"}),
         "time": ({"day", "sunset", "night"}, "day",
                  {"morning": "day", "afternoon": "day", "evening": "sunset", "dusk": "sunset"}),
         "camera": ({"wide", "medium", "close", "closeup", "low"}, "medium",
@@ -263,6 +263,11 @@ def normalize_script_visuals(data):
     for scene in data.get("scenes", []) if isinstance(data.get("scenes"), list) else []:
         if not isinstance(scene, dict):
             continue
+        raw_location = scene.get("location")
+        location = str(raw_location or "unspecified location").strip().lower()
+        if raw_location != location:
+            changed += 1
+        scene["location"] = location[:100]
         for key, (allowed, default, aliases) in scene_choices.items():
             choice(scene, key, allowed, default, aliases)
         for character in scene.get("characters", []) if isinstance(scene.get("characters"), list) else []:
