@@ -502,9 +502,13 @@ function buildScene(i){
   const time=SKY[sc.time]?sc.time:'day',S=SKY[time];
   skyMesh.material.uniforms.top.value.set(S.top);skyMesh.material.uniforms.hor.value.set(S.hor);
   const interior=INTERIOR.includes(String(sc.location||'').toLowerCase());
-  hemi.intensity=(interior?1.0:S.hemi)*1.0;hemi.color.set(S.hor);hemi.groundColor.set('#6a6a5a');scene.fog.color.set(S.hor);
-  sun.color.set(S.sun);sun.intensity=S.sunI*(interior?0.4:1);
-  fill.intensity=(time==='night'||interior)?(time==='night'?(interior?3.2:1.6):0.9):0;
+  const styleText=String(sc.world||'').toLowerCase();
+  const neonStyle=/neon|cyberpunk|synthwave|futuristic/.test(styleText);
+  const darkStyle=/horror|gothic|haunted|dark atmosphere|nightmare/.test(styleText);
+  hemi.intensity=(interior?1.0:S.hemi)*(darkStyle?0.72:1.0);hemi.color.set(S.hor);hemi.groundColor.set(darkStyle?'#28283b':'#6a6a5a');scene.fog.color.set(S.hor);
+  sun.color.set(darkStyle?'#aab5e8':S.sun);sun.intensity=S.sunI*(interior?0.4:1)*(darkStyle?0.62:1);
+  fill.color.set(neonStyle?'#58dff5':darkStyle?'#8a79cf':'#ffe6b4');
+  fill.intensity=neonStyle?2.1:darkStyle?1.25:(time==='night'||interior)?(time==='night'?(interior?3.2:1.6):0.9):0;
   const worldContext=[sc.world,sc.visual,sc.action,sc.location].filter(Boolean).join(' ');
   buildLocation(group,sc.location,time,rnd,worldContext);
   buildStoryVisual(sc);
