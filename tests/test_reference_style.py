@@ -73,7 +73,11 @@ class ReferenceStyleContractTests(unittest.TestCase):
         self.assertIn('def choose_camera(visual_scene, index):', source)
         self.assertIn('scene["camera"] = choose_camera(visual_scene, index)', source)
         self.assertIn('do NOT output a separate camera field', source)
-        self.assertIn('["visual", "action", "location", "time"]', source)
+        self.assertIn('scene_properties, ["visual", "action"]', source)
+        self.assertIn('def complete_visual_scene(scene, visual_scene, fallback_location', source)
+        self.assertIn('scene["location"] = fallback_location or "town street"', source)
+        self.assertIn('scene["time"] = fallback_time', source)
+        self.assertIn('_require_text(visual_scene, ["visual", "action"]', source)
         self.assertIn('fallback = ("medium", "close", "medium", "wide", "medium", "closeup")', source)
 
     def test_environment_dressing_adds_location_specific_depth_and_night_readability(self):
