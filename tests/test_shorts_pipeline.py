@@ -47,6 +47,7 @@ class GroqPipelineTests(unittest.TestCase):
                "hook":"What if a basement door opened into an ocean?","genre":"fantasy mystery",
                "setting":"underwater garden","why_compelling":"A familiar place hides an impossible world."}
         draft=valid_draft()
+        draft["tags"] = ["mystery"]
         visuals={"world":"A vast underwater garden beneath an old house, glowing blue plants and golden light.",
                  "visual_style":"Cinematic stylized 3D with expressive characters and rich underwater lighting.",
                  "scenes":[{"visual":f"Scene {i+1} with Maya and a distinctive underwater environment.",
@@ -64,6 +65,9 @@ class GroqPipelineTests(unittest.TestCase):
                 raise ValueError("bad narration length")
         result=generate_short([], "en", fake_call, validate, logger=lambda *_:None)
         self.assertEqual([x[0] for x in calls],["topics","script","visuals","review"])
+        self.assertGreaterEqual(len(result["tags"]), 5)
+        self.assertLessEqual(len(result["tags"]), 8)
+        self.assertIn("fantasy mystery", result["tags"])
         self.assertEqual(result["world"],visuals["world"])
         self.assertEqual(result["scenes"][0]["location"],"underwater garden")
         self.assertEqual(result["scenes"][0]["camera"],"wide")
