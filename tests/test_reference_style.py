@@ -81,6 +81,20 @@ class ReferenceStyleContractTests(unittest.TestCase):
         self.assertIn("same happy face", source)
         self.assertIn("simple physical gesture", source)
 
+    def test_location_aliases_resolve_specific_roblox_sets(self):
+        source = (ROOT / "engine.html").read_text(encoding="utf-8")
+        self.assertIn("const locationAliases=[", source)
+        self.assertIn("['grocery store','shop']", source)
+        self.assertIn("if(loc==='classroom')", source)
+        self.assertIn("box(g,13,3.0,0.18,'#315b4a'", source)
+        self.assertIn("loc=normalizedLoc.replace(/ /g,'_')", source)
+
+    def test_visual_prompt_requires_concrete_consistent_locations(self):
+        source = (ROOT / "shorts_pipeline.py").read_text(encoding="utf-8")
+        self.assertIn("concrete, recognizable location", source)
+        self.assertIn("same canonical location wording", source)
+        self.assertIn("Avoid vague labels", source)
+
 
 if __name__ == "__main__":
     unittest.main()
