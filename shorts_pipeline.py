@@ -233,9 +233,15 @@ the same physical event as the narration. If narration is internal or dialogue-o
 show the speaker's readable expression and the relevant listener or object rather
 than inventing an unrelated action. Do not add a dramatic set-piece that is not
 present in the narration. Avoid empty backdrops, decorative filler and repeated
-mountain/landscape shots. Use close shots for reactions, medium shots for
-interactions and wide shots only to establish locations or reveal scale. Every
-consecutive scene should change the action or composition.
+mountain/landscape shots. Use close shots for reactions, medium shots for interactions and wide
+shots only to establish locations or reveal scale. Keep the primary character or
+story-critical object in the central vertical safe area with head and hands visible;
+do not crop faces, feet during movement, or the object being handled. For dialogue
+or two-person interaction, keep both speaker and listener readable in a medium shot.
+Use close/closeup only when one reaction or detail is the point of the scene. Avoid
+unmotivated dutch angles, excessive camera shake, drifting away from the action and
+empty space above the characters. Every consecutive scene should change the action
+or composition.
 Visual descriptions: 8-20 concrete words; action: 5-12 physical words. Use only
 day/sunset/night and wide/medium/close/closeup/low. Set visual_style to a concise,
 specific Roblox game-cinematic direction. Return world, visual_style and exactly one
