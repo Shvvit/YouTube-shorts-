@@ -142,14 +142,16 @@ def gemini_script(recent):  # nazwa historyczna: działa z każdym dostawcą
 def validate_script(d, check_word_count=True):
     if not isinstance(d, dict):
         raise ValueError("scenariusz musi być obiektem JSON")
-    for key in ("title", "rule", "description", "tags", "cast", "scenes"):
+    for key in ("title", "rule", "description", "world", "visual_style", "tags", "cast", "scenes"):
         if key not in d:
             raise ValueError(f"brak pola {key}")
     if not isinstance(d["title"], str) or not d["title"].strip() or len(d["title"]) > 70:
         raise ValueError("tytuł musi mieć 1-70 znaków")
-    for key in ("rule", "description"):
+    for key in ("rule", "description", "world", "visual_style"):
         if not isinstance(d[key], str) or not d[key].strip():
             raise ValueError(f"pole {key} musi być niepustym tekstem")
+        if len(d[key]) > 1200:
+            raise ValueError(f"pole {key} jest zbyt długie")
     if not isinstance(d["tags"], list) or not 5 <= len(d["tags"]) <= 8:
         raise ValueError("scenariusz musi mieć 5-8 tagów")
     if not isinstance(d["cast"], list) or not 2 <= len(d["cast"]) <= 3:
@@ -405,7 +407,7 @@ def build_scene_specs(data, work, seed, with_faces=True):
         last_loc = loc
         specs.append({
             "location": loc,
-            "world": (str(data.get("rule", "")) + " " + str(data.get("description", "")))[:500],
+            "world": (str(data.get("world", "")) + " " + str(data.get("visual_style", "")) + " " + str(data.get("rule", "")) + " " + str(data.get("description", "")))[:900],
             "time": safe_choice(sc.get("time"), ["day", "sunset", "night"], safe_choice(data.get("time"), ["day", "sunset", "night"], "day")),
             "camera": safe_choice(sc.get("camera"), ["wide", "medium", "close", "closeup", "low"], "medium"),
             "characters": chars,
