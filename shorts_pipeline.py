@@ -196,7 +196,7 @@ Include 5-8 relevant distinct lowercase YouTube tags, no # symbol. Use 10-13 sce
 and 100-140 spoken words total; target 110-125 words, usually 9-13 words per scene,
 never more than 16. Every scene must add a new visible event, consequence or discovery.
 Use 2-3 visually distinct, consistent Roblox-proportioned characters, protagonist first.
-Scene characters must reference cast IDs. Props must be concrete and relevant.
+Scene characters must reference cast IDs. Props must be concrete, relevant and recognizable by the renderer; use common supported objects such as keys, books, crates, cars, phones, doors, clocks, food, furniture or vehicles.
 Do NOT write visual descriptions, world design, camera, time or location; those belong
 to the next dedicated stage. Return only JSON matching the draft schema."""
     draft = _call(call_task, "script", draft_prompt, DRAFT_SCHEMA, "shorts_story", 1800)
@@ -223,7 +223,7 @@ visual language of the reference compilation. Do not switch to photorealism, gen
 toy animation or abstract fantasy shapes. Use block-proportioned Roblox avatars with
 readable faces, recognizable outfits and consistent identities; build recognizable
 Roblox-like environments with layered foreground, midground and background.
-Do not change plot, spoken words, cast, scene order or props. Each scene must depict
+Do not change plot, spoken words, cast, scene order or props. Use only recognizable objects with clear 3D equivalents; never invent a text-labelled placeholder. Each scene must depict
 the exact event in its narration: specify where each character is, what they physically
 do, what important object changes, and what the viewer should notice. Avoid empty
 backdrops, decorative filler and repeated mountain/landscape shots. Use close shots
