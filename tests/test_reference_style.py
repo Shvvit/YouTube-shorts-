@@ -80,7 +80,7 @@ class ReferenceStyleContractTests(unittest.TestCase):
         engine = (ROOT / "engine.html").read_text(encoding="utf-8")
         self.assertIn("function dressEnvironment(g,loc,time,visual,action,r)", engine)
         self.assertIn("dressEnvironment(group,sc.location,time,sc.visual,sc.action,rnd)", engine)
-        self.assertIn("Architectural trim", engine)
+        self.assertIn("const trim=", engine)
         self.assertIn("row<3", engine)
         self.assertIn("Subtle ground dressing", engine)
         self.assertIn("hemi.intensity=(interior?1.28:S.hemi*1.18)", engine)
