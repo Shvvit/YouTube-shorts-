@@ -61,7 +61,7 @@ jobs:
           GROQ_SCRIPT_KEY: ${{ secrets.GROQ_SCRIPT_KEY }}
           GROQ_VISUALS_KEY: ${{ secrets.GROQ_VISUALS_KEY }}
           GROQ_REVIEW_KEY: ${{ secrets.GROQ_REVIEW_KEY }}
-          LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'groq' }}
+          LLM_PROVIDER: groq
           LLM_MODEL: ${{ vars.LLM_MODEL || '' }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
