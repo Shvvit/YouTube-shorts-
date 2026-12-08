@@ -546,7 +546,18 @@ function buildScene(i){
   const list=(sc.characters||[]).slice(0,4),n=list.length,cam=sc.camera in CAMS?sc.camera:'medium';
   const sp={wide:2.6,medium:1.9,close:1.35,closeup:1.2,low:1.7}[cam];
   const xs={1:[0],2:[-sp*.62,sp*.62],3:[-sp,0,sp],4:[-sp*1.4,-sp*.47,sp*.47,sp*1.4]}[n]||[0];
+  const sceneAction=String(sc.action||'').toLowerCase();
   list.forEach((c,k)=>{const ch=makeChar(c,group),x=xs[k]??0;
+    // Infer a scene pose for the lead only when no explicit character pose was authored.
+    if(k===0&&ch.pose==='idle'){
+      if(/\b(run|runs|running|chase|chases|escape|escapes|sprint|rush|rushes)\b/.test(sceneAction))ch.pose='run';
+      else if(/\b(jump|jumps|leap|leaps|vault|vaults)\b/.test(sceneAction))ch.pose='jump';
+      else if(/\b(wave|waves|waving|greet|greets|greeting)\b/.test(sceneAction))ch.pose='wave';
+      else if(/\b(point|points|pointing|indicate|indicates)\b/.test(sceneAction))ch.pose='point';
+      else if(/\b(shock|shocked|surprise|surprised|gasp|gasps)\b/.test(sceneAction))ch.pose='shock';
+      else if(/\b(celebrate|celebrates|cheer|cheers|win|wins)\b/.test(sceneAction))ch.pose='cheer';
+      else if(/\b(fall|falls|trip|trips|collapse|collapses)\b/.test(sceneAction))ch.pose='sad';
+    }
     ch.root.position.set(x,0,k%2===0?0:-0.5);
     ch.homeX=x;
     ch.root.rotation.y=(x<-0.1?0.32:x>0.1?-0.32:(rnd()-0.5)*0.2)+(rnd()-0.5)*0.16;ch.idx=k;chars.push(ch);});
@@ -596,6 +607,12 @@ window.frame=function(t){
     if(/\b(run|runs|running|chase|chases|escape|escapes|sprint|rush|rushes)\b/.test(action)){
       ch.root.position.x=(ch.homeX||0)+direction*(p-0.5)*2.8;
       ch.root.rotation.y=direction*0.22;
+    } else if(/\b(walk|walks|walking|approach|approaches|approaching|step|steps|moving|moves)\b/.test(action)){
+      ch.root.position.x=(ch.homeX||0)+direction*(p-0.5)*1.45;
+      ch.root.rotation.y=direction*0.14;
+    } else if(/\b(back away|retreat|retreats|recoils|recoil)\b/.test(action)){
+      ch.root.position.x=(ch.homeX||0)-direction*p*1.25;
+      ch.root.rotation.y=-direction*0.2;
     } else if(/\b(jump|jumps|leap|leaps|vault|vaults)\b/.test(action)){
       ch.root.position.y=Math.sin(Math.PI*p)*1.15;
     } else if(/\b(fall|falls|trip|trips|collapse|collapses)\b/.test(action)){
