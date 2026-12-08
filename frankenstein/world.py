@@ -173,10 +173,11 @@ def validate_world(plan: WorldPlan) -> None:
             raise ContractError(f"duplicate zone ID {zone.id!r}")
         if zone.kind not in _VALID_ZONES:
             raise ContractError(f"unsupported zone kind {zone.kind!r}")
-        values = (zone.min_x, zone.max_x, zone.min_z, zone.max_z)
-        if not all(math.isfinite(float(v)) for v in values):
-            raise ContractError(f"zone {zone.id!r} bounds must be finite")
-        if zone.min_x >= zone.max_x or zone.min_z >= zone.max_z:
+        min_x = _number(zone.min_x, "zone.min_x", minimum=-10000.0, maximum=10000.0)
+        max_x = _number(zone.max_x, "zone.max_x", minimum=-10000.0, maximum=10000.0)
+        min_z = _number(zone.min_z, "zone.min_z", minimum=-10000.0, maximum=10000.0)
+        max_z = _number(zone.max_z, "zone.max_z", minimum=-10000.0, maximum=10000.0)
+        if min_x >= max_x or min_z >= max_z:
             raise ContractError(f"zone {zone.id!r} has invalid bounds")
         zone_ids.add(zone.id)
         zones[zone.id] = zone
@@ -250,7 +251,12 @@ def validate_world(plan: WorldPlan) -> None:
         position = _vec3(actor.position, f"actor {actor.actor_id} position")
         radius = _number(actor.radius, "actor.radius", minimum=0.05, maximum=2.0)
         footprint = (radius * 2, 1.8, radius * 2)
-        if not _inside_room(position, footprint, plan.room):
+        x, y, z = position
+        if (x - radius < -plan.room.width / 2 - _EPSILON
+                or x + radius > plan.room.width / 2 + _EPSILON
+                or z - radius < -plan.room.depth / 2 - _EPSILON
+                or z + radius > plan.room.depth / 2 + _EPSILON
+                or y < -_EPSILON or y + footprint[1] > plan.room.height + _EPSILON):
             raise ContractError(f"actor {actor.actor_id!r} is outside room bounds")
         for obj in objects:
             if obj.blocks_movement and obj.zone_id == "room":
@@ -258,5 +264,6 @@ def validate_world(plan: WorldPlan) -> None:
                 sx, sy, sz = obj.size
                 if (abs(position[0] - ox) < radius + sx / 2 - _EPSILON
                         and abs(position[2] - oz) < radius + sz / 2 - _EPSILON
-                        and abs(position[1] - oy) < (1.8 + sy) / 2 - _EPSILON):
+                        and position[1] < oy + sy / 2 - _EPSILON
+                        and position[1] + 1.8 > oy - sy / 2 + _EPSILON):
                     raise ContractError(f"actor {actor.actor_id!r} collides with object {obj.id!r}")
