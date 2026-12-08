@@ -222,7 +222,12 @@ to the next dedicated stage. Return only JSON matching the draft schema."""
 visual language of the reference compilation. Do not switch to photorealism, generic
 toy animation or abstract fantasy shapes. Use block-proportioned Roblox avatars with
 readable faces, recognizable outfits and consistent identities; build recognizable
-Roblox-like environments with layered foreground, midground and background.\nChoose a concrete, recognizable location for each scene (for example: a furnished\nliving room, a bedroom with a bed, a classroom with desks and a board, a grocery\nstore with stocked shelves, a cafe counter, a hospital corridor, or a suburban street).\nAvoid vague labels such as "somewhere", "indoors" or "outside" when the story gives\nenough context. Use the same canonical location wording for scenes that remain in\nthe same place; change it only when the story actually moves.
+Roblox-like environments with layered foreground, midground and background.\nChoose a concrete, recognizable location for each scene (for example: a furnished
+living room, a bedroom with a bed, a classroom with desks and a board, a grocery
+store with stocked shelves, a cafe counter, a hospital corridor, or a suburban street).
+Avoid vague labels such as "somewhere", "indoors" or "outside" when the story gives
+enough context. Use the same canonical location wording for scenes that remain in
+the same place; change it only when the story actually moves.
 Do not change plot, spoken words, cast, scene order or props. Use only recognizable objects with clear 3D equivalents; never invent a text-labelled placeholder. Treat the input scenes as a numbered shot list. For scene N, design ONLY
 the event described by that same scene's spoken text; never borrow an event from
 the previous or next scene. Preserve the exact character IDs and props supplied
