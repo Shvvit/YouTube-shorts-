@@ -7,12 +7,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import re
+import math
 from typing import Iterable
 
 from .contracts import ContractError
 
 _ROLES = ("hook", "setup", "escalation", "twist", "payoff")
 _WORDS = re.compile(r"[a-z0-9]+", re.IGNORECASE)
+_STOPWORDS = {"the", "and", "for", "with", "that", "this", "from", "was", "were", "are", "you", "your", "a", "an"}
 
 
 def _clean(value: object, field: str, limit: int = 500) -> str:
@@ -27,7 +29,10 @@ def _clean(value: object, field: str, limit: int = 500) -> str:
 def _ids(values: Iterable[str], field: str, maximum: int) -> tuple[str, ...]:
     if isinstance(values, (str, bytes)):
         raise ContractError(f"{field} must be a collection of IDs")
-    result = tuple(values)
+    try:
+        result = tuple(values)
+    except TypeError as exc:
+        raise ContractError(f"{field} must be a collection of IDs") from exc
     if len(result) > maximum or len(result) != len(set(result)):
         raise ContractError(f"{field} must contain unique IDs (max {maximum})")
     if any(not isinstance(item, str) or not item.strip() for item in result):
@@ -102,8 +107,9 @@ def validate_idea(idea: StoryIdea, limits: StoryLimits = StoryLimits()) -> None:
 
 def validate_story(plan: StoryPlan, limits: StoryLimits = StoryLimits()) -> None:
     validate_idea(plan.idea, limits)
-    if isinstance(plan.duration, bool) or not isinstance(plan.duration, (int, float)):
-        raise ContractError("story duration must be numeric")
+    if (isinstance(plan.duration, bool) or not isinstance(plan.duration, (int, float))
+            or not math.isfinite(plan.duration)):
+        raise ContractError("story duration must be a finite number")
     if not limits.min_duration <= plan.duration <= limits.max_duration:
         raise ContractError("story duration is outside configured Shorts limits")
     if not 5 <= len(plan.beats) <= limits.max_beats:
@@ -114,6 +120,8 @@ def validate_story(plan: StoryPlan, limits: StoryLimits = StoryLimits()) -> None
     roles = [beat.role for beat in plan.beats]
     if roles[:5] != expected:
         raise ContractError("story must start with hook, setup, escalation, twist and payoff")
+    if any(role not in {"setup", "escalation"} for role in roles[5:]):
+        raise ContractError("optional beats may only extend setup or escalation")
     actor_ids, prop_ids = set(plan.idea.actors), set(plan.idea.props)
     for index, beat in enumerate(plan.beats):
         _clean(beat.id, "beat.id", 64)
@@ -145,7 +153,8 @@ def validate_story(plan: StoryPlan, limits: StoryLimits = StoryLimits()) -> None
 
 
 def _tokens(text: str) -> set[str]:
-    return {token.lower() for token in _WORDS.findall(text) if len(token) > 2}
+    return {token.lower() for token in _WORDS.findall(text)
+            if len(token) > 2 and token.lower() not in _STOPWORDS}
 
 
 def similarity(first: str, second: str) -> float:
