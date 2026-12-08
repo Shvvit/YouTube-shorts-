@@ -33,6 +33,14 @@ jobs:
           python-version: "3.12"
           cache: pip
 
+      - name: Restore 3D engine cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            node_modules
+            ~/.cache/ms-playwright
+          key: shorts-3d-${{ runner.os }}-three-0.170.0-playwright-1.48-v1
+
       - name: Install system deps
         run: |
           sudo apt-get update
