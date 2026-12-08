@@ -109,7 +109,7 @@ function faceTexture(expr){
 
 // ----------------------------------------------------------- postacie ----
 const POSES = {
-  idle:{A:[0,6],B:[0,6]}, wave:{A:[0,6],B:[-10,150]}, talk:{A:[0,6],B:[-35,40]}, point:{A:[0,6],B:[-80,15]},
+  idle:{A:[0,6],B:[0,6]}, wave:{A:[0,6],B:[-10,150]}, talk:{A:[0,6],B:[-35,40]}, offer:{A:[0,6],B:[-62,48]}, receive:{A:[-62,-48],B:[0,6]}, point:{A:[0,6],B:[-80,15]},
   arms_up:{A:[0,165],B:[0,165]}, cheer:{A:[0,165],B:[0,165],lift:0.25},
   jump:{A:[0,150],B:[0,150],lift:0.7,LA:20,LB:-20}, facepalm:{A:[0,6],B:[-125,-5]},
   cover:{A:[-125,-10],B:[-125,-10]}, shrug:{A:[-20,45],B:[-20,45]},
@@ -274,8 +274,8 @@ function prop(g,kind,x,z,r,text,action=''){
 const PROPKEYS={crate:'crate',box:'crate',package:'crate',cone:'cone',balloon:'balloon',tree:'tree',plant:'tree',ball:'ball',car:'car',vehicle:'car',bus:'car',book:'book',diary:'book',chest:'chest',treasure:'chest',rocket:'rocket',spaceship:'spaceship',computer:'computer',monitor:'monitor',boat:'boat',ship:'boat',crystal:'crystal',gem:'crystal',backpack:'backpack',key:'key',phone:'phone',mobile:'phone',smartphone:'phone',clock:'clock',watch:'clock',door:'door',gate:'door',
   bench:'bench',chair:'bench',lamp:'lamp',umbrella:'umbrella',cake:'cake',pizza:'cake',food:'cake',donut:'cake',sign:'sign',board:'sign',fence:'fence',tv:'tv',television:'tv',fridge:'fridge',refrigerator:'fridge',bin:'bin',trash:'bin',calendar:'calendar',table:'table',desk:'table'};
 function normProp(n){n=String(n).toLowerCase();for(const k in PROPKEYS)if(n.includes(k))return PROPKEYS[k];return null;}
-function attachHeldProp(ch,kind){
-  const hand=ch.arms&&ch.arms[1];if(!hand)return null;
+function attachHeldProp(ch,kind,armIndex=1){
+  const hand=ch.arms&&ch.arms[armIndex];if(!hand)return null;
   const held=new THREE.Group();held.position.set(0,-0.78,0.27);hand.add(held);
   const x=0,y=0,z=0;
   if(kind==='phone'){
@@ -536,7 +536,7 @@ let skyMesh, hemi, sun, fill;
 
 function disposeGroup(g){if(!g)return;g.traverse(o=>{if(o.geometry)o.geometry.dispose();});scene.remove(g);}
 
-let storyGroup=null, storyMotion=[];
+let storyGroup=null, storyMotion=[], activeHandoff=null;
 
 function buildStoryVisual(sc){
   storyMotion=[];
@@ -606,7 +606,7 @@ function buildStoryVisual(sc){
 }
 
 function buildScene(i){
-  disposeGroup(group);chars=[];group=new THREE.Group();scene.add(group);
+  disposeGroup(group);chars=[];activeHandoff=null;group=new THREE.Group();scene.add(group);
   const sc=TL.scenes[i];rnd=mulberry(sc.seed||1);
   const time=SKY[sc.time]?sc.time:'day',S=SKY[time];
   skyMesh.material.uniforms.top.value.set(S.top);skyMesh.material.uniforms.hor.value.set(S.hor);
@@ -627,7 +627,12 @@ function buildScene(i){
   const sceneAction=String(sc.action||'').toLowerCase();
   const sceneVisual=String(sc.visual||'').toLowerCase();
   const sceneCue=sceneAction+' '+sceneVisual;
-  const interactionScene=list.length===2&&/\b(talk|talks|talking|speak|speaks|speaking|ask|asks|asked|tell|tells|told|argue|argues|arguing|confront|confronts|meet|meets|greet|greets|whisper|whispers|warn|warns)\b/.test(sceneCue);
+  const propNames=(sc.props||[]).slice(0,4);
+  const portableKinds=new Set(['phone','book','key','ball']);
+  const interactionCue=(sceneAction+' '+sceneVisual+' '+String(sc.text||'')).toLowerCase();
+  const handoffKind=propNames.length?normProp(String(propNames[0]).split(':')[0]):null;
+  const handoffScene=list.length===2&&portableKinds.has(handoffKind)&&/\b(give|gives|giving|gave|hand over|hands over|handing|pass|passes|passing|offer|offers|offering|receive|receives|receiving)\b/.test(interactionCue);
+  const interactionScene=list.length===2&&(/\b(talk|talks|talking|speak|speaks|speaking|ask|asks|asked|tell|tells|told|argue|argues|arguing|confront|confronts|meet|meets|greet|greets|whisper|whispers|warn|warns)\b/.test(sceneCue)||handoffScene);
   let inferredExpression=null;
   if(/\b(laugh|laughs|laughing|grin|grins|giggle|giggles)\b/.test(sceneCue))inferredExpression='laugh';
   else if(/\b(cry|cries|crying|weep|weeps|sad|heartbroken)\b/.test(sceneCue))inferredExpression='sad';
@@ -636,7 +641,8 @@ function buildScene(i){
   else if(/\b(angry|anger|furious|rage|shouts|yells)\b/.test(sceneCue))inferredExpression='angry';
   else if(/\b(confused|confusion|puzzled|wonder)\b/.test(sceneCue))inferredExpression='confused';
   list.forEach((c,k)=>{const ch=makeChar(c,group),x=xs[k]??0;
-    if(interactionScene&&k===0&&ch.pose==='idle'&&/\b(talk|talks|talking|speak|speaks|speaking|ask|asks|asked|tell|tells|told|argue|argues|arguing|confront|confronts|whisper|whispers)\b/.test(sceneCue))ch.pose='talk';
+    if(handoffScene&&ch.pose==='idle')ch.pose=k===0?'offer':'receive';
+    else if(interactionScene&&k===0&&ch.pose==='idle'&&/\b(talk|talks|talking|speak|speaks|speaking|ask|asks|asked|tell|tells|told|argue|argues|arguing|confront|confronts|whisper|whispers)\b/.test(sceneCue))ch.pose='talk';
     if(k===0&&ch.pose==='idle'){
       if(/\b(run|runs|running|walk|walks|walking|chase|chases|escape|escapes|sprint|rush|rushes|retreat|retreats)\b/.test(sceneAction))ch.pose='run';
       else if(/\b(jump|jumps|leap|leaps|vault|vaults)\b/.test(sceneAction))ch.pose='jump';
@@ -653,15 +659,13 @@ function buildScene(i){
     if(k===0&&inferredExpression&&['happy','neutral'].includes(ch.expr)){
       ch.expr=inferredExpression;ch.face.material.map=faceTexture(inferredExpression);ch.face.material.needsUpdate=true;
     }
-    const stageX=interactionScene?(k===0?-0.95:0.95):x;
-    ch.root.position.set(stageX,0,interactionScene?0:(k%2===0?0:-0.5));
+    const twoPersonScene=interactionScene||handoffScene;
+    const stageX=twoPersonScene?(k===0?-0.95:0.95):x;
+    ch.root.position.set(stageX,0,twoPersonScene?0:(k%2===0?0:-0.5));
     ch.homeX=stageX;
-    ch.root.rotation.y=interactionScene?(k===0?-0.42:0.42):(x<-0.1?0.32:x>0.1?-0.32:(rnd()-0.5)*0.2)+(rnd()-0.5)*0.16;
+    ch.root.rotation.y=twoPersonScene?(k===0?-0.42:0.42):(x<-0.1?0.32:x>0.1?-0.32:(rnd()-0.5)*0.2)+(rnd()-0.5)*0.16;
     if(interactionScene&&k===1){ch.isListener=true;if(['happy','neutral'].includes(ch.expr)){const listenerExpr=/\b(confused|confusion|puzzled|question)\b/.test(sceneCue)?'confused':/\b(shocked|surprised|astonished|gasp)\b/.test(sceneCue)?'shocked':'neutral';ch.expr=listenerExpr;ch.face.material.map=faceTexture(listenerExpr);ch.face.material.needsUpdate=true;}}
     ch.idx=k;chars.push(ch);});
-  const propNames=(sc.props||[]).slice(0,4);
-  const portableKinds=new Set(['phone','book','key','ball']);
-  const interactionCue=(sceneAction+' '+sceneVisual+' '+String(sc.text||'')).toLowerCase();
   const canHold=/\b(hold|holds|holding|carry|carries|carrying|use|uses|using|read|reads|reading|text|texts|texting|call|calls|calling|unlock|unlocks|pick up|picks up|picked up|grab|grabs|throw|throws|catch|catches)\b/.test(interactionCue);
   let heldKind=null;
   const pickingUp=/\b(pick up|picks up|picked up|grab|grabs|grabbing)\b/.test(interactionCue);
@@ -669,7 +673,10 @@ function buildScene(i){
     const first=normProp(String(propNames[0]).split(':')[0]);
     if(portableKinds.has(first)){
       const held=attachHeldProp(chars[0],first);
-      if(held){heldKind=first;chars[0].heldProp=held;chars[0].pickupProp=pickingUp;if(pickingUp)held.visible=false;}
+      if(held){heldKind=first;
+        if(handoffScene){group.attach(held);activeHandoff={object:held,from:chars[0],to:chars[1],fromArm:1,toArm:0};}
+        else{chars[0].heldProp=held;chars[0].pickupProp=pickingUp;if(pickingUp)held.visible=false;}
+      }
     }
   }
   const leadX=chars[0]?.root.position.x||0;
@@ -749,6 +756,20 @@ window.frame=function(t){
       ch.root.position.y=-0.35;
     }
   });
+  if(activeHandoff){
+    scene.updateMatrixWorld(true);
+    const handOffset=new THREE.Vector3(0,-0.78,0.27);
+    const fromPos=handOffset.clone().applyMatrix4(activeHandoff.from.arms[activeHandoff.fromArm].matrixWorld);
+    const toPos=handOffset.clone().applyMatrix4(activeHandoff.to.arms[activeHandoff.toArm].matrixWorld);
+    const transfer=clamp((p-0.18)/0.64,0,1);
+    const eased=transfer*transfer*(3-2*transfer);
+    activeHandoff.object.position.copy(fromPos.lerp(toPos,eased));
+    if(p>=0.82){
+      activeHandoff.to.arms[activeHandoff.toArm].attach(activeHandoff.object);
+      activeHandoff.to.heldProp=activeHandoff.object;
+      activeHandoff=null;
+    }
+  }
   storyMotion.forEach(fn=>fn(lt));
   const cam=sc.camera in CAMS?sc.camera:'medium',C=CAMS[cam];
   let d=C.d-(cam==='closeup'?0.5:1.0)*p;if(i===0)d*=1-0.3*(1-easeOutCubic(clamp(lt/0.55,0,1)));
