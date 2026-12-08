@@ -64,7 +64,7 @@ def _probe(path: Path, ffprobe: str) -> tuple[float, int, int]:
 
 
 def _dhash(image: Image.Image) -> str:
-    pixels = list(image.convert("L").resize((9, 8), Image.Resampling.LANCZOS).getdata())
+    pixels = list(image.convert("L").resize((9, 8), Image.Resampling.LANCZOS).tobytes())
     value = 0
     for y in range(8):
         for x in range(8):
