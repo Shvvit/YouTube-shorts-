@@ -223,12 +223,19 @@ visual language of the reference compilation. Do not switch to photorealism, gen
 toy animation or abstract fantasy shapes. Use block-proportioned Roblox avatars with
 readable faces, recognizable outfits and consistent identities; build recognizable
 Roblox-like environments with layered foreground, midground and background.
-Do not change plot, spoken words, cast, scene order or props. Use only recognizable objects with clear 3D equivalents; never invent a text-labelled placeholder. Each scene must depict
-the exact event in its narration: specify where each character is, what they physically
-do, what important object changes, and what the viewer should notice. Avoid empty
-backdrops, decorative filler and repeated mountain/landscape shots. Use close shots
-for reactions, medium shots for interactions and wide shots only to establish locations
-or reveal scale. Every consecutive scene should change the action or composition.
+Do not change plot, spoken words, cast, scene order or props. Use only recognizable objects with clear 3D equivalents; never invent a text-labelled placeholder. Treat the input scenes as a numbered shot list. For scene N, design ONLY
+the event described by that same scene's spoken text; never borrow an event from
+the previous or next scene. Preserve the exact character IDs and props supplied
+for that scene. Specify the character performing the narrated verb, the target
+object or person, the visible result, and the story-relevant location. The visual
+description must name the key object when one is involved; the action must show
+the same physical event as the narration. If narration is internal or dialogue-only,
+show the speaker's readable expression and the relevant listener or object rather
+than inventing an unrelated action. Do not add a dramatic set-piece that is not
+present in the narration. Avoid empty backdrops, decorative filler and repeated
+mountain/landscape shots. Use close shots for reactions, medium shots for
+interactions and wide shots only to establish locations or reveal scale. Every
+consecutive scene should change the action or composition.
 Visual descriptions: 8-20 concrete words; action: 5-12 physical words. Use only
 day/sunset/night and wide/medium/close/closeup/low. Set visual_style to a concise,
 specific Roblox game-cinematic direction. Return world, visual_style and exactly one
@@ -298,10 +305,16 @@ Current count: {word_count}. Current narration:
         } for s in draft.get("scenes", [])],
     }
     review_prompt = f"""Quality-audit this completed animated Short.
-Judge ONLY: clear hook; coherent cause and effect; logical progression; no
-contradictions or repetitive beats; concrete renderable visuals and actions;
-consistent character/world design; suitable camera and setting variation.
-Do NOT judge narration word count or scene count; those are already validated.
+Audit EVERY scene in order against its own narration, not just the Short
+overall. For each scene, verify: (1) the visible character is one of the listed
+scene characters and is the person doing the narrated action; (2) the visual and
+action depict the same verb, target and visible result as that scene's spoken text;
+(3) every story-critical prop is present or clearly represented; (4) the location
+and set-piece belong to that event; (5) no visual is accidentally describing a
+neighboring scene. Reject concrete mismatches, missing key objects, invented
+events, contradictory actions and repeated beats. Also judge clear hook, coherent
+cause and effect, logical progression, consistent character/world design, and
+suitable camera/setting variation.
 The 10-13 scene structure is intentional and must not be reduced or challenged.
 Return approved=true with issues=[] when no concrete quality defect is present.
 If not approved, return concise actionable issue strings. Do not provide repair
