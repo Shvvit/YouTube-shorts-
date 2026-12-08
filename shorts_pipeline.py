@@ -222,7 +222,8 @@ to the next dedicated stage. Return only JSON matching the draft schema."""
 visual language of the reference compilation. Do not switch to photorealism, generic
 toy animation or abstract fantasy shapes. Use block-proportioned Roblox avatars with
 readable faces, recognizable outfits and consistent identities; build recognizable
-Roblox-like environments with layered foreground, midground and background.\nChoose a concrete, recognizable location for each scene (for example: a furnished
+Roblox-like environments with layered foreground, midground and background.
+Choose a concrete, recognizable location for each scene (for example: a furnished
 living room, a bedroom with a bed, a classroom with desks and a board, a grocery
 store with stocked shelves, a cafe counter, a hospital corridor, or a suburban street).
 Avoid vague labels such as "somewhere", "indoors" or "outside" when the story gives
