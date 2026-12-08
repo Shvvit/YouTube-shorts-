@@ -666,7 +666,7 @@ function buildScene(i){
     ch.root.rotation.y=twoPersonScene?(k===0?-0.42:0.42):(x<-0.1?0.32:x>0.1?-0.32:(rnd()-0.5)*0.2)+(rnd()-0.5)*0.16;
     if(interactionScene&&k===1){ch.isListener=true;if(['happy','neutral'].includes(ch.expr)){const listenerExpr=/\b(confused|confusion|puzzled|question)\b/.test(sceneCue)?'confused':/\b(shocked|surprised|astonished|gasp)\b/.test(sceneCue)?'shocked':'neutral';ch.expr=listenerExpr;ch.face.material.map=faceTexture(listenerExpr);ch.face.material.needsUpdate=true;}}
     ch.idx=k;chars.push(ch);});
-  const canHold=/\b(hold|holds|holding|carry|carries|carrying|use|uses|using|read|reads|reading|text|texts|texting|call|calls|calling|unlock|unlocks|pick up|picks up|picked up|grab|grabs|throw|throws|catch|catches)\b/.test(interactionCue);
+  const canHold=handoffScene||/\b(hold|holds|holding|carry|carries|carrying|use|uses|using|read|reads|reading|text|texts|texting|call|calls|calling|unlock|unlocks|pick up|picks up|picked up|grab|grabs|throw|throws|catch|catches)\b/.test(interactionCue);
   let heldKind=null;
   const pickingUp=/\b(pick up|picks up|picked up|grab|grabs|grabbing)\b/.test(interactionCue);
   if(canHold&&propNames.length&&chars.length){
