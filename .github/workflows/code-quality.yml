@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      # Compile all isolated Frankenstein prototypes, integration gates and production code.
+      # Compile all isolated Frankenstein prototypes, FFmpeg QA adapter and production code.
       - name: Compile Python sources
         run: python -m compileall -q main.py Render3d.py video_quality.py shorts_pipeline.py scene_director.py frankenstein tests
       - name: Run video validation unit tests
