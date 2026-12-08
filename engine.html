@@ -530,6 +530,80 @@ function buildLocation(g,loc,time,r,context=''){
   for(const lx of [-6,6])prop(g,'lamp',lx,-5.2,r);prop(g,'tree',-10,-6.2,r);prop(g,'tree',11,-6.2,r);bgChars(g,r,2);clouds(g,r);
 }
 
+// ----------------------------------------------------- environmental dressing --
+// A second, location-aware set layer adds scale and visual depth without blocking actors.
+function dressEnvironment(g,loc,time,visual,action,r){
+  const key=String(loc||'').toLowerCase().replace(/[_-]+/g,' ');
+  const night=time==='night', cue=(String(visual||'')+' '+String(action||'')).toLowerCase();
+  const add=(w,h,d,c,x,y,z,o={})=>box(g,w,h,d,c,x,y,z,{cast:true,r:0.06,...o});
+  const lit=(w,h,d,c,x,y,z)=>add(w,h,d,c,x,y,z,{emit:night?0.7:0.18,rough:0.28});
+  const indoor=/classroom|school|bedroom|kitchen|living|house|home|room|shop|store|market|supermarket|cafe|coffee|restaurant|bakery|library|museum|office|hospital|clinic|laboratory|lab|airport|terminal|warehouse|hotel|apartment|mall/.test(key);
+  if(indoor){
+    const trim=/hospital|clinic|lab|laboratory/.test(key)?'#a8c6c7':'#9a8065';
+    add(42,0.22,0.28,'#f3eadc',0,0.22,-5.15);
+    add(42,0.18,0.25,trim,0,4.95,-5.15);
+    for(const x of [-18,-12,-6,6,12,18]){
+      add(0.10,4.4,0.18,trim,x,2.55,-5.02);
+      if(!/classroom|school/.test(key))add(2.6,0.08,0.18,'#d7c6ad',x,1.45,-5.0);
+    }
+    for(const x of [-15,15]){
+      add(3.2,2.5,0.14,'#f4f0e5',x,3.55,-5.35);
+      add(2.9,2.2,0.08,night?'#263c63':'#8fc9e8',x,3.55,-5.24,{emit:night?0.5:0.12,rough:0.25});
+      add(0.10,2.2,0.10,'#eee4d2',x,3.55,-5.15);add(2.9,0.10,0.10,'#eee4d2',x,3.55,-5.15);
+    }
+    for(const x of [-12,-4,4,12])add(0.22,0.22,12,'#8c735a',x,5.25,-2.5);
+    for(const x of [-10,0,10]){
+      add(0.12,0.75,0.12,'#655a50',x,5.0,-2.8);
+      sph(g,0.42,0.20,0.42,night?'#ffe0a0':'#fff3ce',x,4.55,-2.8,{emit:night?1.5:0.65});
+      lit(1.0,0.08,0.9,'#fff0c4',x,4.36,-2.8);
+    }
+    if(/bedroom|living|house|home|apartment|hotel/.test(key)){
+      for(const x of [-12,12]){add(1.5,2.0,1.0,'#80583d',x,1.0,-2.8);sph(g,0.65,0.85,0.65,'#4d9b62',x,2.35,-2.8,{rough:0.85});}
+      add(4.5,0.12,1.4,'#a47b52',-10,1.0,-1.8);
+      for(let k=0;k<4;k++)add(0.72,0.42,0.12,['#d95d5d','#4b85c7','#e0b84c','#58a879'][k],-11.4+k*0.95,1.3,-1.72);
+    }else if(/shop|store|market|supermarket|cafe|coffee|restaurant|bakery/.test(key)){
+      for(const x of [-13,13]){
+        add(3.4,0.18,1.4,'#74533b',x,1.05,-3.0);
+        for(let k=0;k<4;k++)add(0.55,0.65,0.48,['#d65d52','#e5bd53','#4e9a72','#4d83c4'][k],x-1.2+k*0.8,1.45,-3.0);
+        add(3.5,0.16,0.3,'#9b7955',x,2.0,-3.0);
+      }
+    }else if(/classroom|school/.test(key)){
+      for(const x of [-14,14]){add(2.4,0.12,1.2,'#9a704c',x,1.05,-2.6);for(const sx of [-0.8,0.8])add(0.12,0.9,0.12,'#66503d',x+sx,0.55,-2.6);add(1.3,0.08,0.8,'#e7e2d7',x,1.18,-2.6);}
+    }
+    return;
+  }
+  if(/street|city|town|downtown|road|avenue|suburb|urban/.test(key)){
+    for(const side of [-1,1]){
+      const x=side*17, facade=['#9c8879','#7d8fa1','#b58c70'][Math.floor(r()*3)];
+      add(9,10,2.2,facade,x,5,-18,{rough:0.9});add(9.4,0.35,2.5,'#4b4c58',x,10.15,-18);
+      for(let row=0;row<3;row++)for(let col=0;col<3;col++){
+        const wx=x-2.8+col*2.8,wy=2.3+row*2.5;
+        add(1.55,1.45,0.12,'#4c5360',wx,wy,-16.82);lit(1.28,1.18,0.06,night?'#f7d58a':'#9bd0e9',wx,wy,-16.72);
+      }
+      add(1.6,3.0,0.18,'#4b342b',x,1.5,-16.65);add(2.0,0.24,0.5,'#e6d3ad',x,3.4,-16.55);
+      for(const sx of [-1,1]){add(0.28,1.8,0.28,'#4a4b53',x+sx*5.2,0.9,-10);sph(g,1.2,0.8,1.1,night?'#285b3c':'#3e9950',x+sx*5.2,2,-10,{rough:0.9});}
+    }
+    add(36,0.18,2.0,'#c7c0b4',0,0.12,-4.8);
+    for(let x=-15;x<=15;x+=5)add(0.16,0.04,0.55,'#f3d16b',x,0.14,-3.1);
+  }else if(/forest|jungle|park|garden|farm|field|beach|island|mountain|desert|canyon/.test(key)){
+    const foliage=/forest|jungle|park|garden|farm|field/.test(key);
+    for(const side of [-1,1]){
+      const x=side*(8+r()*4),z=-7-r()*8;
+      if(foliage){cyl(g,0.38,0.48,2.7,'#67472f',x,1.35,z);sph(g,2.3,2,2.2,night?'#285d3b':'#39964b',x,3.2,z,{rough:0.9});for(let k=0;k<3;k++)sph(g,0.55,0.5,0.55,['#e2bd59','#d95f57','#6bbd68'][k],x+(r()-0.5)*1.8,2.3+r()*1.6,z+0.9);}
+      else{sph(g,1.5,0.8,1.2,night?'#59606b':'#8e9a9d',x,0.55,z,{rough:0.95});if(/beach|island/.test(key))cone(g,0.22,2.8,'#9a7045',x+side*2,1.4,z);}
+    }
+    if(/farm|field/.test(key)){for(const side of [-1,1])for(let k=0;k<5;k++)add(0.14,0.8,0.14,'#b58a4c',side*7+k*0.7,0.4,-8);add(16,0.12,0.12,'#d7c59a',0,0.8,-8);}
+  }else{
+    for(const side of [-1,1]){add(0.35,3.4,0.35,'#667487',side*12,1.7,-9);sph(g,1,1.2,1,night?'#59677c':'#91a7b3',side*12,3.7,-9,{rough:0.85});lit(0.7,0.08,0.7,'#d8e8ff',side*12,4.35,-9);}
+  }
+  for(const side of [-1,1])for(let k=0;k<3;k++){
+    const x=side*(6.5+k*1.6),z=1.5+k*0.7;
+    if(/street|city|town|road|avenue|urban/.test(key))add(0.55,0.16,0.55,'#777d84',x,0.08,z);
+    else if(/forest|jungle|park|garden|farm|field/.test(key))sph(g,0.55,0.22,0.5,night?'#285a38':'#4a9b50',x,0.16,z,{rough:0.9});
+    else sph(g,0.42,0.16,0.38,'#9a8d7a',x,0.12,z,{rough:0.95});
+  }
+}
+
 // ------------------------------------------------------------------ scena --
 const CAMS={wide:{d:13.5,h:2.2,t:3.6,tilt:0},medium:{d:7.2,h:1.7,t:2.8,tilt:0},close:{d:5.4,h:1.9,t:2.5,tilt:0.03},closeup:{d:3.1,h:2.35,t:2.3,tilt:0.06},low:{d:6.4,h:0.55,t:3.0,tilt:0.07}};
 let skyMesh, hemi, sun, fill;
@@ -614,12 +688,14 @@ function buildScene(i){
   const styleText=String(sc.world||'').toLowerCase();
   const neonStyle=/neon|cyberpunk|synthwave|futuristic/.test(styleText);
   const darkStyle=/horror|gothic|haunted|dark atmosphere|nightmare/.test(styleText);
-  hemi.intensity=(interior?1.0:S.hemi)*(darkStyle?0.72:1.0);hemi.color.set(S.hor);hemi.groundColor.set(darkStyle?'#28283b':'#6a6a5a');scene.fog.color.set(S.hor);
-  sun.color.set(darkStyle?'#aab5e8':S.sun);sun.intensity=S.sunI*(interior?0.4:1)*(darkStyle?0.62:1);
-  fill.color.set(neonStyle?'#58dff5':darkStyle?'#8a79cf':'#ffe6b4');
-  fill.intensity=neonStyle?2.1:darkStyle?1.25:(time==='night'||interior)?(time==='night'?(interior?3.2:1.6):0.9):0;
+  // Lift dark scenes for mobile readability while keeping night color contrast.
+  hemi.intensity=(interior?1.28:S.hemi*1.18)*(darkStyle?0.82:1.0);hemi.color.set(S.hor);hemi.groundColor.set(darkStyle?'#343447':'#777568');scene.fog.color.set(S.hor);
+  sun.color.set(darkStyle?'#c1c8f0':S.sun);sun.intensity=S.sunI*(interior?0.52:1)*(darkStyle?0.78:1);
+  fill.color.set(neonStyle?'#67e8ff':darkStyle?'#a99bea':'#ffe6b4');
+  fill.intensity=neonStyle?2.5:darkStyle?1.9:(time==='night'||interior)?(time==='night'?(interior?4.0:2.55):1.25):0.28;
   const worldContext=[sc.world,sc.visual,sc.action,sc.location].filter(Boolean).join(' ');
   buildLocation(group,sc.location,time,rnd,worldContext);
+  dressEnvironment(group,sc.location,time,sc.visual,sc.action,rnd);
   buildStoryVisual(sc);
   const list=(sc.characters||[]).slice(0,4),n=list.length,cam=sc.camera in CAMS?sc.camera:'medium';
   const sp={wide:2.6,medium:1.9,close:1.35,closeup:1.2,low:1.7}[cam];

@@ -316,8 +316,15 @@ unmotivated dutch angles, excessive camera shake, drifting away from the action 
 empty space above the characters. When a character picks up or grabs a listed portable prop, show a clear reach-down then lift motion and make the prop appear in the hand after contact. When the narration explicitly says a character gives, hands over or passes a listed phone, book, key or ball to another character, animate one continuous handoff: the giver extends the object, it visibly travels from the giver's hand to the receiver's hand, and the receiver keeps holding it afterward. The first listed character is the giver and the second is the receiver. Keep both hands and the object in frame, do not duplicate the prop, and do not invent a handoff when the narration does not say one. When a character opens or closes a listed door, animate the door panel around its hinge in the matching direction; knocking should produce a small visible door reaction. Do not animate an interaction unless the narration/action explicitly calls for it. Keep the interacted object and the acting hand visible in frame.
 Every consecutive scene should change the action
 or composition.
-Visual descriptions: 8-20 concrete words; action: 5-12 physical words. Use only
-day/sunset/night for time. Shot framing may be hinted in the visual description
+Visual descriptions: 8-20 concrete words; action: 5-12 physical words. Each
+visual must name a visible environmental landmark plus at least two set details
+(material, furniture, signs, windows, shelves, trees, street fixtures, machinery,
+terrain or practical lights). Build depth with a foreground edge, readable
+midground action area and detailed background; avoid large empty dark walls or
+blank skies behind actors. Night scenes must remain clearly lit by motivated
+windows, lamps, signs, moonlight or practical fixtures, with faces and story props
+readable. Keep set details specific to the location; do not add unrelated objects.
+Use only day/sunset/night for time. Shot framing may be hinted in the visual description
 using wide/medium/close/closeup/low, but do NOT output a separate camera field;
 the renderer assigns camera metadata deterministically. Set visual_style to a concise,
 specific Roblox game-cinematic direction. Return world, visual_style and exactly one

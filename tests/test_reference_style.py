@@ -76,6 +76,23 @@ class ReferenceStyleContractTests(unittest.TestCase):
         self.assertIn('["visual", "action", "location", "time"]', source)
         self.assertIn('fallback = ("medium", "close", "medium", "wide", "medium", "closeup")', source)
 
+    def test_environment_dressing_adds_location_specific_depth_and_night_readability(self):
+        engine = (ROOT / "engine.html").read_text(encoding="utf-8")
+        self.assertIn("function dressEnvironment(g,loc,time,visual,action,r)", engine)
+        self.assertIn("dressEnvironment(group,sc.location,time,sc.visual,sc.action,rnd)", engine)
+        self.assertIn("Architectural trim", engine)
+        self.assertIn("row<3", engine)
+        self.assertIn("Subtle ground dressing", engine)
+        self.assertIn("hemi.intensity=(interior?1.28:S.hemi*1.18)", engine)
+        self.assertIn("interior?4.0:2.55", engine)
+
+    def test_visual_prompt_requires_layered_detailed_and_readable_environments(self):
+        source = (ROOT / "shorts_pipeline.py").read_text(encoding="utf-8")
+        self.assertIn("at least two set details", source)
+        self.assertIn("foreground edge", source)
+        self.assertIn("large empty dark", source)
+        self.assertIn("Night scenes must remain clearly lit", source)
+
     def test_visual_prompt_defines_vertical_safe_area_and_camera_stability(self):
         source = (ROOT / "shorts_pipeline.py").read_text(encoding="utf-8")
         self.assertIn("central vertical safe area", source)
