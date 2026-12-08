@@ -7,6 +7,7 @@ import json
 
 from llm_client import SCRIPT_SCHEMA, call_openai_compatible, extract_json_object, normalize_script_visuals
 from script_constraints import count_spoken_words
+from scene_director import scene_physical_issues
 
 
 TOPIC_SCHEMA = {
@@ -272,6 +273,7 @@ def visual_quality_issues(data):
         location = str(scene.get("location", "")).strip().lower()
         camera = str(scene.get("camera", "")).strip().lower()
         visual_words = len(visual.split())
+        issues.extend(scene_physical_issues(scene, index))
         action_words = len(action.split())
         if not 6 <= visual_words <= 26:
             issues.append(f"Scene {index}: visual description length is {visual_words} words; target 8-20.")
