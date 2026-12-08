@@ -64,6 +64,43 @@ class GroqPipelineTests(unittest.TestCase):
         self.assertEqual(total, 100)
         self.assertTrue(all(len(scene["text"].split()) <= 16 for scene in draft["scenes"]))
 
+    def test_quality_repair_changes_only_visual_metadata(self):
+        topic={"topic":"The impossible underwater garden","premise":"A hidden door opens beneath a staircase.",
+               "hook":"What if a basement door opened into an ocean?","genre":"fantasy mystery",
+               "setting":"underwater garden","why_compelling":"A familiar place hides an impossible world."}
+        draft=valid_draft()
+        visuals={"world":"A vast underwater garden beneath an old house, glowing blue plants and golden light.",
+                 "visual_style":"Cinematic Roblox game scene with expressive characters and readable lighting.",
+                 "scenes":[{"visual":f"Maya near glowing coral pillars and blue garden lanterns, scene {i+1}.",
+                            "action":f"Maya carefully examines the glowing object number {i+1}.",
+                            "location":"underwater garden","time":"night"}
+                           for i in range(10)]}
+        repair={"world":"A richly detailed underwater garden beneath an old house.",
+                "visual_style":"Consistent Roblox game-cinematic look with clear readable lighting.",
+                "scenes":[{"visual":f"Maya beside luminous coral arches and bright garden lanterns, shot {i+1}.",
+                           "action":f"Maya reaches toward the glowing object number {i+1}.",
+                           "location":"underwater garden","time":"night"}
+                          for i in range(10)]}
+        responses=[topic,draft,visuals,{"approved":False,"issues":["Scene 3 action does not match narration."]},repair]
+        calls=[]
+        original_text=[scene["text"] for scene in draft["scenes"]]
+        original_cast=draft["cast"]
+        def fake_call(task,prompt,schema,name,tokens):
+            calls.append((task,name,tokens))
+            return json.dumps(responses.pop(0))
+        def validate(data,check_word_count=True):
+            if len(data.get("scenes",[]))!=10: raise ValueError("bad scene count")
+            if check_word_count and not 100<=sum(len(x["text"].split()) for x in data["scenes"])<=140:
+                raise ValueError("bad narration length")
+        result=generate_short([], "en", fake_call, validate, logger=lambda *_:None)
+        self.assertEqual(calls[-1][1],"shorts_quality_visual_repair")
+        self.assertLessEqual(calls[-1][2],2200)
+        self.assertEqual([scene["text"] for scene in result["scenes"]],original_text)
+        self.assertEqual(result["cast"],original_cast)
+        self.assertEqual(len(result["scenes"]),10)
+        self.assertEqual(result["scenes"][0]["location"],"underwater garden")
+        self.assertEqual(len(responses),0)
+
     def test_pipeline_calls_four_dedicated_tasks_and_merges_visuals(self):
         topic={"topic":"The impossible underwater garden","premise":"A hidden door opens beneath a staircase.",
                "hook":"What if a basement door opened into an ocean?","genre":"fantasy mystery",
