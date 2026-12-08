@@ -18,7 +18,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile Python sources
-        run: python -m compileall -q main.py Render3d.py video_quality.py shorts_pipeline.py scene_director.py tests
+        run: python -m compileall -q main.py Render3d.py video_quality.py shorts_pipeline.py scene_director.py frankenstein tests
       - name: Run video validation unit tests
         run: python -m unittest discover -s tests -v
       - name: Check Three.js module syntax
