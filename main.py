@@ -158,6 +158,9 @@ def validate_script(d, check_word_count=True):
     cast_ids = {str(c.get("id", "")) for c in d["cast"] if isinstance(c, dict)}
     if len(cast_ids) != len(d["cast"]) or "" in cast_ids:
         raise ValueError("obsada ma nieprawidłowe lub powtórzone identyfikatory")
+    for character in d["cast"]:
+        if not isinstance(character.get("species"), str) or not character["species"].strip():
+            raise ValueError("każda postać musi mieć określony gatunek lub typ")
     if not isinstance(d["scenes"], list) or not 10 <= len(d["scenes"]) <= 13:
         raise ValueError("scenariusz musi mieć 10-13 scen")
 
