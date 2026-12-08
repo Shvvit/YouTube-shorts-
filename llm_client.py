@@ -229,22 +229,50 @@ def call_openai_compatible(prompt, api_key, base_url, model=None, provider="groq
                 response.status_code == 400
                 and "failed to generate json" in message.lower()
             )
-            if failed_json_generation and json_retry_attempt < 1:
+            narration_schema_validation = (
+                response.status_code == 400
+                and schema_name == "shorts_narration_repair"
+                and (
+                    "failed to validate json" in message.lower()
+                    or code == "json_validate_failed"
+                )
+            )
+            if (failed_json_generation or narration_schema_validation) and json_retry_attempt < 1:
                 json_retry_attempt += 1
                 body["temperature"] = 0.2
+                if narration_schema_validation:
+                    retry_system = (
+                        "Return exactly one valid JSON object matching the strict schema. "
+                        "The object must contain only the key scene_texts. Its value must be "
+                        "an array of exactly 10 plain strings. No objects, numbers, nulls, "
+                        "Markdown or commentary. Each string must be at most 16 words. "
+                        "The combined strings must contain 100 to 140 spoken words."
+                    )
+                    retry_prompt = (
+                        prompt + "\\n\\nRETRY: The previous narration repair failed schema validation. "
+                        "Regenerate the entire scene_texts array from scratch. Return exactly 10 "
+                        "short strings, one for each existing scene, with 100-140 words total. "
+                        "Keep every string at 16 words or fewer. Use ordinary text only; do not "
+                        "include quotation marks inside the narration. Output one JSON object."
+                    )
+                else:
+                    retry_system = (
+                        "Return exactly one valid JSON object matching the supplied strict JSON schema. "
+                        "Use double quotes for every key and string. Escape quotes inside strings. "
+                        "Never omit commas, closing quotes, braces, or required fields. "
+                        "Do not include Markdown or commentary."
+                    )
+                    retry_prompt = (
+                        prompt + "\\n\\nRETRY: The previous response was not valid JSON. "
+                        "Regenerate the complete object from the beginning. Check every quote, comma, "
+                        "array and closing brace. Follow the exact schema; do not truncate or explain."
+                    )
                 body["messages"] = [
-                    {"role": "system", "content":
-                     "Return exactly one valid JSON object matching the supplied strict JSON schema. "
-                     "Use double quotes for every key and string. Escape quotes inside strings. "
-                     "Never omit commas, closing quotes, braces, or required fields. "
-                     "Do not include Markdown or commentary."},
-                    {"role": "user", "content":
-                     prompt + "\\n\\nRETRY: The previous response was not valid JSON. "
-                     "Regenerate the complete object from the beginning. Check every quote, comma, "
-                     "array and closing brace. Follow the exact schema; do not truncate or explain."},
+                    {"role": "system", "content": retry_system},
+                    {"role": "user", "content": retry_prompt},
                 ]
-                logger(f"Groq nie zserializował poprawnego JSON ({model_id}); "
-                       "ponawiam raz z ostrzejszym formatowaniem.")
+                logger(f"Groq zwrócił niepoprawny JSON dla {schema_name} ({model_id}); "
+                       "ponawiam raz z prostszą instrukcją.")
                 continue
 
             # A 404 means this model is unavailable. Only then try the next
