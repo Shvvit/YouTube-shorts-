@@ -29,7 +29,7 @@ real dry-run comparison pass.
 | `characters.py` | Immutable visual identity bible and deterministic emotion tracks | v1 prototype |
 | `animation.py` | Frame-rate-independent transform/gesture channels with overlap validation | v1 prototype |
 | `camera_motion.py` | Motivated smooth camera paths and explicit shot cuts | v1 prototype |
-| `visual_qa.py` | Frame metric checks for blur, exposure, framing, resolution and repeated frames | v1 prototype |\n| `story_bridge.py` | Compiles validated story beats into a typed scene without inventing motion or assets | v1 prototype |\n| `composer.py` | Cross-validates scene, world, cast and animation/camera timelines as one bundle | v1 prototype |\n| `continuity.py` | Checks character identity, prop identity and explicit location transitions across scenes | v1 prototype |\n| `repair.py` | Applies only safe descriptive whitespace cleanup before strict contract validation | v1 prototype |
+| `visual_qa.py` | Frame metric checks for blur, exposure, framing, resolution and repeated frames | v1 prototype |\n| `video_qa.py` | Samples real MP4 frames with FFmpeg and measures sharpness, exposure, clipping and perceptual hashes | v1 prototype |\n| `story_bridge.py` | Compiles validated story beats into a typed scene without inventing motion or assets | v1 prototype |\n| `composer.py` | Cross-validates scene, world, cast and animation/camera timelines as one bundle | v1 prototype |\n| `continuity.py` | Checks character identity, prop identity and explicit location transitions across scenes | v1 prototype |\n| `repair.py` | Applies only safe descriptive whitespace cleanup before strict contract validation | v1 prototype |
 | `world/` | Environment graph, prop scale/placement, room/road/door constraints | planned |
 | `camera.py` | Deterministic 9:16 framing, safe-area checks, subject visibility and camera-path obstruction checks | v1 prototype |
 | `render/` | Existing Three.js renderer, Playwright capture and FFmpeg output | reuse, then adapt |
@@ -120,3 +120,17 @@ changes IDs, timing, numeric values, references or story meaning.
 
 These modules remain isolated prototypes. They do not call Groq, modify the
 production generator, start workflows, or upload videos.
+
+## Real MP4 frame QA adapter
+
+`analyze_video(path, sample_count=8)` probes the actual MP4 with ffprobe,
+extracts evenly spaced frames through FFmpeg, and measures Laplacian sharpness,
+mean luminance, clipped-pixel fraction and a difference hash using Pillow.
+The adapter passes those measurements into `inspect_frames` and checks source
+resolution, blur, exposure, clipping and repeated/frozen frames.
+
+Subject detection is deliberately marked unavailable: the current adapter does
+not pretend that a frame contains a visible main character, and it does not
+fabricate subject-coverage values. A future renderer-aware segmentation or
+object-mask source is required for reliable subject/framing QA. This adapter is
+an opt-in prototype and is not yet called by the production upload pipeline.
