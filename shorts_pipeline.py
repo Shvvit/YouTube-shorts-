@@ -235,7 +235,13 @@ for that scene. Specify the character performing the narrated verb, the target
 object or person, the visible result, and the story-relevant location. The visual
 description must name the key object when one is involved; the action must show
 the same physical event as the narration. If narration is internal or dialogue-only,
-For every speaking or reacting character, explicitly choose a fitting readable\nfacial emotion and a simple physical gesture (for example: shocked + hands raised,\nconfused + shrug, sad + head lowered, angry + pointing, laughing + leaning back).\nKeep expressions and gestures consistent with the exact scene beat; do not give every\ncharacter the same happy face. If narration is internal or dialogue-only, show the\nspeaker's readable expression and the relevant listener or object rather than\ninventing an unrelated action.
+For every speaking or reacting character, explicitly choose a fitting readable
+facial emotion and a simple physical gesture (for example: shocked + hands raised,
+confused + shrug, sad + head lowered, angry + pointing, laughing + leaning back).
+Keep expressions and gestures consistent with the exact scene beat; do not give every
+character the same happy face. If narration is internal or dialogue-only, show the
+speaker's readable expression and the relevant listener or object rather than
+inventing an unrelated action.
 Do not add a dramatic set-piece that is not
 present in the narration. Avoid empty backdrops, decorative filler and repeated
 mountain/landscape shots. Use close shots for reactions, medium shots for interactions and wide
