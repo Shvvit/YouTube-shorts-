@@ -24,7 +24,8 @@ real dry-run comparison pass.
 |---|---|---|
 | `contracts.py` | Versioned scene contract + legacy adapter + hard reference/time checks | v1 prototype |
 | `director.py` | Pure timeline evaluation, actor transforms, action states, prop snapshots | v1 prototype |
-| `story/` | Topic scoring, causality, hook/payoff and continuity | planned |
+| `story.py` | Hook/setup/escalation/twist/payoff validation, deterministic scoring and topic deduplication | v1 prototype |
+| `interactions.py` | Causal actor/prop interaction graph and stable action schedule | v1 prototype |
 | `world/` | Environment graph, prop scale/placement, room/road/door constraints | planned |
 | `camera.py` | Deterministic 9:16 framing, safe-area checks, subject visibility and camera-path obstruction checks | v1 prototype |
 | `render/` | Existing Three.js renderer, Playwright capture and FFmpeg output | reuse, then adapt |
@@ -59,6 +60,14 @@ director has no playback clock, random state, renderer dependency or external
 package. Action intervals are start-inclusive/end-exclusive. Overlapping
 actions for one actor fail at evaluation time instead of silently choosing one.
 
+
+## Story API
+
+`StoryPlan` contains a bounded cast, locations, props and chronological beats. The validator requires an immediate visual hook, setup, escalation, twist and payoff, with no long dead gaps or invalid references. `score_story` returns transparent heuristic sub-scores and `find_duplicate` compares normalized title/premise tokens against history. This is a quality filter, not a view-count or virality predictor.
+
+## Interaction API
+
+`compile_interactions` validates actor/target references, visible outcomes, timeline bounds, causal dependencies and actor overlap. It topologically sorts events with deterministic time/ID tie-breaking and emits a renderer-neutral actor action schedule. It does not animate models or alter the production renderer.
 
 ## Camera API
 
