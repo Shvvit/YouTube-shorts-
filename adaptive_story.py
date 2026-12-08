@@ -49,6 +49,9 @@ Return only valid JSON matching the required schema.
 - title: compelling, max 70 characters, no hashtags.
 - rule: one short sentence stating the core premise (not necessarily a town rule).
 - description: concise video description.
+- world: 2-4 sentences describing the complete visual world, architecture or terrain,
+  atmosphere, lighting, palette and signature environmental details.
+- visual_style: a concise, specific style direction for the renderer.
 - tags: 5-8 relevant short tags.
 - cast: 2-3 characters, protagonist first. Give each a memorable name and consistent
   shirt, pants, skin, hat and hat_color values.
