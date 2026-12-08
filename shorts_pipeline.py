@@ -187,12 +187,16 @@ Return only JSON matching the topic schema."""
     draft_prompt = f"""Write the complete spoken story and cast for this selected idea.
 Language: {lang}
 TOPIC: {json.dumps(topic, ensure_ascii=False)}
-Create an original high-retention animated Short: immediate hook, clear protagonist
-goal, escalating obstacles, logical twist and satisfying ending. Include 5-8 relevant,
-distinct YouTube tags (short lowercase phrases, no # symbol). 10-13 scenes;
-105-120 spoken words total; 10-12 per scene when practical, max 16 words each.
-Every scene advances the story. Use 2-3 distinct consistent characters, protagonist
-first. Scene characters must reference cast IDs. Props must be concrete and relevant.
+Create an original high-retention Roblox-style story Short. Use the reference format:
+a strange rule or premise, a protagonist who experiences it, escalating consequences,
+a surprising but logical twist and a satisfying final reveal. Do not force every story
+to be set in a town; choose the setting that best serves the premise. The first spoken
+line must create immediate curiosity and the first scene must show the central anomaly.
+Include 5-8 relevant distinct lowercase YouTube tags, no # symbol. Use 10-13 scenes
+and 100-140 spoken words total; target 110-125 words, usually 9-13 words per scene,
+never more than 16. Every scene must add a new visible event, consequence or discovery.
+Use 2-3 visually distinct, consistent Roblox-proportioned characters, protagonist first.
+Scene characters must reference cast IDs. Props must be concrete and relevant.
 Do NOT write visual descriptions, world design, camera, time or location; those belong
 to the next dedicated stage. Return only JSON matching the draft schema."""
     draft = _call(call_task, "script", draft_prompt, DRAFT_SCHEMA, "shorts_story", 1800)
@@ -214,14 +218,21 @@ to the next dedicated stage. Return only JSON matching the draft schema."""
         "scenes": [{"text": s.get("text", ""), "characters": s.get("characters", []),
                     "props": s.get("props", [])} for s in draft.get("scenes", [])],
     }
-    visual_prompt = f"""Design the visual direction for this exact story. Do not change its plot,
-spoken words, cast, scene order or props. Use the story-specific setting and style;
-avoid generic town backdrops. Keep character appearances consistent and give each
-scene a distinct readable composition, concrete physical action and useful environment.
-Vary camera framing and location where the story supports it. Visual descriptions:
-8-20 words each; action: 5-12 words. Use time day/sunset/night and camera
-wide/medium/close/closeup/low. Return world, visual_style and exactly one visual
-scene object per input scene, in the same order. Input:
+    visual_prompt = f"""Direct this story as a polished Roblox gameplay-style animated Short, matching the
+visual language of the reference compilation. Do not switch to photorealism, generic
+toy animation or abstract fantasy shapes. Use block-proportioned Roblox avatars with
+readable faces, recognizable outfits and consistent identities; build recognizable
+Roblox-like environments with layered foreground, midground and background.
+Do not change plot, spoken words, cast, scene order or props. Each scene must depict
+the exact event in its narration: specify where each character is, what they physically
+do, what important object changes, and what the viewer should notice. Avoid empty
+backdrops, decorative filler and repeated mountain/landscape shots. Use close shots
+for reactions, medium shots for interactions and wide shots only to establish locations
+or reveal scale. Every consecutive scene should change the action or composition.
+Visual descriptions: 8-20 concrete words; action: 5-12 physical words. Use only
+day/sunset/night and wide/medium/close/closeup/low. Set visual_style to a concise,
+specific Roblox game-cinematic direction. Return world, visual_style and exactly one
+visual scene object per input scene, in the same order. Input:
 {json.dumps(visual_input, ensure_ascii=False)}
 Return only JSON matching the visual schema."""
     visual = _call(call_task, "visuals", visual_prompt, VISUAL_SCHEMA, "shorts_visuals", 1800)
