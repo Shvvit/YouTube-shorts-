@@ -109,7 +109,7 @@ function faceTexture(expr){
 
 // ----------------------------------------------------------- postacie ----
 const POSES = {
-  idle:{A:[0,6],B:[0,6]}, wave:{A:[0,6],B:[-10,150]}, point:{A:[0,6],B:[-80,15]},
+  idle:{A:[0,6],B:[0,6]}, wave:{A:[0,6],B:[-10,150]}, talk:{A:[0,6],B:[-35,40]}, point:{A:[0,6],B:[-80,15]},
   arms_up:{A:[0,165],B:[0,165]}, cheer:{A:[0,165],B:[0,165],lift:0.25},
   jump:{A:[0,150],B:[0,150],lift:0.7,LA:20,LB:-20}, facepalm:{A:[0,6],B:[-125,-5]},
   cover:{A:[-125,-10],B:[-125,-10]}, shrug:{A:[-20,45],B:[-20,45]},
@@ -199,6 +199,7 @@ function animChar(ch,t,idx){
     if(run){X=Math.sin(t*11)*40*(i?-1:1)*w;O=6;}
     else{X+=Math.sin(t*5+idx+i)*4;}
     if(ch.pose==='wave'&&k==='B')O+=Math.sin(t*10)*14*w;
+    if(ch.pose==='talk'&&k==='B')O+=Math.sin(t*7+idx)*10*w;
     if(ch.pose==='cheer'||ch.pose==='jump'||ch.pose==='arms_up')O+=Math.sin(t*9+i)*8*w;
     sh.rotation.set(X*D,0,sign*O*D);
   });
@@ -211,7 +212,8 @@ function animChar(ch,t,idx){
   ch.body.position.y=(P.lift||0)*w*(ch.pose==='jump'?0:1)+bounce+jump;
   ch.body.rotation.x=(P.lean||0)*w;ch.body.rotation.z=(P.tilt||0)*w*Math.sin(t*6)+Math.sin(t*4+idx)*0.03;
   const s=1+0.09*Math.sin(clamp(t/0.4,0,1)*Math.PI);ch.root.scale.set(1/Math.sqrt(s),s,1/Math.sqrt(s));
-  ch.head.rotation.x=Math.sin(t*5+idx)*0.05;
+  ch.head.rotation.x=ch.isListener?0.035+Math.sin(t*2.8+idx)*0.055:Math.sin(t*5+idx)*0.05;
+  if(ch.isListener)ch.head.rotation.y=Math.sin(t*1.7+idx)*0.055;
   const shake=(ch.expr==='angry'||ch.expr==='scared')?Math.sin(t*38)*0.04:0;ch.head.rotation.z=shake;
 }
 
@@ -625,6 +627,7 @@ function buildScene(i){
   const sceneAction=String(sc.action||'').toLowerCase();
   const sceneVisual=String(sc.visual||'').toLowerCase();
   const sceneCue=sceneAction+' '+sceneVisual;
+  const interactionScene=list.length===2&&/\\b(talk|talks|talking|speak|speaks|speaking|ask|asks|asked|tell|tells|told|argue|argues|arguing|confront|confronts|meet|meets|greet|greets|whisper|whispers|warn|warns)\\b/.test(sceneCue);
   let inferredExpression=null;
   if(/\b(laugh|laughs|laughing|grin|grins|giggle|giggles)\b/.test(sceneCue))inferredExpression='laugh';
   else if(/\b(cry|cries|crying|weep|weeps|sad|heartbroken)\b/.test(sceneCue))inferredExpression='sad';
@@ -633,6 +636,7 @@ function buildScene(i){
   else if(/\b(angry|anger|furious|rage|shouts|yells)\b/.test(sceneCue))inferredExpression='angry';
   else if(/\b(confused|confusion|puzzled|wonder)\b/.test(sceneCue))inferredExpression='confused';
   list.forEach((c,k)=>{const ch=makeChar(c,group),x=xs[k]??0;
+    if(interactionScene&&k===0&&ch.pose==='idle'&&/\\b(talk|talks|talking|speak|speaks|speaking|ask|asks|asked|tell|tells|told|argue|argues|arguing|confront|confronts|whisper|whispers)\\b/.test(sceneCue))ch.pose='talk';
     if(k===0&&ch.pose==='idle'){
       if(/\b(run|runs|running|walk|walks|walking|chase|chases|escape|escapes|sprint|rush|rushes|retreat|retreats)\b/.test(sceneAction))ch.pose='run';
       else if(/\b(jump|jumps|leap|leaps|vault|vaults)\b/.test(sceneAction))ch.pose='jump';
@@ -649,9 +653,12 @@ function buildScene(i){
     if(k===0&&inferredExpression&&['happy','neutral'].includes(ch.expr)){
       ch.expr=inferredExpression;ch.face.material.map=faceTexture(inferredExpression);ch.face.material.needsUpdate=true;
     }
-    ch.root.position.set(x,0,k%2===0?0:-0.5);
-    ch.homeX=x;
-    ch.root.rotation.y=(x<-0.1?0.32:x>0.1?-0.32:(rnd()-0.5)*0.2)+(rnd()-0.5)*0.16;ch.idx=k;chars.push(ch);});
+    const stageX=interactionScene?(k===0?-0.95:0.95):x;
+    ch.root.position.set(stageX,0,interactionScene?0:(k%2===0?0:-0.5));
+    ch.homeX=stageX;
+    ch.root.rotation.y=interactionScene?(k===0?-0.42:0.42):(x<-0.1?0.32:x>0.1?-0.32:(rnd()-0.5)*0.2)+(rnd()-0.5)*0.16;
+    if(interactionScene&&k===1){ch.isListener=true;if(['happy','neutral'].includes(ch.expr)){const listenerExpr=/\\b(confused|confusion|puzzled|question)\\b/.test(sceneCue)?'confused':/\\b(shocked|surprised|astonished|gasp)\\b/.test(sceneCue)?'shocked':'neutral';ch.expr=listenerExpr;ch.face.material.map=faceTexture(listenerExpr);ch.face.material.needsUpdate=true;}}
+    ch.idx=k;chars.push(ch);});
   const propNames=(sc.props||[]).slice(0,4);
   const portableKinds=new Set(['phone','book','key','ball']);
   const interactionCue=(sceneAction+' '+sceneVisual+' '+String(sc.text||'')).toLowerCase();
