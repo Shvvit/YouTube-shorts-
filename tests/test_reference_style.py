@@ -82,7 +82,7 @@ class ReferenceStyleContractTests(unittest.TestCase):
         self.assertIn("dressEnvironment(group,sc.location,time,sc.visual,sc.action,rnd)", engine)
         self.assertIn("const trim=", engine)
         self.assertIn("row<3", engine)
-        self.assertIn("Subtle ground dressing", engine)
+        self.assertIn("const x=side*(6.5+k*1.6)", engine)
         self.assertIn("hemi.intensity=(interior?1.28:S.hemi*1.18)", engine)
         self.assertIn("interior?4.0:2.55", engine)
 
