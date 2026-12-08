@@ -72,8 +72,7 @@ class ReferenceStyleContractTests(unittest.TestCase):
         source = (ROOT / "shorts_pipeline.py").read_text(encoding="utf-8")
         self.assertIn('def choose_camera(visual_scene, index):', source)
         self.assertIn('scene["camera"] = choose_camera(visual_scene, index)', source)
-        self.assertIn('"camera": {"type": "string"}', source) if False else None
-        self.assertIn('do NOT output a separate camera field', source)
+         self.assertIn('do NOT output a separate camera field', source)
         self.assertIn('["visual", "action", "location", "time"]', source)
         self.assertIn('fallback = ("medium", "close", "medium", "wide", "medium", "closeup")', source)
 
