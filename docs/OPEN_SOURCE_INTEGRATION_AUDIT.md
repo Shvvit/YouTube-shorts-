@@ -97,3 +97,54 @@ Compared with the base commit, this branch contains no unrelated legacy files im
 | `used_topics.json` | Runtime topic-deduplication state read/written by the bot | Keep |
 
 The current production path is Three.js + Playwright/Chromium + FFmpeg. The optional Blender renderer is not automatically stale merely because the hosted workflow does not install Blender; its mode remains explicitly selectable in code. The disconnected adaptive prompt is the only confirmed dead Python module in this pass.
+
+
+## Second research pass — stronger 3D/action candidates
+
+### 7. jackywest/idea-to-3d — strongest match for action and visual QA
+- Repository: https://github.com/jackywest/idea-to-3d
+- Code licence: MIT. Bundled Kenney and RobotExpressive models are separately documented as CC0 1.0 in `skills/idea-to-3d/assets/NOTICE.md`.
+- Its v0.2 uses a Three.js Director with timeline-based actor paths, walk/run/body actions, turns, held props, tosses, falls, camera shots, and deterministic evaluation as a pure function of time.
+- The cinematography audit samples the timeline and flags subject framing/size/visibility, camera inside geometry, body intersections, abrupt or unmotivated camera moves, and static scenes. It creates a contact sheet and an MP4 preview for review.
+- It includes a small CC0 asset pack (README reports 33 models / 3.7 MB) with characters, cars, buildings, roads, trees, a robot and sci-fi props.
+- Critical limitation: the project explicitly says it does **not** export the finished production video; its MP4 is a QA preview. Its look is low-poly cartoon, not the current Roblox-like avatar style. It has no physics engine or lip-sync, and its audit cannot judge humour, story clarity or beauty.
+- The QA script uses Puppeteer/Puppeteer-core. Our project already has Playwright + Chromium, so port the checks to Playwright rather than adding a second browser driver.
+- Decision: highest-priority source to adapt selectively. First port the objective scene/camera/action QA ideas and test them against our current scenes. Then consider a small, license-tracked CC0 prop/environment subset. Do not replace the current renderer or characters wholesale.
+
+### 8. heygen-com/hyperframes — mature HTML-to-video framework, but not a character solution
+- Repository: https://github.com/heygen-com/hyperframes
+- Apache-2.0. Large and actively developed; README describes deterministic HTML/CSS/JS-to-MP4 rendering and adapters for Three.js and other animation libraries.
+- Studio includes optional free-account features and paid credits/models; those hosted features are not acceptable runtime dependencies for this project. The local open-source framework can be evaluated separately.
+- It overlaps with our existing Chromium + FFmpeg rendering path and does not provide the character acting, world-building or prop semantics we need.
+- Decision: do not migrate now. Revisit only if the existing renderer's frame timing, audio mixing or render orchestration becomes a measured bottleneck.
+
+### 9. vawe-hq/vawe — capable alternative renderer, low incremental value
+- Repository: https://github.com/vawe-hq/vawe
+- Apache-2.0. Deterministic HTML/Three.js-to-MP4 renderer with frame/shot inspection, critique gates, audio tooling and a command-line workflow.
+- Current package requires Node.js >=22 and brings a larger CLI/tooling stack. It overlaps with the existing Playwright + FFmpeg pipeline and is not a 3D character-animation system.
+- Decision: borrow QA/critique concepts only if useful; do not replace the current renderer without a benchmark showing a clear quality or speed gain.
+
+### 10. HaD0Yun/CozyClay — powerful previs, unsuitable for this runtime
+- Repository: https://github.com/HaD0Yun/CozyClay
+- AGPL-3.0. Browser-based 3D scene blocking, character posing, timeline motion, props, camera paths and cuts; strong visual previs workflow.
+- Its intended AI-video handoff may rely on external video models, which violates our no-paid-runtime constraint. AGPL-3.0 also makes code reuse a poor fit for this repository without a deliberate licensing review.
+- Decision: exclude from code integration. At most, use its stage/move/shoot workflow as a design reference.
+
+## Updated priority
+
+1. **Idea to 3D:** adapt Director/action semantics and cinematography QA into our current Three.js + Playwright renderer. It most directly addresses characters not reacting, props not following actions, bad camera framing and static shots.
+2. **Existing engine remains production renderer:** keep the current Roblox-like visual style, 1080x1920 output, FFmpeg encoding, Groq-only script generation and current workflow.
+3. **HyperFrames / Vawe / GiveMotion:** do not migrate. They mainly improve code-driven video authoring/rendering; they do not solve the key character/action defects, and the published GiveMotion 3D showcase takes 45.4 minutes for 12 seconds.
+4. **Assets:** test only a few CC0 props/environment assets first. Do not replace the existing avatars with a different art style before visual A/B approval.
+
+## Next controlled experiment
+
+Create an isolated prototype on this branch:
+- keep current production files unchanged;
+- adapt a minimal Director subset for actor path/turn/act, prop attach/toss/fall, and deterministic time evaluation;
+- add objective checks for missing motion, subject outside frame, camera through walls, and prop/actor intersections;
+- use existing Playwright + Chromium for contact sheets and sampled-frame checks;
+- test on 2–3 existing story scenes, including a room with a door/clock and an exterior car scene;
+- measure render time and inspect the resulting contact sheets/MP4 manually before any production integration.
+
+No candidate should enter the production workflow until this prototype proves better scene correctness without increasing generation time unacceptably.
