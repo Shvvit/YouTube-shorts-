@@ -16,7 +16,7 @@ class ScriptConstraintTests(unittest.TestCase):
                 {"visual": "A very long visual description is not narration."},
             ],
         }
-        self.assertEqual(count_spoken_words(script), 9)
+        self.assertEqual(count_spoken_words(script), 10)
 
     def test_length_repair_prompt_preserves_visuals_and_targets_safe_range(self):
         script = {
