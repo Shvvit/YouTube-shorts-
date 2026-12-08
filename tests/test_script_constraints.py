@@ -36,8 +36,8 @@ class ScriptConstraintTests(unittest.TestCase):
             ],
         }
         prompt = build_length_repair_prompt(script, 8)
-        self.assertIn("85-100 spoken", prompt)
-        self.assertIn("13 words or fewer", prompt)
+        self.assertIn("100-140 spoken", prompt)
+        self.assertIn("16 words or fewer", prompt)
         self.assertIn('"visual":"A close view of a wooden door."', prompt)
         self.assertIn("Edit ONLY the \"text\" values", prompt)
         self.assertIn('"title":"Whispering Doors"', prompt)
