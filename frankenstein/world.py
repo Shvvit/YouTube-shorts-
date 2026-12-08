@@ -24,7 +24,9 @@ def _number(value: object, field: str, *, minimum: float = 0.0,
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ContractError(f"{field} must be a finite number")
     result = float(value)
-    if not math.isfinite(result) or not minimum <= result <= maximum:
+    if not math.isfinite(result):
+        raise ContractError(f"{field} must be a finite number")
+    if not minimum <= result <= maximum:
         raise ContractError(f"{field} must be between {minimum} and {maximum}")
     return result
 
