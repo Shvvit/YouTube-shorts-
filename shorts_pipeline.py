@@ -252,7 +252,8 @@ do not crop faces, feet during movement, or the object being handled. For dialog
 or two-person interaction, keep both speaker and listener readable in a medium shot.
 Use close/closeup only when one reaction or detail is the point of the scene. Avoid
 unmotivated dutch angles, excessive camera shake, drifting away from the action and
-empty space above the characters. Every consecutive scene should change the action
+empty space above the characters. When a character picks up or grabs a listed portable prop, show a clear reach-down then lift motion and make the prop appear in the hand after contact. When a character opens or closes a listed door, animate the door panel around its hinge in the matching direction; knocking should produce a small visible door reaction. Do not animate an interaction unless the narration/action explicitly calls for it. Keep the interacted object and the acting hand visible in frame.
+Every consecutive scene should change the action
 or composition.
 Visual descriptions: 8-20 concrete words; action: 5-12 physical words. Use only
 day/sunset/night and wide/medium/close/closeup/low. Set visual_style to a concise,
