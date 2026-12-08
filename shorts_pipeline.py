@@ -84,6 +84,45 @@ def _require_text(obj, fields, stage):
             raise ValueError(f"{stage}: missing or empty '{field}'")
 
 
+def visual_quality_issues(data):
+    """Cheap deterministic checks for common low-quality or incomplete scene data."""
+    issues = []
+    scenes = data.get("scenes", []) if isinstance(data, dict) else []
+    visuals, actions, cameras, locations = [], [], [], []
+    for index, scene in enumerate(scenes, 1):
+        visual = str(scene.get("visual", "")).strip()
+        action = str(scene.get("action", "")).strip()
+        location = str(scene.get("location", "")).strip().lower()
+        camera = str(scene.get("camera", "")).strip().lower()
+        visual_words = len(visual.split())
+        action_words = len(action.split())
+        if not 6 <= visual_words <= 26:
+            issues.append(f"Scene {index}: visual description length is {visual_words} words; target 8-20.")
+        if not 3 <= action_words <= 16:
+            issues.append(f"Scene {index}: action description length is {action_words} words; target 5-12.")
+        if not location:
+            issues.append(f"Scene {index}: location is empty.")
+        if visual:
+            visuals.append(visual.casefold())
+        if action:
+            actions.append(action.casefold())
+        if camera:
+            cameras.append(camera)
+        if location:
+            locations.append(location)
+        if index > 1:
+            previous = scenes[index - 2]
+            if visual and visual.casefold() == str(previous.get("visual", "")).strip().casefold():
+                issues.append(f"Scene {index}: visual description exactly repeats the previous scene.")
+            if action and action.casefold() == str(previous.get("action", "")).strip().casefold():
+                issues.append(f"Scene {index}: action exactly repeats the previous scene.")
+    if len(scenes) >= 8 and len(set(cameras)) < 2:
+        issues.append("Camera framing never changes; use at least two suitable shot types.")
+    if len(scenes) >= 8 and len(set(locations)) < 2:
+        issues.append("All scenes use one location; vary the setting where the story allows.")
+    return issues
+
+
 def generate_short(recent, language, call_task, validate_script, logger=print):
     """Run topic -> story -> visuals -> reviewer; one bounded repair at most."""
     lang = "English" if str(language).lower() == "en" else "Polish"
@@ -174,6 +213,13 @@ Return only JSON matching the review schema."""
     review = _call(call_task, "review", review_prompt, REVIEW_SCHEMA, "shorts_quality_review", 700)
     if not isinstance(review.get("approved"), bool) or not isinstance(review.get("issues"), list):
         raise ValueError("review stage: malformed audit result")
+    local_issues = visual_quality_issues(draft)
+    if local_issues:
+        logger("Lokalna kontrola wizualna wykryła problemy: " + "; ".join(local_issues[:5]))
+        review["approved"] = False
+        review["issues"] = list(review.get("issues", [])) + local_issues
+        if not str(review.get("repair_instructions", "")).strip():
+            review["repair_instructions"] = "Fix every listed deterministic visual-quality issue with minimal changes."
     if not review["approved"]:
         instructions = str(review.get("repair_instructions", "")).strip()
         if not instructions:
@@ -189,6 +235,9 @@ Return the complete corrected script JSON only."""
         repaired = _call(call_task, "review", repair_prompt, SCRIPT_SCHEMA, "shorts_quality_repair", 2200)
         normalize_script_visuals(repaired)
         validate_script(repaired)
+        remaining = visual_quality_issues(repaired)
+        if remaining:
+            raise ValueError("Scenariusz nadal nie przechodzi lokalnej kontroli wizualnej: " + "; ".join(remaining[:5]))
         logger("Kontrola jakości: wykonano jedną ograniczoną poprawkę.")
         return repaired
 
