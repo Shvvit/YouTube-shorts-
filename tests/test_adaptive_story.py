@@ -24,6 +24,9 @@ class AdaptiveStoryPromptTests(unittest.TestCase):
         self.assertIn("not just a predefined list", prompt)
         self.assertIn("- world:", prompt)
         self.assertIn("- visual_style:", prompt)
+        self.assertIn("species (human, robot, animal, alien, monster, skeleton", prompt)
+        self.assertIn("high visual potential", prompt)
+        self.assertIn("curiosity gap", prompt)
 
     def test_language_selection(self):
         self.assertIn("Narration language: English", build_adaptive_prompt([], "en"))
