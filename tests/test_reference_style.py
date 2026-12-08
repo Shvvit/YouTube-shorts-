@@ -1,0 +1,28 @@
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class ReferenceStyleContractTests(unittest.TestCase):
+    def test_story_pipeline_targets_reference_style_and_current_word_range(self):
+        source = (ROOT / "shorts_pipeline.py").read_text(encoding="utf-8")
+        self.assertIn("Roblox gameplay-style", source)
+        self.assertIn("100-140 spoken words total", source)
+        self.assertIn("target 110-125 words", source)
+        self.assertIn("first scene must show the central anomaly", source)
+
+    def test_renderer_does_not_add_unrelated_generic_orb(self):
+        source = (ROOT / "engine.html").read_text(encoding="utf-8")
+        self.assertNotIn("const glow=sph(storyGroup", source)
+        self.assertIn("No unrelated placeholder object", source)
+
+    def test_action_animation_regexes_use_real_word_boundaries(self):
+        source = (ROOT / "engine.html").read_text(encoding="utf-8")
+        self.assertNotIn(r")\\\\b/.test", source)
+        self.assertIn(r")\\b/.test", source)
+
+
+if __name__ == "__main__":
+    unittest.main()
