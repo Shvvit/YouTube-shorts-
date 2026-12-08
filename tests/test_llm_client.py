@@ -162,6 +162,31 @@ class LLMClientTests(unittest.TestCase):
         self.assertEqual(post.call_count, 2)
         self.assertEqual(post.call_args.kwargs["json"]["model"], "openai/gpt-oss-120b")
 
+    def test_malformed_json_generation_retries_once_with_stricter_prompt(self):
+        malformed = self.response(400, {
+            "error": {
+                "code": "json_validate_failed",
+                "message": "Failed to generate JSON. Please adjust your prompt.",
+                "failed_generation": '{"scenes":[{"text":"broken}]',
+            }
+        })
+        success = self.success('{"ok": true}')
+        post = Mock(side_effect=[malformed, success])
+        logs = []
+        result = call_openai_compatible(
+            "original story prompt", "key", "https://api.groq.com/openai/v1",
+            post=post, logger=lambda *args: logs.append(args), sleep_fn=lambda _: None,
+        )
+        self.assertEqual(result, '{"ok": true}')
+        self.assertEqual(post.call_count, 2)
+        first = post.call_args_list[0].kwargs["json"]
+        second = post.call_args_list[1].kwargs["json"]
+        self.assertEqual(first["model"], second["model"])
+        self.assertEqual(second["temperature"], 0.2)
+        self.assertIn("RETRY:", second["messages"][1]["content"])
+        self.assertIn("valid JSON object", second["messages"][0]["content"])
+        self.assertTrue(any("ponawiam raz" in " ".join(map(str, entry)) for entry in logs))
+
     def test_schema_error_stops_without_repeating_large_prompt(self):
         invalid = self.response(400, {
             "error": {
