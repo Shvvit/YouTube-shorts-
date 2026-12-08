@@ -314,7 +314,7 @@ function buildLocation(g,loc,time,r,context=''){
     for(let i=0;i<8;i++){const x=-14+i*4;box(g,0.28,1.8,0.28,'#9b8e7a',x,0.9,-7,{r:0.04});}
     return;
   }
-  if(/laboratory|\blab\b|hospital|clinic|operating_room|research_center|science_center/.test(theme)){
+  if(/laboratory|\blab\b|hospital|clinic|operating_room|research_center|science_center|museum|library|office|mall|hotel|apartment|warehouse/.test(theme)){
     floor();walls('#b9d1d1',6);box(g,22,0.18,1.3,'#d7e3df',0,1.0,-4.4,{r:0.08,cast:true});
     for(const x of [-8,-3,3,8]){box(g,1.5,2.4,0.16,'#24394a',x,3.1,-5.2,{r:0.08});
       box(g,1.25,1.8,0.08,'#48bde0',x,3.2,-5.08,{emit:0.75,rough:0.2});
@@ -414,6 +414,20 @@ function buildLocation(g,loc,time,r,context=''){
     ground(grass);box(g,30,0.05,2.6,'#d7be8c',0,0.02,-3.4,{rough:1});
     for(const px of [-9,-5,4.5,9,-12,12])prop(g,'tree',px,-(6+r()*4),r);
     prop(g,'bench',6,-5,r);prop(g,'bench',-7,-5,r);bgChars(g,r,3);clouds(g,r);return;}
+  // Keep unfamiliar places out of the default town street. A deterministic
+  // abstract set is a safer fallback than pretending every unknown world is a city.
+  if(!/street|city|downtown|skyscraper|urban|town|road|avenue|suburb/.test(theme)){
+    const palette=['#6c8fb5','#a77f9c','#5b9b8e','#b58b62','#6f79b5','#9a9b70'];
+    const base=palette[hashStr(theme)%palette.length],accent=palette[(hashStr(theme)+3)%palette.length];
+    ground(base);box(g,34,0.45,22,accent,0,0.1,-10,{r:0.2,rough:0.55});
+    for(let k=0;k<7;k++){const x=-15+k*5,h=3+(hashStr(theme+':'+k)%8);
+      if(k%2===0){box(g,1.0,h,1.0,accent,x,h/2,-13,{r:0.12,cast:true});}
+      else{cone(g,2.8,h,accent,x,h/2,-13,{segs:6,rough:0.6});}
+      sph(g,0.42,0.42,0.42,'#f5e8c8',x,h+0.35,-12.4,{emit:0.25});
+    }
+    for(let k=0;k<5;k++){const x=-10+k*5;box(g,2.8,0.18,1.2,'#d7e1eb',x,0.55,-4-k*1.1,{r:0.08,emit:0.12});}
+    clouds(g,r);return;
+  }
   ground(grass);box(g,60,0.08,2.6,'#46464f',0,0.02,-3.3,{rough:0.9});
   for(let dx=-14;dx<=14;dx+=3)box(g,1.2,0.02,0.2,'#f0f0f0',dx,0.07,-3.3);
   box(g,60,0.15,1.4,'#d2cdc3',0,0.05,-5.4,{rough:1});
