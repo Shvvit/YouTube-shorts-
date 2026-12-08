@@ -146,7 +146,8 @@ def _response_content(response, model_id, logger):
 
 
 def call_openai_compatible(prompt, api_key, base_url, model=None, provider="groq",
-                           logger=print, post=None, sleep_fn=None, max_rate_retries=2):
+                           logger=print, post=None, sleep_fn=None, max_rate_retries=2,
+                           schema=None, schema_name="short_script", max_completion_tokens=2200):
     """Call a compatible endpoint with strict JSON schema and bounded rate-limit retries."""
     if post is None:
         import requests
@@ -168,13 +169,13 @@ def call_openai_compatible(prompt, api_key, base_url, model=None, provider="groq
         body = {
             "model": model_id,
             "temperature": 1.0,
-            "max_completion_tokens": 2200,
+            "max_completion_tokens": max_completion_tokens,
             "response_format": {
                 "type": "json_schema",
                 "json_schema": {
-                    "name": "short_script",
+                    "name": schema_name,
                     "strict": True,
-                    "schema": SCRIPT_SCHEMA,
+                    "schema": schema or SCRIPT_SCHEMA,
                 },
             },
             "messages": [
