@@ -9,16 +9,16 @@ from shorts_pipeline import (
 def valid_draft():
     scenes=[]
     lines=[
-        "The door suddenly swallowed the little red bicycle whole.",
-        "Maya heard her brother shouting from the dark hallway.",
-        "She grabbed a flashlight and followed the strange blue footprints.",
-        "Behind the stairs, a tiny glowing key began spinning.",
-        "Her brother pointed toward the locked basement door.",
-        "Maya pushed the key inside and heard distant thunder.",
-        "The basement walls opened into an enormous underwater garden.",
-        "A giant turtle carried her brother across the glowing lake.",
-        "Maya climbed aboard and pulled the golden lever carefully.",
-        "The garden lights returned, revealing hundreds of floating bicycles.",
+        "The door suddenly swallowed the little red bicycle whole, without making even one sound.",
+        "Maya heard her brother shouting from the dark hallway behind the old wooden staircase.",
+        "She grabbed a flashlight and followed the strange blue footprints across the dusty floor.",
+        "Behind the stairs, a tiny glowing key began spinning faster than a little silver fan.",
+        "Her brother pointed toward the locked basement door, trembling and unable to speak.",
+        "Maya pushed the key inside and heard distant thunder rolling beneath their feet.",
+        "The basement walls opened into an enormous underwater garden filled with glowing plants.",
+        "A giant turtle carried her brother across the glowing lake toward a distant lighthouse.",
+        "Maya climbed aboard and pulled the golden lever carefully, hoping to bring everyone home.",
+        "The garden lights returned, revealing hundreds of floating bicycles circling above their heads.",
     ]
     for i,line in enumerate(lines):
         scenes.append({"text":line,"characters":[{"id":"maya","expression":"shocked","pose":"point"}],
@@ -61,7 +61,7 @@ class GroqPipelineTests(unittest.TestCase):
             return json.dumps(responses.pop(0))
         def validate(data,check_word_count=True):
             if len(data.get("scenes",[]))!=10: raise ValueError("bad scene count")
-            if check_word_count and not 85<=sum(len(x["text"].split()) for x in data["scenes"])<=110:
+            if check_word_count and not 100<=sum(len(x["text"].split()) for x in data["scenes"])<=140:
                 raise ValueError("bad narration length")
         result=generate_short([], "en", fake_call, validate, logger=lambda *_:None)
         self.assertEqual([x[0] for x in calls],["topics","script","visuals","review"])
