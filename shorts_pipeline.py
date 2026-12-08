@@ -52,7 +52,6 @@ def build_visual_schema():
         "action": {"type": "string"},
         "location": {"type": "string"},
         "time": {"type": "string"},
-        "camera": {"type": "string"},
     }
     scene_schema = _object_schema(
         scene_properties, list(scene_properties.keys()), "visual_scene"
@@ -177,6 +176,18 @@ def normalize_tags(data, topic):
 
     data["tags"] = tags[:8]
     return data["tags"]
+
+
+def choose_camera(visual_scene, index):
+    """Choose a supported shot locally; never depend on the LLM emitting camera metadata."""
+    allowed = {"wide", "medium", "close", "closeup", "low"}
+    visual = str(visual_scene.get("visual", "")).lower()
+    tokens = {word.strip(".,:;()[]{}") for word in visual.split()}
+    for shot in ("closeup", "medium", "wide", "close", "low"):
+        if shot in tokens:
+            return shot
+    fallback = ("medium", "close", "medium", "wide", "medium", "closeup")
+    return fallback[(index - 1) % len(fallback)] if allowed else "medium"
 
 
 def visual_quality_issues(data):
@@ -304,7 +315,9 @@ empty space above the characters. When a character picks up or grabs a listed po
 Every consecutive scene should change the action
 or composition.
 Visual descriptions: 8-20 concrete words; action: 5-12 physical words. Use only
-day/sunset/night and wide/medium/close/closeup/low. Set visual_style to a concise,
+day/sunset/night for time. Shot framing may be hinted in the visual description
+using wide/medium/close/closeup/low, but do NOT output a separate camera field;
+the renderer assigns camera metadata deterministically. Set visual_style to a concise,
 specific Roblox game-cinematic direction. Return world, visual_style and exactly one
 visual scene object per input scene, in the same order. Input:
 {json.dumps(visual_input, ensure_ascii=False)}
@@ -316,8 +329,11 @@ Return only JSON matching the visual schema."""
     draft["world"] = visual["world"]
     draft["visual_style"] = visual["visual_style"]
     for index, (scene, visual_scene) in enumerate(zip(draft["scenes"], visual["scenes"]), 1):
-        _require_text(visual_scene, ["visual", "action", "location", "time", "camera"], f"visual scene {index}")
+        _require_text(visual_scene, ["visual", "action", "location", "time"], f"visual scene {index}")
         scene.update(visual_scene)
+        # Camera is renderer metadata, not story content. Derive it locally so a
+        # model omission can never invalidate the entire visual-design response.
+        scene["camera"] = choose_camera(visual_scene, index)
 
     normalize_script_visuals(draft)
     validate_script(draft, check_word_count=False)
