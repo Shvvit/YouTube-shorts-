@@ -328,7 +328,7 @@ Use 2-3 visually distinct, consistent Roblox-proportioned characters, protagonis
 Scene characters must reference cast IDs. In dialogue scenes, list the speaking character first and the reacting listener second in that scene's characters array. In a scene where a portable object is explicitly handed over, list the giver first and the receiver second, and include that object in props. Props must be concrete, relevant and recognizable by the renderer; use common supported objects such as keys, books, crates, cars, phones, doors, clocks, food, furniture or vehicles.
 Do NOT write visual descriptions, world design, camera, time or location; those belong
 to the next dedicated stage. Return only JSON matching the draft schema."""
-    draft = _call(call_task, "script", draft_prompt, DRAFT_SCHEMA, "shorts_story", 1800)
+    draft = _call(call_task, "script", draft_prompt, DRAFT_SCHEMA, "shorts_story", 3000)
     _require_text(draft, ["title", "rule", "description"], "script")
     draft = repair_scene_count(draft, call_task, language, logger)
     original_tag_count = len(draft.get("tags", [])) if isinstance(draft.get("tags"), list) else 0
