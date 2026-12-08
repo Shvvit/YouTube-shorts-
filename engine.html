@@ -642,7 +642,7 @@ function buildScene(i){
   const interactionCue=(sceneAction+' '+sceneVisual+' '+String(sc.text||'')).toLowerCase();
   const canHold=/\b(hold|holds|holding|carry|carries|carrying|use|uses|using|read|reads|reading|text|texts|texting|call|calls|calling|unlock|unlocks|pick up|picks up|picked up|grab|grabs|throw|throws|catch|catches)\b/.test(interactionCue);
   let heldKind=null;
-  if(canHold&&propNames.length){const first=normProp(String(propNames[0]).split(':')[0]);if(portableKinds.has(first)&&attachHeldProp(chars[0],first))heldKind=first;}
+  if(canHold&&propNames.length&&chars.length){const first=normProp(String(propNames[0]).split(':')[0]);if(portableKinds.has(first)&&attachHeldProp(chars[0],first))heldKind=first;}
   const leadX=chars[0]?.root.position.x||0;
   const slots=[[leadX+1.35,-1.35],[leadX-1.35,-1.55],[leadX+2.25,-2.7],[leadX-2.25,-2.7]];
   let q=0;
