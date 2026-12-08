@@ -6,7 +6,7 @@ remains authoritative; the model reviewer cannot bypass hard constraints.
 import json
 
 from llm_client import SCRIPT_SCHEMA, call_openai_compatible, extract_json_object, normalize_script_visuals
-from script_constraints import count_spoken_words, build_length_repair_prompt
+from script_constraints import count_spoken_words
 
 
 TOPIC_SCHEMA = {
@@ -69,8 +69,11 @@ VISUAL_SCHEMA = build_visual_schema()
 REVIEW_SCHEMA = _object_schema({
     "approved": {"type": "boolean"},
     "issues": {"type": "array", "items": {"type": "string"}},
-    "repair_instructions": {"type": "string"},
-}, ["approved", "issues", "repair_instructions"], "quality_review")
+}, ["approved", "issues"], "quality_review")
+
+LENGTH_REPAIR_SCHEMA = _object_schema({
+    "scene_texts": {"type": "array", "items": {"type": "string"}},
+}, ["scene_texts"], "narration_repair")
 
 
 def _call(call_task, task, prompt, schema, schema_name, max_tokens):
@@ -187,7 +190,7 @@ TOPIC: {json.dumps(topic, ensure_ascii=False)}
 Create an original high-retention animated Short: immediate hook, clear protagonist
 goal, escalating obstacles, logical twist and satisfying ending. Include 5-8 relevant,
 distinct YouTube tags (short lowercase phrases, no # symbol). 10-13 scenes;
-110-130 spoken words total; 10-13 per scene when practical, max 16 words each.
+105-120 spoken words total; 10-12 per scene when practical, max 16 words each.
 Every scene advances the story. Use 2-3 distinct consistent characters, protagonist
 first. Scene characters must reference cast IDs. Props must be concrete and relevant.
 Do NOT write visual descriptions, world design, camera, time or location; those belong
@@ -235,26 +238,67 @@ Return only JSON matching the visual schema."""
     validate_script(draft, check_word_count=False)
     word_count = count_spoken_words(draft)
     if not 100 <= word_count <= 140:
-        logger(f"Scenariusz ma {word_count} słów; jedna korekta długości.")
-        repaired = _call(
-            call_task, "review", build_length_repair_prompt(draft, word_count),
-            SCRIPT_SCHEMA, "shorts_length_repair", 2200,
-        )
-        normalize_script_visuals(repaired)
-        draft = repaired
+        logger(f"Scenariusz ma {word_count} słów; jedna lekka korekta samej narracji.")
+        repair_input = {
+            "title": draft.get("title", ""),
+            "rule": draft.get("rule", ""),
+            "scene_texts": [scene.get("text", "") for scene in draft.get("scenes", [])],
+        }
+        repair_prompt = f"""Edit ONLY the spoken narration strings for this Short.
+Return JSON with one key, scene_texts: an array with exactly {len(draft.get("scenes", []))} strings.
+The total must be 100-140 words. Each string must contain at most 16 words.
+Keep all scene order and the same story, hook, characters, events and ending.
+Do not add/remove/merge scenes. Do not add explanations or any other fields.
+Current count: {word_count}. Current narration:
+{json.dumps(repair_input, ensure_ascii=False, separators=(",", ":"))}"""
+        repaired_texts = _call(
+            call_task, "review", repair_prompt, LENGTH_REPAIR_SCHEMA,
+            "shorts_narration_repair", 500,
+        ).get("scene_texts")
+        if not isinstance(repaired_texts, list) or len(repaired_texts) != len(draft.get("scenes", [])):
+            raise ValueError("Korekta narracji zwróciła nieprawidłową liczbę scen.")
+        for scene, repaired_text in zip(draft["scenes"], repaired_texts):
+            if not isinstance(repaired_text, str) or not repaired_text.strip():
+                raise ValueError("Korekta narracji zwróciła pusty tekst sceny.")
+            scene["text"] = repaired_text.strip()
+        repaired_count = count_spoken_words(draft)
+        if not 100 <= repaired_count <= 140 or any(
+            len(scene["text"].split()) > 16 for scene in draft["scenes"]
+        ):
+            raise ValueError(
+                f"Korekta narracji nie spełniła limitów: {repaired_count} słów."
+            )
 
     validate_script(draft)
-    review_prompt = f"""Audit this completed YouTube Short before rendering.
-Check: immediate understandable hook; coherent cause/effect; no plot contradictions;
-scene progression and non-repetition; narration 100-140 words and <=16 words per
-scene; all scene character IDs exist; world/style match topic; each visual/action
-is concrete and renderable; camera/location variation; no empty or vague scenes.
-Do not invent problems. Approve only if it is render-ready. If not, list concise,
-specific issues and give minimal repair instructions. Do not rewrite the story.
-SCRIPT:
-{json.dumps(draft, ensure_ascii=False)}
+    # The local validator owns hard counts. The reviewer receives a compact
+    # quality-only view, so it cannot waste tokens disputing validated limits.
+    review_input = {
+        "title": draft.get("title", ""),
+        "rule": draft.get("rule", ""),
+        "world": draft.get("world", ""),
+        "visual_style": draft.get("visual_style", ""),
+        "cast": [{"id": c.get("id"), "name": c.get("name"), "species": c.get("species")}
+                 for c in draft.get("cast", [])],
+        "scenes": [{
+            "text": s.get("text", ""), "visual": s.get("visual", ""),
+            "action": s.get("action", ""), "location": s.get("location", ""),
+            "camera": s.get("camera", ""), "props": s.get("props", []),
+            "characters": [{"id": c.get("id")} for c in s.get("characters", [])],
+        } for s in draft.get("scenes", [])],
+    }
+    review_prompt = f"""Quality-audit this completed animated Short.
+Judge ONLY: clear hook; coherent cause and effect; logical progression; no
+contradictions or repetitive beats; concrete renderable visuals and actions;
+consistent character/world design; suitable camera and setting variation.
+Do NOT judge narration word count or scene count; those are already validated.
+The 10-13 scene structure is intentional and must not be reduced or challenged.
+Return approved=true with issues=[] when no concrete quality defect is present.
+If not approved, return concise actionable issue strings. Do not provide repair
+instructions, rewrite the story, or invent subjective problems.
+SHORT:
+{json.dumps(review_input, ensure_ascii=False, separators=(",", ":"))}
 Return only JSON matching the review schema."""
-    review = _call(call_task, "review", review_prompt, REVIEW_SCHEMA, "shorts_quality_review", 700)
+    review = _call(call_task, "review", review_prompt, REVIEW_SCHEMA, "shorts_quality_review", 350)
     if not isinstance(review.get("approved"), bool) or not isinstance(review.get("issues"), list):
         raise ValueError("review stage: malformed audit result")
     local_issues = visual_quality_issues(draft)
@@ -262,21 +306,17 @@ Return only JSON matching the review schema."""
         logger("Lokalna kontrola wizualna wykryła problemy: " + "; ".join(local_issues[:5]))
         review["approved"] = False
         review["issues"] = list(review.get("issues", [])) + local_issues
-        if not str(review.get("repair_instructions", "")).strip():
-            review["repair_instructions"] = "Fix every listed deterministic visual-quality issue with minimal changes."
     if not review["approved"]:
-        instructions = str(review.get("repair_instructions", "")).strip()
-        if not instructions:
-            raise ValueError("Kontrola jakości odrzuciła scenariusz bez instrukcji poprawy.")
-        repair_prompt = f"""Repair this script using only the listed quality findings.
-Preserve the topic and core story. Make the smallest necessary changes. Maintain
-the exact required schema, 10-13 scenes, 100-140 spoken words, <=16 words per scene,
-2-3 cast members and valid scene references. Keep world-specific visuals concrete.
-Findings: {json.dumps(review.get("issues", []), ensure_ascii=False)}
-Instructions: {instructions}
-Current script: {json.dumps(draft, ensure_ascii=False)}
+        findings = [str(issue) for issue in review.get("issues", []) if str(issue).strip()]
+        if not findings:
+            raise ValueError("Kontrola jakości odrzuciła scenariusz bez konkretnych uwag.")
+        repair_prompt = f"""Make minimal corrections to this Short for ONLY these findings.
+Preserve the topic, core plot, exact scene count (10-13), 100-140 spoken words,
+at most 16 words per scene, cast IDs and all valid references. Keep all visuals
+specific to the story. Findings: {json.dumps(findings, ensure_ascii=False)}
+Current script: {json.dumps(draft, ensure_ascii=False, separators=(",", ":"))}
 Return the complete corrected script JSON only."""
-        repaired = _call(call_task, "review", repair_prompt, SCRIPT_SCHEMA, "shorts_quality_repair", 2200)
+        repaired = _call(call_task, "review", repair_prompt, SCRIPT_SCHEMA, "shorts_quality_repair", 1800)
         normalize_script_visuals(repaired)
         validate_script(repaired)
         remaining = visual_quality_issues(repaired)
