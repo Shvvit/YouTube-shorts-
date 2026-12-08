@@ -26,7 +26,7 @@ from PIL import Image, ImageDraw, ImageFilter
 from video_quality import validate_video
 from llm_client import call_openai_compatible, extract_json_object, normalize_script_visuals
 from script_constraints import count_spoken_words, build_length_repair_prompt
-from adaptive_story import build_adaptive_prompt
+from shorts_pipeline import generate_short
 
 ROOT = Path(__file__).parent
 STATE_FILE = ROOT / "used_topics.json"
@@ -90,8 +90,8 @@ def build_prompt(recent):
     return build_adaptive_prompt(recent, LANGUAGE)
 
 
-def call_llm(prompt, task="script"):
-    """Generuje tekst przez Groq, wybierając klucz przypisany do zadania."""
+def call_llm(prompt, task="script", schema=None, schema_name="short_script", max_tokens=2200):
+    """Wywołuje darmowy endpoint Groq z kluczem przypisanym do etapu."""
     task_secrets = {
         "topics": "GROQ_TOPICS_KEY",
         "script": "GROQ_SCRIPT_KEY",
@@ -99,55 +99,35 @@ def call_llm(prompt, task="script"):
         "review": "GROQ_REVIEW_KEY",
     }
     secret_name = task_secrets.get(task)
-    api_key = (os.getenv(secret_name, "") if secret_name else "") or os.getenv("LLM_API_KEY", "")
+    if not secret_name:
+        raise ValueError(f"Nieznane zadanie LLM: {task}")
+    api_key = os.getenv(secret_name, "") or os.getenv("LLM_API_KEY", "")
     if not api_key:
         raise RuntimeError(
-            f"Brak klucza API dla zadania '{task}'. Dodaj sekret {secret_name or 'LLM_API_KEY'} w GitHub Actions."
+            f"Brak klucza API dla etapu '{task}'. Sprawdź sekret {secret_name} w GitHub Actions."
         )
-    if LLM_PROVIDER == "gemini":
-        model = LLM_MODEL or "gemini-2.5-flash"
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-        body = {"contents": [{"parts": [{"text": prompt}]}],
-                "generationConfig": {"temperature": 1.0, "maxOutputTokens": 2200,
-                                     "responseMimeType": "application/json"}}
-        r = requests.post(url, json=body, headers={"x-goog-api-key": api_key}, timeout=90)
-        r.raise_for_status()
-        return r.json()["candidates"][0]["content"]["parts"][0]["text"]
-
+    if LLM_PROVIDER != "groq":
+        raise RuntimeError("Ten pipeline jest skonfigurowany wyłącznie dla Groq (bez płatnych dostawców).")
     return call_openai_compatible(
         prompt=prompt,
         api_key=api_key,
         base_url=LLM_BASE_URL,
         model=LLM_MODEL or None,
-        provider=LLM_PROVIDER,
+        provider="groq",
         logger=log,
+        schema=schema,
+        schema_name=schema_name,
+        max_completion_tokens=max_tokens,
     )
 
 
-def gemini_script(recent):  # nazwa historyczna: działa z każdym dostawcą
-    # Groq retries rate limits inside llm_client; only one targeted repair is
-    # allowed for a narration-length mismatch. Never regenerate the whole story.
-    response_text = call_llm(build_prompt(recent), task="script")
-    data = extract_json_object(response_text)
-    normalized = normalize_script_visuals(data)
-    if normalized:
-        log(f"Normalizacja pól wizualnych: {normalized} wartości dopasowano do obsługiwanego zestawu.")
+def gemini_script(recent):  # zachowana nazwa dla zgodności z resztą programu
+    """Uruchamia cztery odrębne etapy Groq i lokalną walidację końcową."""
+    def call_task(task, prompt, schema, schema_name, max_tokens):
+        return call_llm(prompt, task=task, schema=schema,
+                        schema_name=schema_name, max_tokens=max_tokens)
 
-    # Validate structure and scene constraints first. A word-count mismatch is
-    # recoverable; malformed scenes, cast IDs or visual fields are not.
-    validate_script(data, check_word_count=False)
-    word_count = count_spoken_words(data)
-    if not 85 <= word_count <= 110:
-        log(f"Scenariusz ma {word_count} słów; wykonuję jedną, ukierunkowaną korektę narracji.")
-        repair_prompt = build_length_repair_prompt(data, word_count)
-        repaired = extract_json_object(call_llm(repair_prompt, task="review"))
-        normalized = normalize_script_visuals(repaired)
-        if normalized:
-            log(f"Normalizacja pól wizualnych po korekcie: {normalized} wartości.")
-        data = repaired
-
-    validate_script(data)
-    return data
+    return generate_short(recent, LANGUAGE, call_task, validate_script, logger=log)
 
 
 def validate_script(d, check_word_count=True):
