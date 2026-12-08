@@ -52,6 +52,20 @@ class ReferenceStyleContractTests(unittest.TestCase):
         self.assertIn("Audit EVERY scene in order against its own narration", source)
         self.assertIn("missing key objects", source)
 
+    def test_camera_tracks_scene_subject_and_keeps_vertical_framing_stable(self):
+        source = (ROOT / "engine.html").read_text(encoding="utf-8")
+        self.assertIn("const focusChars=chars.slice(0,cam==='wide'?4:cam==='medium'?2:1)", source)
+        self.assertIn("camera.position.set(focusX+drift", source)
+        self.assertIn("camera.lookAt(focusX+trackPan*0.22", source)
+        self.assertIn("const drift=Math.sin(lt*0.48+i*1.3)*0.12", source)
+        self.assertNotIn("const sgn=(i%2?-1:1);camera.rotateZ", source)
+
+    def test_visual_prompt_defines_vertical_safe_area_and_camera_stability(self):
+        source = (ROOT / "shorts_pipeline.py").read_text(encoding="utf-8")
+        self.assertIn("central vertical safe area", source)
+        self.assertIn("do not crop faces, feet during movement", source)
+        self.assertIn("unmotivated dutch angles", source)
+
 
 if __name__ == "__main__":
     unittest.main()
