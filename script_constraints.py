@@ -2,8 +2,9 @@
 import json
 
 
-MIN_SPOKEN_WORDS = 85
-MAX_SPOKEN_WORDS = 110
+MIN_SPOKEN_WORDS = 100
+MAX_SPOKEN_WORDS = 140
+MAX_WORDS_PER_SCENE = 16
 
 
 def count_spoken_words(data):
@@ -21,10 +22,10 @@ def build_length_repair_prompt(data, current_count):
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     return f"""Repair the narration length of this existing animated Short.
 
-The current narration has {current_count} words. It MUST contain 85-100 spoken
-words after your edit (never exceed 110). Keep the existing 10-13 scenes and
-keep every scene's spoken sentence at 13 words or fewer. Aim for 8-10 words
-per scene, adding meaningful story information rather than filler.
+The current narration has {current_count} words. It MUST contain 100-140 spoken
+words after your edit. Keep the existing 10-13 scenes and keep every scene's
+spoken sentence at 16 words or fewer. Aim for 10-13 words per scene, adding
+meaningful story information rather than filler.
 
 CRITICAL PRESERVATION RULES:
 - Keep the same title, rule, premise, characters, scene order and ending.
