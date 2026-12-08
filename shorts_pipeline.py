@@ -187,7 +187,7 @@ TOPIC: {json.dumps(topic, ensure_ascii=False)}
 Create an original high-retention animated Short: immediate hook, clear protagonist
 goal, escalating obstacles, logical twist and satisfying ending. Include 5-8 relevant,
 distinct YouTube tags (short lowercase phrases, no # symbol). 10-13 scenes;
-85-100 spoken words total; 8-10 per scene when practical, max 13 words each.
+110-130 spoken words total; 10-13 per scene when practical, max 16 words each.
 Every scene advances the story. Use 2-3 distinct consistent characters, protagonist
 first. Scene characters must reference cast IDs. Props must be concrete and relevant.
 Do NOT write visual descriptions, world design, camera, time or location; those belong
@@ -234,7 +234,7 @@ Return only JSON matching the visual schema."""
     normalize_script_visuals(draft)
     validate_script(draft, check_word_count=False)
     word_count = count_spoken_words(draft)
-    if not 85 <= word_count <= 110:
+    if not 100 <= word_count <= 140:
         logger(f"Scenariusz ma {word_count} słów; jedna korekta długości.")
         repaired = _call(
             call_task, "review", build_length_repair_prompt(draft, word_count),
@@ -246,7 +246,7 @@ Return only JSON matching the visual schema."""
     validate_script(draft)
     review_prompt = f"""Audit this completed YouTube Short before rendering.
 Check: immediate understandable hook; coherent cause/effect; no plot contradictions;
-scene progression and non-repetition; narration 85-110 words and <=13 words per
+scene progression and non-repetition; narration 100-140 words and <=16 words per
 scene; all scene character IDs exist; world/style match topic; each visual/action
 is concrete and renderable; camera/location variation; no empty or vague scenes.
 Do not invent problems. Approve only if it is render-ready. If not, list concise,
@@ -270,7 +270,7 @@ Return only JSON matching the review schema."""
             raise ValueError("Kontrola jakości odrzuciła scenariusz bez instrukcji poprawy.")
         repair_prompt = f"""Repair this script using only the listed quality findings.
 Preserve the topic and core story. Make the smallest necessary changes. Maintain
-the exact required schema, 10-13 scenes, 85-100 spoken words, <=13 words per scene,
+the exact required schema, 10-13 scenes, 100-140 spoken words, <=16 words per scene,
 2-3 cast members and valid scene references. Keep world-specific visuals concrete.
 Findings: {json.dumps(review.get("issues", []), ensure_ascii=False)}
 Instructions: {instructions}
