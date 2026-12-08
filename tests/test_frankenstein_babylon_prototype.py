@@ -21,6 +21,8 @@ class BabylonPrototypeTests(unittest.TestCase):
         self.assertIn("https://cdn.babylonjs.com/babylon.js", source)
         self.assertIn("window.__setBenchmarkTime", source)
         self.assertIn("window.__ready=true", source)
+        self.assertIn('fetch("../../benchmark_scene.json")', source)
+        self.assertIn('beatStart("interaction")', source)
         self.assertIn("new B.Engine", source)
 
     def test_prototype_covers_all_benchmark_story_objects(self):
