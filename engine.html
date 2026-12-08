@@ -181,7 +181,7 @@ function makeChar(c, parent){
   else if(hat==='crown'){cyl(head,0.62,0.62,0.22,'#facd32',0,0.37,0,{rough:0.25});
     for(let k=0;k<5;k++){const a=k*2*Math.PI/5;cone(head,0.14,0.22,'#facd32',0.26*Math.cos(a),0.58,0.26*Math.sin(a),{rough:0.25});}}
   else if(hat==='beanie'){sph(head,0.74,0.5,0.7,col(c.hat_color||'red'),0,0.28,0,{rough:0.8,cast:true});}
-  return {root,body,legs,arms,head,c,pose:ALIAS[c.pose]||c.pose||'idle',expr:c.expression||'happy'};
+  return {root,body,legs,arms,head,face,c,pose:ALIAS[c.pose]||c.pose||'idle',expr:c.expression||'happy'};
 }
 
 let _blob=null;
@@ -547,16 +547,31 @@ function buildScene(i){
   const sp={wide:2.6,medium:1.9,close:1.35,closeup:1.2,low:1.7}[cam];
   const xs={1:[0],2:[-sp*.62,sp*.62],3:[-sp,0,sp],4:[-sp*1.4,-sp*.47,sp*.47,sp*1.4]}[n]||[0];
   const sceneAction=String(sc.action||'').toLowerCase();
+  const sceneVisual=String(sc.visual||'').toLowerCase();
+  const sceneCue=sceneAction+' '+sceneVisual;
+  let inferredExpression=null;
+  if(/\b(laugh|laughs|laughing|grin|grins|giggle|giggles)\b/.test(sceneCue))inferredExpression='laugh';
+  else if(/\b(cry|cries|crying|weep|weeps|sad|heartbroken)\b/.test(sceneCue))inferredExpression='sad';
+  else if(/\b(terrified|scared|fear|afraid|panic|panics)\b/.test(sceneCue))inferredExpression='scared';
+  else if(/\b(shock|shocked|surprise|surprised|gasp|gasps|astonished)\b/.test(sceneCue))inferredExpression='shocked';
+  else if(/\b(angry|anger|furious|rage|shouts|yells)\b/.test(sceneCue))inferredExpression='angry';
+  else if(/\b(confused|confusion|puzzled|wonder)\b/.test(sceneCue))inferredExpression='confused';
   list.forEach((c,k)=>{const ch=makeChar(c,group),x=xs[k]??0;
-    // Infer a scene pose for the lead only when no explicit character pose was authored.
     if(k===0&&ch.pose==='idle'){
       if(/\b(run|runs|running|walk|walks|walking|chase|chases|escape|escapes|sprint|rush|rushes|retreat|retreats)\b/.test(sceneAction))ch.pose='run';
       else if(/\b(jump|jumps|leap|leaps|vault|vaults)\b/.test(sceneAction))ch.pose='jump';
       else if(/\b(wave|waves|waving|greet|greets|greeting)\b/.test(sceneAction))ch.pose='wave';
       else if(/\b(point|points|pointing|indicate|indicates)\b/.test(sceneAction))ch.pose='point';
+      else if(/\b(facepalm|face-palms|covers face|buries face)\b/.test(sceneCue))ch.pose='facepalm';
+      else if(/\b(shrug|shrugs|shrugging)\b/.test(sceneCue))ch.pose='shrug';
+      else if(/\b(cover|covers|shield|shields)\b/.test(sceneAction))ch.pose='cover';
       else if(/\b(shock|shocked|surprise|surprised|gasp|gasps)\b/.test(sceneAction))ch.pose='shock';
       else if(/\b(celebrate|celebrates|cheer|cheers|win|wins)\b/.test(sceneAction))ch.pose='cheer';
       else if(/\b(fall|falls|trip|trips|collapse|collapses)\b/.test(sceneAction))ch.pose='sad';
+      else if(/\b(angry|anger|furious|punch|punches|argue|argues)\b/.test(sceneCue))ch.pose='angry';
+    }
+    if(k===0&&inferredExpression&&['happy','neutral'].includes(ch.expr)){
+      ch.expr=inferredExpression;ch.face.material.map=faceTexture(inferredExpression);ch.face.material.needsUpdate=true;
     }
     ch.root.position.set(x,0,k%2===0?0:-0.5);
     ch.homeX=x;
