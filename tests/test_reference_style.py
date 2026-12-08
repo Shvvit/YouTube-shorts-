@@ -95,6 +95,19 @@ class ReferenceStyleContractTests(unittest.TestCase):
         self.assertIn("same canonical location wording", source)
         self.assertIn("Avoid vague labels", source)
 
+    def test_story_props_can_be_held_and_are_placed_near_the_action(self):
+        source = (ROOT / "engine.html").read_text(encoding="utf-8")
+        self.assertIn("function attachHeldProp(ch,kind)", source)
+        self.assertIn("portableKinds=new Set(['phone','book','key','ball'])", source)
+        self.assertIn("attachHeldProp(chars[0],first)", source)
+        self.assertIn("const leadX=chars[0]?.root.position.x||0", source)
+        self.assertNotIn("const slots=[[-4.2,-1.2],[4.2,-1.4]", source)
+
+    def test_emotion_prompt_uses_real_line_breaks_not_literal_backslash_n(self):
+        source = (ROOT / "shorts_pipeline.py").read_text(encoding="utf-8")
+        self.assertIn(r"readable\nfacial emotion", source)
+        self.assertNotIn(r"readable\\nfacial", source)
+
 
 if __name__ == "__main__":
     unittest.main()
