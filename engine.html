@@ -314,12 +314,26 @@ function buildLocation(g,loc,time,r,context=''){
     for(let i=0;i<8;i++){const x=-14+i*4;box(g,0.28,1.8,0.28,'#9b8e7a',x,0.9,-7,{r:0.04});}
     return;
   }
-  if(/laboratory|\blab\b|hospital|clinic|operating_room|research_center|science_center|museum|library|office|mall|hotel|apartment|warehouse/.test(theme)){
+  if(/laboratory|\blab\b|hospital|clinic|operating_room|research_center|science_center/.test(theme)){
     floor();walls('#b9d1d1',6);box(g,22,0.18,1.3,'#d7e3df',0,1.0,-4.4,{r:0.08,cast:true});
     for(const x of [-8,-3,3,8]){box(g,1.5,2.4,0.16,'#24394a',x,3.1,-5.2,{r:0.08});
       box(g,1.25,1.8,0.08,'#48bde0',x,3.2,-5.08,{emit:0.75,rough:0.2});
       for(let k=0;k<3;k++)sph(g,0.16,0.16,0.16,['#52d7a1','#f4c65e','#ed7182'][k],x-0.35+k*0.35,2.25,-4.98,{emit:0.5});}
     for(const x of [-6,0,6]){cyl(g,0.35,0.35,2.2,'#a8e1e9',x,2.1,-2.5,{rough:0.18});cyl(g,0.28,0.28,1.7,'#53b7cf',x,2.1,-2.5,{rough:0.18,emit:0.25});}
+    return;
+  }
+  if(/museum|library|office|mall|hotel|apartment|warehouse/.test(theme)){
+    floor();walls('#c7d0d8',7);
+    if(/library|museum/.test(theme)){
+      for(let x=-12;x<=12;x+=6){box(g,2.1,4.2,0.65,'#684a35',x,2.1,-5,{r:0.06,cast:true});
+        for(let y=0.7;y<3.8;y+=0.8)for(let k=0;k<4;k++)box(g,0.32,0.5,0.12,['#d85d5d','#4b85c7','#d7b24d','#4b9b75'][k],x-0.72+k*0.48,y,-4.62,{r:0.025});}
+    } else if(/office/.test(theme)){
+      for(let x=-9;x<=9;x+=6){box(g,3.8,0.18,1.8,'#8c684b',x,1.1,-4,{r:0.06,cast:true});box(g,1.5,1.1,0.12,'#273b50',x,2.0,-5,{r:0.05});box(g,1.3,0.85,0.06,'#55bde2',x,2.0,-4.9,{emit:0.5});}
+    } else if(/hotel|apartment/.test(theme)){
+      for(let x=-9;x<=9;x+=6){box(g,3.4,0.55,3.0,'#805d48',x,0.4,-4,{r:0.1});box(g,3.2,0.35,2.8,'#e8e1d8',x,0.85,-4,{r:0.12});box(g,3.2,0.25,1.1,'#6d87bf',x,1.08,-3.3,{r:0.1});}
+    } else {
+      for(let x=-12;x<=12;x+=6){box(g,1.4,4.0,1.0,'#9b7955',x,2.0,-5,{r:0.05,cast:true});for(let y=0.7;y<3.6;y+=1.0)box(g,1.2,0.55,0.8,'#d7b66c',x,y,-4.45,{r:0.04});}
+    }
     return;
   }
   if(/graveyard|cemetery|haunted|horror|abandoned_asylum|ghost_town/.test(theme)){
