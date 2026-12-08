@@ -550,7 +550,7 @@ function buildScene(i){
   list.forEach((c,k)=>{const ch=makeChar(c,group),x=xs[k]??0;
     // Infer a scene pose for the lead only when no explicit character pose was authored.
     if(k===0&&ch.pose==='idle'){
-      if(/\b(run|runs|running|chase|chases|escape|escapes|sprint|rush|rushes)\b/.test(sceneAction))ch.pose='run';
+      if(/\b(run|runs|running|walk|walks|walking|chase|chases|escape|escapes|sprint|rush|rushes|retreat|retreats)\b/.test(sceneAction))ch.pose='run';
       else if(/\b(jump|jumps|leap|leaps|vault|vaults)\b/.test(sceneAction))ch.pose='jump';
       else if(/\b(wave|waves|waving|greet|greets|greeting)\b/.test(sceneAction))ch.pose='wave';
       else if(/\b(point|points|pointing|indicate|indicates)\b/.test(sceneAction))ch.pose='point';
