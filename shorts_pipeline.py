@@ -88,7 +88,7 @@ def visual_quality_issues(data):
     """Cheap deterministic checks for common low-quality or incomplete scene data."""
     issues = []
     scenes = data.get("scenes", []) if isinstance(data, dict) else []
-    visuals, actions, cameras, locations = [], [], [], []
+    visuals, cameras = [], []
     for index, scene in enumerate(scenes, 1):
         visual = str(scene.get("visual", "")).strip()
         action = str(scene.get("action", "")).strip()
@@ -104,12 +104,8 @@ def visual_quality_issues(data):
             issues.append(f"Scene {index}: location is empty.")
         if visual:
             visuals.append(visual.casefold())
-        if action:
-            actions.append(action.casefold())
         if camera:
             cameras.append(camera)
-        if location:
-            locations.append(location)
         if index > 1:
             previous = scenes[index - 2]
             if visual and visual.casefold() == str(previous.get("visual", "")).strip().casefold():
@@ -118,8 +114,6 @@ def visual_quality_issues(data):
                 issues.append(f"Scene {index}: action exactly repeats the previous scene.")
     if len(scenes) >= 8 and len(set(cameras)) < 2:
         issues.append("Camera framing never changes; use at least two suitable shot types.")
-    if len(scenes) >= 8 and len(set(locations)) < 2:
-        issues.append("All scenes use one location; vary the setting where the story allows.")
     return issues
 
 
