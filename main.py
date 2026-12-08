@@ -99,8 +99,10 @@ Use a relatable first-person newcomer as hero, with an immediate personal stake.
 Choose a fresh premise; do not copy or closely echo these recent rules:
 {avoid}
 
-STORY: 10-13 scenes; 85-110 spoken words total; 6-10 words per scene ideally,
-never more than 13. Open with the rule already causing a visible problem. Build a clear
+STORY: 10-13 scenes; 85-100 spoken words total; aim for 8-10 words per scene,
+never more than 13. Before returning JSON, count every spoken word in all scene text
+fields and revise until the total is at least 85 and at most 100. Open with the rule
+already causing a visible problem. Build a clear
 cause-and-effect chain, show two distinct examples, escalate the danger or embarrassment,
 place a surprising twist at 70-75%, then finish with a visual payoff that resolves the
 opening problem. Each scene must change the situation; never repeat a static reaction.
