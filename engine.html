@@ -627,7 +627,7 @@ function buildScene(i){
   const sceneAction=String(sc.action||'').toLowerCase();
   const sceneVisual=String(sc.visual||'').toLowerCase();
   const sceneCue=sceneAction+' '+sceneVisual;
-  const interactionScene=list.length===2&&/\\b(talk|talks|talking|speak|speaks|speaking|ask|asks|asked|tell|tells|told|argue|argues|arguing|confront|confronts|meet|meets|greet|greets|whisper|whispers|warn|warns)\\b/.test(sceneCue);
+  const interactionScene=list.length===2&&/\b(talk|talks|talking|speak|speaks|speaking|ask|asks|asked|tell|tells|told|argue|argues|arguing|confront|confronts|meet|meets|greet|greets|whisper|whispers|warn|warns)\b/.test(sceneCue);
   let inferredExpression=null;
   if(/\b(laugh|laughs|laughing|grin|grins|giggle|giggles)\b/.test(sceneCue))inferredExpression='laugh';
   else if(/\b(cry|cries|crying|weep|weeps|sad|heartbroken)\b/.test(sceneCue))inferredExpression='sad';
@@ -636,7 +636,7 @@ function buildScene(i){
   else if(/\b(angry|anger|furious|rage|shouts|yells)\b/.test(sceneCue))inferredExpression='angry';
   else if(/\b(confused|confusion|puzzled|wonder)\b/.test(sceneCue))inferredExpression='confused';
   list.forEach((c,k)=>{const ch=makeChar(c,group),x=xs[k]??0;
-    if(interactionScene&&k===0&&ch.pose==='idle'&&/\\b(talk|talks|talking|speak|speaks|speaking|ask|asks|asked|tell|tells|told|argue|argues|arguing|confront|confronts|whisper|whispers)\\b/.test(sceneCue))ch.pose='talk';
+    if(interactionScene&&k===0&&ch.pose==='idle'&&/\b(talk|talks|talking|speak|speaks|speaking|ask|asks|asked|tell|tells|told|argue|argues|arguing|confront|confronts|whisper|whispers)\b/.test(sceneCue))ch.pose='talk';
     if(k===0&&ch.pose==='idle'){
       if(/\b(run|runs|running|walk|walks|walking|chase|chases|escape|escapes|sprint|rush|rushes|retreat|retreats)\b/.test(sceneAction))ch.pose='run';
       else if(/\b(jump|jumps|leap|leaps|vault|vaults)\b/.test(sceneAction))ch.pose='jump';
@@ -657,7 +657,7 @@ function buildScene(i){
     ch.root.position.set(stageX,0,interactionScene?0:(k%2===0?0:-0.5));
     ch.homeX=stageX;
     ch.root.rotation.y=interactionScene?(k===0?-0.42:0.42):(x<-0.1?0.32:x>0.1?-0.32:(rnd()-0.5)*0.2)+(rnd()-0.5)*0.16;
-    if(interactionScene&&k===1){ch.isListener=true;if(['happy','neutral'].includes(ch.expr)){const listenerExpr=/\\b(confused|confusion|puzzled|question)\\b/.test(sceneCue)?'confused':/\\b(shocked|surprised|astonished|gasp)\\b/.test(sceneCue)?'shocked':'neutral';ch.expr=listenerExpr;ch.face.material.map=faceTexture(listenerExpr);ch.face.material.needsUpdate=true;}}
+    if(interactionScene&&k===1){ch.isListener=true;if(['happy','neutral'].includes(ch.expr)){const listenerExpr=/\b(confused|confusion|puzzled|question)\b/.test(sceneCue)?'confused':/\b(shocked|surprised|astonished|gasp)\b/.test(sceneCue)?'shocked':'neutral';ch.expr=listenerExpr;ch.face.material.map=faceTexture(listenerExpr);ch.face.material.needsUpdate=true;}}
     ch.idx=k;chars.push(ch);});
   const propNames=(sc.props||[]).slice(0,4);
   const portableKinds=new Set(['phone','book','key','ball']);
