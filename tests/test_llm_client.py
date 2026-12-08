@@ -187,6 +187,49 @@ class LLMClientTests(unittest.TestCase):
         self.assertIn("valid JSON object", second["messages"][0]["content"])
         self.assertTrue(any("ponawiam raz" in " ".join(map(str, entry)) for entry in logs))
 
+    def test_narration_schema_validation_retries_once_with_scene_count(self):
+        invalid = self.response(400, {
+            "error": {
+                "code": "json_validate_failed",
+                "message": "Failed to validate JSON",
+                "failed_generation": '{"scene_texts":["too short"]}',
+            }
+        })
+        success = self.success('{"scene_texts":["one","two","three","four","five","six","seven","eight","nine","ten"]}')
+        post = Mock(side_effect=[invalid, success])
+        prompt = "Return scene_texts with exactly 10 strings. Total 100-140 words."
+        result = call_openai_compatible(
+            prompt, "key", "https://api.groq.com/openai/v1",
+            post=post, logger=lambda *_: None, sleep_fn=lambda _: None,
+            schema={"type": "object", "properties": {"scene_texts": {
+                "type": "array", "items": {"type": "string"}}},
+                "required": ["scene_texts"], "additionalProperties": False},
+            schema_name="shorts_narration_repair", max_completion_tokens=500,
+        )
+        self.assertEqual(result, '{"scene_texts":["one","two","three","four","five","six","seven","eight","nine","ten"]}')
+        self.assertEqual(post.call_count, 2)
+        retry = post.call_args_list[1].kwargs["json"]
+        self.assertEqual(retry["model"], "openai/gpt-oss-20b")
+        self.assertEqual(retry["temperature"], 0.2)
+        self.assertIn("exactly 10 plain strings", retry["messages"][0]["content"])
+        self.assertIn("exactly 10 short strings", retry["messages"][1]["content"])
+
+    def test_narration_schema_validation_retry_preserves_non_ten_scene_count(self):
+        invalid = self.response(400, {
+            "error": {"code": "json_validate_failed", "message": "Failed to validate JSON"}
+        })
+        success = self.success('{"scene_texts":["a","b"]}')
+        post = Mock(side_effect=[invalid, success])
+        call_openai_compatible(
+            "Return scene_texts with exactly 12 strings.", "key",
+            "https://api.groq.com/openai/v1", post=post,
+            logger=lambda *_: None, sleep_fn=lambda _: None,
+            schema_name="shorts_narration_repair",
+        )
+        retry = post.call_args_list[1].kwargs["json"]
+        self.assertIn("exactly 12 plain strings", retry["messages"][0]["content"])
+        self.assertIn("exactly 12 short strings", retry["messages"][1]["content"])
+
     def test_schema_error_stops_without_repeating_large_prompt(self):
         invalid = self.response(400, {
             "error": {
