@@ -30,10 +30,11 @@ class BabylonPrototypeTests(unittest.TestCase):
         for token in ("hero", "friend", "key-root", "door", "roomGlow"):
             self.assertIn(token, source)
 
-    def test_timeline_has_explicit_story_phase_boundaries(self):
+    def test_timeline_uses_shared_story_beat_boundaries(self):
         source = HTML.read_text(encoding="utf-8")
-        for boundary in ("1.2", "2.8", "4.4", "6.2", "8"):
-            self.assertRegex(source, re.escape(boundary))
+        for event in ("reaction", "interaction", "payoff_setup", "reveal"):
+            self.assertIn(f'beatStart("{event}")', source)
+        self.assertIn("const duration=benchmark.duration_seconds", source)
 
 
 if __name__ == "__main__":
