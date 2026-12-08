@@ -17,6 +17,8 @@ class ReferenceStyleContractTests(unittest.TestCase):
         source = (ROOT / "engine.html").read_text(encoding="utf-8")
         self.assertNotIn("const glow=sph(storyGroup", source)
         self.assertIn("No unrelated placeholder object", source)
+        self.assertIn("return null;", source)
+        self.assertNotIn("return 'generic';", source)
 
     def test_action_animation_regexes_use_real_word_boundaries(self):
         source = (ROOT / "engine.html").read_text(encoding="utf-8")
