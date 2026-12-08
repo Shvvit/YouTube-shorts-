@@ -404,6 +404,7 @@ def build_scene_specs(data, work, seed, with_faces=True):
         last_loc = loc
         specs.append({
             "location": loc,
+            "world": (str(data.get("rule", "")) + " " + str(data.get("description", "")))[:500],
             "time": safe_choice(sc.get("time"), ["day", "sunset", "night"], safe_choice(data.get("time"), ["day", "sunset", "night"], "day")),
             "camera": safe_choice(sc.get("camera"), ["wide", "medium", "close", "closeup", "low"], "medium"),
             "characters": chars,
