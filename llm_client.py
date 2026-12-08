@@ -241,19 +241,22 @@ def call_openai_compatible(prompt, api_key, base_url, model=None, provider="groq
                 json_retry_attempt += 1
                 body["temperature"] = 0.2
                 if narration_schema_validation:
+                    count_match = re.search(r"exactly\\s+(\\d+)\\s+strings", prompt, re.IGNORECASE)
+                    expected_scene_texts = count_match.group(1) if count_match else "the same number as the input scenes"
                     retry_system = (
                         "Return exactly one valid JSON object matching the strict schema. "
                         "The object must contain only the key scene_texts. Its value must be "
-                        "an array of exactly 10 plain strings. No objects, numbers, nulls, "
-                        "Markdown or commentary. Each string must be at most 16 words. "
-                        "The combined strings must contain 100 to 140 spoken words."
+                        f"an array of exactly {expected_scene_texts} plain strings. No objects, "
+                        "numbers, nulls, Markdown or commentary. Each string must be at most "
+                        "16 words. The combined strings must contain 100 to 140 spoken words."
                     )
                     retry_prompt = (
                         prompt + "\\n\\nRETRY: The previous narration repair failed schema validation. "
-                        "Regenerate the entire scene_texts array from scratch. Return exactly 10 "
-                        "short strings, one for each existing scene, with 100-140 words total. "
-                        "Keep every string at 16 words or fewer. Use ordinary text only; do not "
-                        "include quotation marks inside the narration. Output one JSON object."
+                        f"Regenerate the entire scene_texts array from scratch with exactly "
+                        f"{expected_scene_texts} short strings, one for each existing scene, "
+                        "with 100-140 words total. Keep every string at 16 words or fewer. "
+                        "Use ordinary text only; do not include quotation marks inside the "
+                        "narration. Output one JSON object."
                     )
                 else:
                     retry_system = (
