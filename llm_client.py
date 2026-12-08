@@ -188,6 +188,7 @@ def call_openai_compatible(prompt, api_key, base_url, model=None, provider="groq
             body["reasoning_effort"] = "low"
 
         rate_attempt = 0
+        json_retry_attempt = 0
         while True:
             try:
                 response = post(endpoint, json=body, headers=headers, timeout=90)
@@ -220,9 +221,35 @@ def call_openai_compatible(prompt, api_key, base_url, model=None, provider="groq
                 sleep_fn(wait)
                 continue
 
+            # Groq can occasionally fail while serializing an otherwise valid
+            # strict-schema response. Retry that specific generation failure once
+            # with a stricter JSON-only reminder; do not retry schema validation,
+            # authentication, quota, or unrelated 400 errors.
+            failed_json_generation = (
+                response.status_code == 400
+                and "failed to generate json" in message.lower()
+            )
+            if failed_json_generation and json_retry_attempt < 1:
+                json_retry_attempt += 1
+                body["temperature"] = 0.2
+                body["messages"] = [
+                    {"role": "system", "content":
+                     "Return exactly one valid JSON object matching the supplied strict JSON schema. "
+                     "Use double quotes for every key and string. Escape quotes inside strings. "
+                     "Never omit commas, closing quotes, braces, or required fields. "
+                     "Do not include Markdown or commentary."},
+                    {"role": "user", "content":
+                     prompt + "\\n\\nRETRY: The previous response was not valid JSON. "
+                     "Regenerate the complete object from the beginning. Check every quote, comma, "
+                     "array and closing brace. Follow the exact schema; do not truncate or explain."},
+                ]
+                logger(f"Groq nie zserializował poprawnego JSON ({model_id}); "
+                       "ponawiam raz z ostrzejszym formatowaniem.")
+                continue
+
             # A 404 means this model is unavailable. Only then try the next
-            # configured GPT-OSS model. 400/schema errors and auth/quota/server
-            # errors must not trigger more large prompt submissions.
+            # configured GPT-OSS model. Validation errors and other failures
+            # must not trigger additional large prompt submissions.
             if response.status_code == 404:
                 break
             raise RuntimeError(last_error)
