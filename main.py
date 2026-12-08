@@ -49,6 +49,7 @@ DRY_RUN = os.getenv("DRY_RUN", "0") == "1"
 PRIVACY = os.getenv("PRIVACY_STATUS", "public")  # public / unlisted / private
 USE_AI_IMAGES = os.getenv("USE_AI_IMAGES", "1") == "1"  # awaryjnie, gdy render 3D zawiedzie
 RENDERER = os.getenv("RENDERER", "three").lower()  # three (animacja 3D) / blender (stopklatki) / simple
+ALLOW_STATIC_FALLBACK = os.getenv("ALLOW_STATIC_FALLBACK", "0") == "1"
 ANIM_W = int(os.getenv("ANIM_W", "1080"))
 ANIM_H = int(os.getenv("ANIM_H", "1920"))
 ANIM_FPS = int(os.getenv("ANIM_FPS", "30"))
@@ -793,7 +794,7 @@ def upload(path, data):
 
 # ------------------------------------------------------------------ main ---
 def make_one(state):
-    recent = [s.get("rule", "") for s in state]
+    recent = [f"{item.get('title', '')} — {item.get('rule', '')}" for item in state]
     data = gemini_script(recent)
     log(f"Scenariusz: {data['title']} | reguła: {data['rule']}")
     seed = random.randint(1, 10_000_000)
@@ -804,6 +805,8 @@ def make_one(state):
         work = Path(tmp)
         voice_parts = make_voice(data["scenes"], work)
         video = render_animation(data, voice_parts, work, seed)
+        if RENDERER == "three" and video is None and not ALLOW_STATIC_FALLBACK:
+            raise RuntimeError("Renderer 3D nie wygenerował animacji; odmawiam cichego przejścia na statyczne obrazki niskiej jakości. Sprawdź log renderera lub ustaw ALLOW_STATIC_FALLBACK=1 tylko do diagnostyki.")
         images = [] if video else make_images(data, work, seed)
         total = assemble(voice_parts, images, work, out_path, video=video)
     validate_video(out_path, expected_duration=total)
