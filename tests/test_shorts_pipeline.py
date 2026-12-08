@@ -144,6 +144,7 @@ class GroqPipelineTests(unittest.TestCase):
                 raise ValueError("bad narration length")
         result=generate_short([], "en", fake_call, validate, logger=lambda *_:None)
         self.assertEqual([x[0] for x in calls],["topics","script","visuals","review"])
+        self.assertGreaterEqual(calls[1][2], 3000)
         self.assertLessEqual(calls[-1][2], 350)
         self.assertGreaterEqual(len(result["tags"]), 5)
         self.assertLessEqual(len(result["tags"]), 8)
