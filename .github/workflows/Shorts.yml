@@ -54,13 +54,13 @@ jobs:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
-          DRY_RUN: ${{ (github.event_name == 'workflow_dispatch' && (!inputs.confirm_upload || inputs.dry_run)) && '1' || '0' }}
+          DRY_RUN: ${{ github.event_name == 'schedule' && '1' || ((github.event_name == 'workflow_dispatch' && (!inputs.confirm_upload || inputs.dry_run)) && '1' || '0') }}
           LANGUAGE: ${{ vars.LANGUAGE || 'en' }}
           PRIVACY_STATUS: ${{ vars.PRIVACY_STATUS || 'public' }}
         run: python main.py
 
       - name: Save dry-run video
-        if: ${{ github.event_name == 'workflow_dispatch' && (inputs.dry_run || !inputs.confirm_upload) }}
+        if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.dry_run || !inputs.confirm_upload)) }}
         uses: actions/upload-artifact@v4
         with:
           name: short-preview
