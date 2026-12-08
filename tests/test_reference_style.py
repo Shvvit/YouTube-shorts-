@@ -20,6 +20,12 @@ class ReferenceStyleContractTests(unittest.TestCase):
         self.assertIn("return null;", source)
         self.assertNotIn("return 'generic';", source)
 
+    def test_renderer_supports_common_story_critical_props(self):
+        source = (ROOT / "engine.html").read_text(encoding="utf-8")
+        for kind in ("phone", "clock", "door"):
+            self.assertIn("kind==='%s'" % kind, source)
+            self.assertIn("%s:'%s'" % (kind, kind), source)
+
     def test_action_animation_regexes_use_real_word_boundaries(self):
         source = (ROOT / "engine.html").read_text(encoding="utf-8")
         self.assertNotIn(r")\\b/.test", source)
