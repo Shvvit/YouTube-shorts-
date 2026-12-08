@@ -30,6 +30,9 @@ class LLMClientTests(unittest.TestCase):
         self.assertEqual(SCRIPT_SCHEMA["required"], [
             "title", "rule", "description", "world", "visual_style", "tags", "cast", "scenes"
         ])
+        cast_item = SCRIPT_SCHEMA["properties"]["cast"]["items"]
+        self.assertIn("species", cast_item["properties"])
+        self.assertIn("species", cast_item["required"])
         self.assertIs(SCRIPT_SCHEMA["additionalProperties"], False)
 
     def test_gpt_oss_uses_strict_schema_and_bounded_completion(self):
