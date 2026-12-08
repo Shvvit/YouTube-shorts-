@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Generator YouTube Shorts w formacie "In this town..." (GitHub Actions).
+"""Topic-adaptive animated YouTube Shorts generator (GitHub Actions).
 
-Pipeline: Gemini (scenariusz) -> edge-tts (głos + czasy słów) -> obrazy
-(Pollinations, a gdy zawiodą: rysowane lokalnie klockowe postacie) -> ffmpeg
-(ruch kamery, napisy słowo po słowie, muzyka) -> YouTube Data API (upload).
+Pipeline: LLM (story + world design) -> edge-tts -> procedural Three.js world,
+characters and action -> ffmpeg (subtitles, voice, optional music) -> YouTube API.
 """
 import asyncio
 import http.server
