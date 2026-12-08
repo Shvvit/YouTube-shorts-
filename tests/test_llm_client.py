@@ -211,6 +211,7 @@ class LLMClientTests(unittest.TestCase):
         retry = post.call_args_list[1].kwargs["json"]
         self.assertEqual(retry["model"], "openai/gpt-oss-20b")
         self.assertEqual(retry["temperature"], 0.2)
+        self.assertEqual(retry["response_format"], {"type": "json_object"})
         self.assertIn("exactly 10 plain strings", retry["messages"][0]["content"])
         self.assertIn("exactly 10 short strings", retry["messages"][1]["content"])
 
@@ -227,6 +228,7 @@ class LLMClientTests(unittest.TestCase):
             schema_name="shorts_narration_repair",
         )
         retry = post.call_args_list[1].kwargs["json"]
+        self.assertEqual(retry["response_format"], {"type": "json_object"})
         self.assertIn("exactly 12 plain strings", retry["messages"][0]["content"])
         self.assertIn("exactly 12 short strings", retry["messages"][1]["content"])
 
