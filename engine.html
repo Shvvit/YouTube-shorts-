@@ -254,7 +254,7 @@ function prop(g,kind,x,z,r,text){
 }
 const PROPKEYS={crate:'crate',box:'crate',package:'crate',cone:'cone',balloon:'balloon',tree:'tree',plant:'tree',ball:'ball',car:'car',vehicle:'car',bus:'car',book:'book',diary:'book',chest:'chest',treasure:'chest',rocket:'rocket',spaceship:'spaceship',computer:'computer',monitor:'monitor',boat:'boat',ship:'boat',crystal:'crystal',gem:'crystal',backpack:'backpack',key:'key',
   bench:'bench',chair:'bench',lamp:'lamp',umbrella:'umbrella',cake:'cake',pizza:'cake',food:'cake',donut:'cake',sign:'sign',board:'sign',fence:'fence',tv:'tv',television:'tv',fridge:'fridge',refrigerator:'fridge',bin:'bin',trash:'bin',calendar:'calendar',table:'table',desk:'table'};
-function normProp(n){n=String(n).toLowerCase();for(const k in PROPKEYS)if(n.includes(k))return PROPKEYS[k];return 'generic';}
+function normProp(n){n=String(n).toLowerCase();for(const k in PROPKEYS)if(n.includes(k))return PROPKEYS[k];return null;}
 
 // -------------------------------------------------------------- otoczenie --
 function houses(g,r,zd,tall,night){
