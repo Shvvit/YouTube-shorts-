@@ -53,8 +53,10 @@ def build_visual_schema():
         "location": {"type": "string"},
         "time": {"type": "string"},
     }
+    # location/time are useful hints, but the model may omit them under token
+    # pressure. Local defaults below keep a valid visual response renderable.
     scene_schema = _object_schema(
-        scene_properties, list(scene_properties.keys()), "visual_scene"
+        scene_properties, ["visual", "action"], "visual_scene"
     )
     return _object_schema({
         "world": {"type": "string"},
@@ -210,6 +212,25 @@ def normalize_tags(data, topic):
 
     data["tags"] = tags[:8]
     return data["tags"]
+
+
+def complete_visual_scene(scene, visual_scene, fallback_location, fallback_time="day"):
+    """Merge visual output and fill optional metadata locally without rejecting a scene."""
+    for key in ("visual", "action"):
+        value = visual_scene.get(key)
+        if isinstance(value, str) and value.strip():
+            scene[key] = value.strip()
+    location = visual_scene.get("location")
+    if isinstance(location, str) and location.strip():
+        scene["location"] = location.strip()
+    elif not str(scene.get("location", "")).strip() or scene.get("location") == "unspecified":
+        scene["location"] = fallback_location or "town street"
+    time = visual_scene.get("time")
+    if isinstance(time, str) and time.strip().lower() in {"day", "sunset", "night"}:
+        scene["time"] = time.strip().lower()
+    elif not str(scene.get("time", "")).strip():
+        scene["time"] = fallback_time
+    scene["camera"] = choose_camera(visual_scene, 1)
 
 
 def choose_camera(visual_scene, index):
@@ -371,11 +392,12 @@ Return only JSON matching the visual schema."""
         raise ValueError("visual stage: scene count does not match story")
     draft["world"] = visual["world"]
     draft["visual_style"] = visual["visual_style"]
+    fallback_location = str(topic.get("setting") or "town street").strip()
+    fallback_time = "night" if any(word in fallback_location.lower() for word in ("night", "midnight", "dark", "evening")) else "day"
     for index, (scene, visual_scene) in enumerate(zip(draft["scenes"], visual["scenes"]), 1):
-        _require_text(visual_scene, ["visual", "action", "location", "time"], f"visual scene {index}")
-        scene.update(visual_scene)
-        # Camera is renderer metadata, not story content. Derive it locally so a
-        # model omission can never invalidate the entire visual-design response.
+        _require_text(visual_scene, ["visual", "action"], f"visual scene {index}")
+        complete_visual_scene(scene, visual_scene, fallback_location, fallback_time)
+        # Keep shot variation deterministic and local.
         scene["camera"] = choose_camera(visual_scene, index)
 
     normalize_script_visuals(draft)
@@ -502,8 +524,9 @@ Current validated Short:
         repaired["world"] = repaired_visuals["world"]
         repaired["visual_style"] = repaired_visuals["visual_style"]
         for index, (scene, visual_scene) in enumerate(zip(repaired["scenes"], repaired_scenes), 1):
-            _require_text(visual_scene, ["visual", "action", "location", "time"], f"quality visual repair scene {index}")
-            scene.update({key: visual_scene[key] for key in ("visual", "action", "location", "time")})
+            _require_text(visual_scene, ["visual", "action"], f"quality visual repair scene {index}")
+            complete_visual_scene(scene, visual_scene, scene.get("location") or topic.get("setting") or "town street",
+                                  scene.get("time") or "day")
             scene["camera"] = choose_camera(visual_scene, index)
         normalize_script_visuals(repaired)
         validate_script(repaired)
