@@ -197,7 +197,7 @@ class LLMClientTests(unittest.TestCase):
         })
         success = self.success('{"scene_texts":["one","two","three","four","five","six","seven","eight","nine","ten"]}')
         post = Mock(side_effect=[invalid, success])
-        prompt = "Return scene_texts with exactly 10 strings. Total 100-140 words."
+        prompt = "Return JSON with one key, scene_texts: an array with exactly 10 strings. Total 100-140 words."
         result = call_openai_compatible(
             prompt, "key", "https://api.groq.com/openai/v1",
             post=post, logger=lambda *_: None, sleep_fn=lambda _: None,
@@ -221,7 +221,7 @@ class LLMClientTests(unittest.TestCase):
         success = self.success('{"scene_texts":["a","b"]}')
         post = Mock(side_effect=[invalid, success])
         call_openai_compatible(
-            "Return scene_texts with exactly 12 strings.", "key",
+            "Return JSON with one key, scene_texts: an array with exactly 12 strings.", "key",
             "https://api.groq.com/openai/v1", post=post,
             logger=lambda *_: None, sleep_fn=lambda _: None,
             schema_name="shorts_narration_repair",
