@@ -632,6 +632,7 @@ function buildScene(i){
   const interactionCue=(sceneAction+' '+sceneVisual+' '+String(sc.text||'')).toLowerCase();
   const handoffKind=propNames.length?normProp(String(propNames[0]).split(':')[0]):null;
   const handoffScene=list.length===2&&portableKinds.has(handoffKind)&&/\b(give|gives|giving|gave|hand over|hands over|handing|pass|passes|passing|offer|offers|offering|receive|receives|receiving)\b/.test(interactionCue);
+  sc._handoffScene=handoffScene;
   const interactionScene=list.length===2&&(/\b(talk|talks|talking|speak|speaks|speaking|ask|asks|asked|tell|tells|told|argue|argues|arguing|confront|confronts|meet|meets|greet|greets|whisper|whispers|warn|warns)\b/.test(sceneCue)||handoffScene);
   let inferredExpression=null;
   if(/\b(laugh|laughs|laughing|grin|grins|giggle|giggles)\b/.test(sceneCue))inferredExpression='laugh';
@@ -771,7 +772,7 @@ window.frame=function(t){
     }
   }
   storyMotion.forEach(fn=>fn(lt));
-  const cam=sc.camera in CAMS?sc.camera:'medium',C=CAMS[cam];
+  const cam=sc._handoffScene?'medium':(sc.camera in CAMS?sc.camera:'medium'),C=CAMS[cam];
   let d=C.d-(cam==='closeup'?0.5:1.0)*p;if(i===0)d*=1-0.3*(1-easeOutCubic(clamp(lt/0.55,0,1)));
   // Keep the main subject inside the narrow vertical safe area. Close shots
   // follow the lead avatar; interaction shots frame the first two participants;
