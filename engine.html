@@ -452,7 +452,8 @@ function buildScene(i){
   hemi.intensity=(interior?1.0:S.hemi)*1.0;hemi.color.set(S.hor);hemi.groundColor.set('#6a6a5a');scene.fog.color.set(S.hor);
   sun.color.set(S.sun);sun.intensity=S.sunI*(interior?0.4:1);
   fill.intensity=(time==='night'||interior)?(time==='night'?(interior?3.2:1.6):0.9):0;
-  const worldContext=[sc.world,sc.visual,sc.action,sc.location].filter(Boolean).join(' ');\n  buildLocation(group,sc.location,time,rnd,worldContext);
+  const worldContext=[sc.world,sc.visual,sc.action,sc.location].filter(Boolean).join(' ');
+  buildLocation(group,sc.location,time,rnd,worldContext);
   buildStoryVisual(sc);
   const list=(sc.characters||[]).slice(0,4),n=list.length,cam=sc.camera in CAMS?sc.camera:'medium';
   const sp={wide:2.6,medium:1.9,close:1.35,closeup:1.2,low:1.7}[cam];
