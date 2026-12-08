@@ -16,7 +16,7 @@ class FrameMetrics:
     clipped_fraction: float
     subject_coverage: float | None = None
     subject_visible: bool | None = None
-    perceptual_hash: str
+    perceptual_hash: str = ""
 
 @dataclass(frozen=True)
 class QAConfig:
