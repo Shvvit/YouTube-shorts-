@@ -80,3 +80,20 @@ Decision: preserve the existing renderer and pipeline initially. Replace or adap
 ## Next technical stage
 
 Inspect the exact source files and licenses for givemotion, then compare its deterministic frame rendering / visual QA against our current Playwright + Three.js pipeline. In parallel, extract only the useful topic/script validation and resumability patterns from Shortube. No runtime changes until this audit is complete.
+
+
+## Existing-file cleanup audit
+
+Compared with the base commit, this branch contains no unrelated legacy files imported from the candidate projects. Its only branch-specific file is this audit document.
+
+| File | Current status | Action |
+|---|---|---|
+| `engine.html` | Active Three.js renderer, loaded by `main.py` | Keep |
+| `shorts_pipeline.py`, `llm_client.py`, `script_constraints.py`, `video_quality.py` | Active production pipeline / validation | Keep |
+| `Render3d.py` | Optional Blender renderer, reached only when `RENDERER=blender`; default is `three`, and the current workflow does not install Blender | Keep for now; remove only if the optional Blender mode is deliberately retired |
+| `get_refresh_tocken.py` | Manual YouTube OAuth refresh-token helper; not part of video generation, but may be useful for credential setup | Keep; do not rename/delete without checking the setup procedure |
+| `adaptive_story.py` + `tests/test_adaptive_story.py` | Prompt module is not imported or called by `main.py` or `shorts_pipeline.py`; tests only test this disconnected module | Remove as dead code |
+| `README.md` | Only contains the repository title | Replace with a useful project overview and safe workflow instructions |
+| `used_topics.json` | Runtime topic-deduplication state read/written by the bot | Keep |
+
+The current production path is Three.js + Playwright/Chromium + FFmpeg. The optional Blender renderer is not automatically stale merely because the hosted workflow does not install Blender; its mode remains explicitly selectable in code. The disconnected adaptive prompt is the only confirmed dead Python module in this pass.
