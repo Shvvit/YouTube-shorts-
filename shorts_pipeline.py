@@ -50,13 +50,13 @@ def build_visual_schema():
     scene_properties = {
         "visual": {"type": "string"},
         "action": {"type": "string"},
-        "location": {"type": "string"},
-        "time": {"type": "string"},
+        "location": {"type": "string", "description": "May be an empty string; local code fills a safe fallback."},
+        "time": {"type": "string", "description": "May be an empty string; local code fills a safe fallback."},
     }
-    # location/time are useful hints, but the model may omit them under token
-    # pressure. Local defaults below keep a valid visual response renderable.
+    # Groq strict JSON Schema requires every declared property to be required.
+    # location/time may be empty strings; complete_visual_scene supplies safe defaults.
     scene_schema = _object_schema(
-        scene_properties, ["visual", "action"], "visual_scene"
+        scene_properties, list(scene_properties.keys()), "visual_scene"
     )
     return _object_schema({
         "world": {"type": "string"},
@@ -506,8 +506,9 @@ Return only JSON matching the review schema."""
 {json.dumps(findings, ensure_ascii=False)}
 Keep the exact same story, narration, character identities, props and scene order.
 Return the same number of scene objects as the input (10-13), in the same order.
-For every scene, provide concrete visual, physical action, specific location and
-time (day, sunset or night). Align each shot exactly with its own narration.
+For every scene, provide concrete visual and physical action. location and time
+must be strings but may be empty; local code will preserve or fill them. If supplied,
+use a specific location and day, sunset or night. Align each shot exactly with its own narration.
 Do not output camera, narration, cast, tags or any other fields.
 Keep the world and visual_style consistent. Return only the visual schema JSON.
 Current validated Short:
