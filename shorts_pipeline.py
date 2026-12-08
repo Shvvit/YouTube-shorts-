@@ -196,7 +196,7 @@ Include 5-8 relevant distinct lowercase YouTube tags, no # symbol. Use 10-13 sce
 and 100-140 spoken words total; target 110-125 words, usually 9-13 words per scene,
 never more than 16. Every scene must add a new visible event, consequence or discovery.
 Use 2-3 visually distinct, consistent Roblox-proportioned characters, protagonist first.
-Scene characters must reference cast IDs. Props must be concrete, relevant and recognizable by the renderer; use common supported objects such as keys, books, crates, cars, phones, doors, clocks, food, furniture or vehicles.
+Scene characters must reference cast IDs. In dialogue scenes, list the speaking character first and the reacting listener second in that scene's characters array. Props must be concrete, relevant and recognizable by the renderer; use common supported objects such as keys, books, crates, cars, phones, doors, clocks, food, furniture or vehicles.
 Do NOT write visual descriptions, world design, camera, time or location; those belong
 to the next dedicated stage. Return only JSON matching the draft schema."""
     draft = _call(call_task, "script", draft_prompt, DRAFT_SCHEMA, "shorts_story", 1800)
@@ -248,8 +248,7 @@ present in the narration. Avoid empty backdrops, decorative filler and repeated
 mountain/landscape shots. Use close shots for reactions, medium shots for interactions and wide
 shots only to establish locations or reveal scale. Keep the primary character or
 story-critical object in the central vertical safe area with head and hands visible;
-do not crop faces, feet during movement, or the object being handled. For dialogue
-or two-person interaction, keep both speaker and listener readable in a medium shot.
+do not crop faces, feet during movement, or the object being handled. For a scene with exactly two characters in a conversation, stage them facing one another at natural conversational distance, not looking away from each other. Keep both faces and upper bodies readable in a stable medium shot. The first listed character is the speaker/primary actor and should make a small natural speaking gesture; the second is the listener and should visibly attend to the speaker with a distinct fitting reaction (subtle nod, head turn, surprised look, confusion or concern as appropriate). Keep their positions and identities consistent throughout that scene; do not make both characters perform the same gesture or expression.
 Use close/closeup only when one reaction or detail is the point of the scene. Avoid
 unmotivated dutch angles, excessive camera shake, drifting away from the action and
 empty space above the characters. When a character picks up or grabs a listed portable prop, show a clear reach-down then lift motion and make the prop appear in the hand after contact. When a character opens or closes a listed door, animate the door panel around its hinge in the matching direction; knocking should produce a small visible door reaction. Do not animate an interaction unless the narration/action explicitly calls for it. Keep the interacted object and the acting hand visible in frame.
