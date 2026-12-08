@@ -155,8 +155,8 @@ def validate_script(d, check_word_count=True):
         if not isinstance(scene, dict) or not isinstance(scene.get("text"), str) or not scene["text"].strip():
             raise ValueError(f"scena {index}: brak tekstu")
         words = scene["text"].split()
-        if len(words) > 13:
-            raise ValueError(f"scena {index}: zdanie jest za długie (maks. 13 słów)")
+        if len(words) > 16:
+            raise ValueError(f"scena {index}: zdanie jest za długie (maks. 16 słów)")
         spoken.extend(words)
         characters = scene.get("characters")
         if not isinstance(characters, list) or not 1 <= len(characters) <= 3:
@@ -171,8 +171,8 @@ def validate_script(d, check_word_count=True):
             value = scene.get(field)
             if not isinstance(value, str) or not value.strip() or len(value) > 600:
                 raise ValueError(f"scena {index}: wymagane jest niepuste, krótkie pole {field}")
-    if check_word_count and not 85 <= len(spoken) <= 110:
-        raise ValueError(f"scenariusz musi mieć 85-110 słów, ma {len(spoken)}")
+    if check_word_count and not 100 <= len(spoken) <= 140:
+        raise ValueError(f"scenariusz musi mieć 100-140 słów, ma {len(spoken)}")
     if not d["scenes"][0]["text"].strip():
         raise ValueError("scena 1 musi od razu zawierać hook fabularny")
 
