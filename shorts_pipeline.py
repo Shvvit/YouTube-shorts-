@@ -464,19 +464,53 @@ Return only JSON matching the review schema."""
         findings = [str(issue) for issue in review.get("issues", []) if str(issue).strip()]
         if not findings:
             raise ValueError("Kontrola jakości odrzuciła scenariusz bez konkretnych uwag.")
-        repair_prompt = f"""Make minimal corrections to this Short for ONLY these findings.
-Preserve the topic, core plot, exact scene count (10-13), 100-140 spoken words,
-at most 16 words per scene, cast IDs and all valid references. Keep all visuals
-specific to the story. Findings: {json.dumps(findings, ensure_ascii=False)}
-Current script: {json.dumps(draft, ensure_ascii=False, separators=(",", ":"))}
-Return the complete corrected script JSON only."""
-        repaired = _call(call_task, "review", repair_prompt, SCRIPT_SCHEMA, "shorts_quality_repair", 1800)
+        # Repair only visual metadata. Re-generating the entire script here can
+        # exceed Groq's completion budget and risks changing validated narration,
+        # cast, props or scene structure. Keep those fields immutable locally.
+        repair_input = {
+            "world": draft.get("world", ""),
+            "visual_style": draft.get("visual_style", ""),
+            "scenes": [{
+                "text": scene.get("text", ""),
+                "visual": scene.get("visual", ""),
+                "action": scene.get("action", ""),
+                "location": scene.get("location", ""),
+                "time": scene.get("time", ""),
+                "characters": [c.get("id") for c in scene.get("characters", [])],
+                "props": scene.get("props", []),
+            } for scene in draft.get("scenes", [])],
+        }
+        repair_prompt = f"""Make minimal visual-only corrections for these quality findings:
+{json.dumps(findings, ensure_ascii=False)}
+Keep the exact same story, narration, character identities, props and scene order.
+Return the same number of scene objects as the input (10-13), in the same order.
+For every scene, provide concrete visual, physical action, specific location and
+time (day, sunset or night). Align each shot exactly with its own narration.
+Do not output camera, narration, cast, tags or any other fields.
+Keep the world and visual_style consistent. Return only the visual schema JSON.
+Current validated Short:
+{json.dumps(repair_input, ensure_ascii=False, separators=(",", ":"))}"""
+        repaired_visuals = _call(
+            call_task, "review", repair_prompt, VISUAL_SCHEMA,
+            "shorts_quality_visual_repair", 2200,
+        )
+        _require_text(repaired_visuals, ["world", "visual_style"], "quality visual repair")
+        repaired_scenes = repaired_visuals.get("scenes")
+        if not isinstance(repaired_scenes, list) or len(repaired_scenes) != len(draft["scenes"]):
+            raise ValueError("Naprawa wizualna zmieniła liczbę scen.")
+        repaired = _copy_schema(draft)
+        repaired["world"] = repaired_visuals["world"]
+        repaired["visual_style"] = repaired_visuals["visual_style"]
+        for index, (scene, visual_scene) in enumerate(zip(repaired["scenes"], repaired_scenes), 1):
+            _require_text(visual_scene, ["visual", "action", "location", "time"], f"quality visual repair scene {index}")
+            scene.update({key: visual_scene[key] for key in ("visual", "action", "location", "time")})
+            scene["camera"] = choose_camera(visual_scene, index)
         normalize_script_visuals(repaired)
         validate_script(repaired)
         remaining = visual_quality_issues(repaired)
         if remaining:
             raise ValueError("Scenariusz nadal nie przechodzi lokalnej kontroli wizualnej: " + "; ".join(remaining[:5]))
-        logger("Kontrola jakości: wykonano jedną ograniczoną poprawkę.")
+        logger("Kontrola jakości: wykonano jedną ograniczoną poprawkę wizualną; narracja i obsada pozostały bez zmian.")
         return repaired
 
     logger("Kontrola jakości Groq: zaakceptowano.")
