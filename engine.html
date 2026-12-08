@@ -590,19 +590,19 @@ window.frame=function(t){
     const direction=(k===0?1:-1);
     ch.root.position.y=0;
     ch.root.rotation.z=0;
-    if(/\b(run|runs|running|chase|chases|escape|escapes|sprint|rush|rushes)\\b/.test(action)){
+    if(/\b(run|runs|running|chase|chases|escape|escapes|sprint|rush|rushes)\b/.test(action)){
       ch.root.position.x=(ch.homeX||0)+direction*(p-0.5)*2.8;
       ch.root.rotation.y=direction*0.22;
-    } else if(/\b(jump|jumps|leap|leaps|vault|vaults)\\b/.test(action)){
+    } else if(/\b(jump|jumps|leap|leaps|vault|vaults)\b/.test(action)){
       ch.root.position.y=Math.sin(Math.PI*p)*1.15;
-    } else if(/\b(fall|falls|trip|trips|collapse|collapses)\\b/.test(action)){
+    } else if(/\b(fall|falls|trip|trips|collapse|collapses)\b/.test(action)){
       ch.root.position.y=-0.35*p;
       ch.root.rotation.z=direction*Math.sin(p*Math.PI/2)*0.65;
-    } else if(/\b(fly|flies|flying|float|floats|hover|hovers)\\b/.test(action)){
+    } else if(/\b(fly|flies|flying|float|floats|hover|hovers)\b/.test(action)){
       ch.root.position.y=0.45+Math.sin(lt*3+k)*0.22;
-    } else if(/\b(climb|climbs|climbing)\\b/.test(action)){
+    } else if(/\b(climb|climbs|climbing)\b/.test(action)){
       ch.root.position.y=p*1.2;
-    } else if(/\b(hide|hides|crouch|crouches|duck|ducks)\\b/.test(action)){
+    } else if(/\b(hide|hides|crouch|crouches|duck|ducks)\b/.test(action)){
       ch.root.position.y=-0.35;
     }
   });
@@ -613,9 +613,9 @@ window.frame=function(t){
   const drift=Math.sin(lt*0.48+i*1.3)*0.38;
   const cinematicPush=0.42*Math.sin(Math.PI*p);
   const actionText=String(sc.action||'').toLowerCase();
-  const tracking=/\b(run|runs|chase|escape|sprint|rush|drive|flies|fly)\\b/.test(actionText);
-  const reveal=/\b(reveal|reveals|discover|discovers|opens|appears|transforms)\\b/.test(actionText);
-  const impact=/\b(crash|crashes|hit|hits|explode|explodes|falls|slams|collide|collides)\\b/.test(actionText);
+  const tracking=/\b(run|runs|chase|escape|sprint|rush|drive|flies|fly)\b/.test(actionText);
+  const reveal=/\b(reveal|reveals|discover|discovers|opens|appears|transforms)\b/.test(actionText);
+  const impact=/\b(crash|crashes|hit|hits|explode|explodes|falls|slams|collide|collides)\b/.test(actionText);
   const trackPan=tracking?Math.sin(p*Math.PI)*0.62:0;
   const revealZoom=reveal?0.48*p:0;
   const shake=impact?Math.sin(lt*34)*0.075:0;
