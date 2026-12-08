@@ -67,9 +67,11 @@ def inspect_frames(frames: Iterable[FrameMetrics], config: QAConfig = QAConfig()
         if frame.index < 0 or not math.isfinite(frame.timestamp) or frame.timestamp <= previous_time:
             raise ContractError("frame indices/timestamps must be valid and timestamps increasing")
         previous_time = frame.timestamp
-        numeric = (frame.sharpness, frame.mean_luminance, frame.clipped_fraction, frame.subject_coverage)
+        numeric = (frame.sharpness, frame.mean_luminance, frame.clipped_fraction)
         if any(not math.isfinite(value) for value in numeric):
             raise ContractError("frame metrics must be finite")
+        if frame.subject_coverage is not None and not math.isfinite(frame.subject_coverage):
+            raise ContractError("subject coverage must be finite")
         if frame.width != config.expected_width or frame.height != config.expected_height:
             findings.append(QAFinding("resolution", frame.index, "error", "unexpected frame dimensions"))
         if frame.sharpness < config.min_sharpness:
