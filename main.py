@@ -24,8 +24,7 @@ from pathlib import Path
 import requests
 from PIL import Image, ImageDraw, ImageFilter
 from video_quality import validate_video
-from llm_client import call_openai_compatible, extract_json_object, normalize_script_visuals
-from script_constraints import count_spoken_words, build_length_repair_prompt
+from llm_client import call_openai_compatible
 from shorts_pipeline import generate_short
 
 ROOT = Path(__file__).parent
@@ -85,11 +84,6 @@ def save_state(state):
 
 
 # ------------------------------------------------------------ scenariusz ---
-def build_prompt(recent):
-    """Topic-agnostic prompt; story and visual world are selected per video."""
-    return build_adaptive_prompt(recent, LANGUAGE)
-
-
 def call_llm(prompt, task="script", schema=None, schema_name="short_script", max_tokens=2200):
     """Wywołuje darmowy endpoint Groq z kluczem przypisanym do etapu."""
     task_secrets = {
@@ -101,10 +95,10 @@ def call_llm(prompt, task="script", schema=None, schema_name="short_script", max
     secret_name = task_secrets.get(task)
     if not secret_name:
         raise ValueError(f"Nieznane zadanie LLM: {task}")
-    api_key = os.getenv(secret_name, "") or os.getenv("LLM_API_KEY", "")
+    api_key = os.getenv(secret_name, "")
     if not api_key:
         raise RuntimeError(
-            f"Brak klucza API dla etapu '{task}'. Sprawdź sekret {secret_name} w GitHub Actions."
+            f"Brak klucza API dla etapu '{task}'. Sprawdź dedykowany sekret {secret_name} w GitHub Actions."
         )
     if LLM_PROVIDER != "groq":
         raise RuntimeError("Ten pipeline jest skonfigurowany wyłącznie dla Groq (bez płatnych dostawców).")
