@@ -122,5 +122,19 @@ class ReferenceStyleContractTests(unittest.TestCase):
         self.assertNotIn("background." + slash_n + "Choose", source)
 
 
+    def test_two_character_dialogue_has_face_to_face_staging_and_listener_reaction(self):
+        engine = (ROOT / "engine.html").read_text(encoding="utf-8")
+        self.assertIn("const interactionScene=list.length===2", engine)
+        self.assertIn("const stageX=interactionScene?(k===0?-0.95:0.95):x", engine)
+        self.assertIn("ch.pose='talk'", engine)
+        self.assertIn("ch.isListener=true", engine)
+        self.assertIn("if(ch.isListener)ch.head.rotation.y", engine)
+        self.assertIn("talk:{A:[0,6],B:[-35,40]}", engine)
+        prompt = (ROOT / "shorts_pipeline.py").read_text(encoding="utf-8")
+        self.assertIn("list the speaking character first and the reacting listener second", prompt)
+        self.assertIn("natural conversational distance", prompt)
+        self.assertIn("distinct fitting reaction", prompt)
+
+
 if __name__ == "__main__":
     unittest.main()
