@@ -22,6 +22,8 @@ class AdaptiveStoryPromptTests(unittest.TestCase):
         self.assertIn("85-100 spoken words", prompt)
         self.assertIn("location", prompt)
         self.assertIn("not just a predefined list", prompt)
+        self.assertIn("- world:", prompt)
+        self.assertIn("- visual_style:", prompt)
 
     def test_language_selection(self):
         self.assertIn("Narration language: English", build_adaptive_prompt([], "en"))
