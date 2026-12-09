@@ -128,6 +128,47 @@ class DataFirstTests(unittest.TestCase):
         self.assertEqual(len({first, second, third, fourth}), 4)
         self.assertEqual(fifth, first)
 
+    def test_new_topics_have_supported_units_and_source_metadata(self):
+        required = {"life_expectancy", "co2_per_capita", "internet_users", "renewable_energy",
+                    "forest_area", "urban_population", "population_density", "unemployment",
+                    "child_mortality", "electricity_access", "air_pollution", "exports"}
+        self.assertTrue(required.issubset(TOPICS))
+        for topic_id in required:
+            topic = TOPICS[topic_id]
+            self.assertTrue(topic["indicator"])
+            self.assertTrue(topic["source_name"])
+            self.assertTrue(topic["image_query"])
+            self.assertIn(topic["unit"], {"years", "co2", "percent", "density", "mortality", "pm25", "usd"})
+
+    def test_new_topic_output_formats_units_and_uses_relevant_visuals(self):
+        ranked = [
+            {"iso3": "RUS", "country": "Russia", "value": 82.4, "year": "2023"},
+            {"iso3": "CAN", "country": "Canada", "value": 81.7, "year": "2023"},
+            {"iso3": "USA", "country": "United States", "value": 78.9, "year": "2023"},
+            {"iso3": "CHN", "country": "China", "value": 77.3, "year": "2023"},
+            {"iso3": "BRA", "country": "Brazil", "value": 75.1, "year": "2023"},
+        ]
+        trends = {"trend_feed_available": True, "trends": []}
+        short, research, narration = build_output(
+            "life_expectancy", "old hook", "Follow for more.", ranked, "2023", trends
+        )
+        self.assertEqual(short["category"], "human_body")
+        self.assertEqual(short["scenes"][1]["text"], "75.1 years")
+        self.assertIn("longevity", short["scenes"][1]["image_query"])
+        self.assertIn("75.1 years", narration)
+        self.assertEqual(research["sources"][0]["year"], "2023")
+
+    def test_ascending_topic_ranking_selects_lowest_values(self):
+        rows = [
+            {"countryiso3code": "USA", "value": 99, "date": "2023"},
+            {"countryiso3code": "RUS", "value": 10, "date": "2023"},
+            {"countryiso3code": "BRA", "value": 40, "date": "2023"},
+            {"countryiso3code": "CAN", "value": 20, "date": "2023"},
+            {"countryiso3code": "CHN", "value": 30, "date": "2023"},
+        ]
+        ranked = rank_records(rows, self.countries, ascending=True)
+        self.assertEqual([x["value"] for x in ranked], [10, 20, 30, 40, 99])
+
     def test_topic_rotation_advances_on_rerun(self):
         first_attempt = select_topic_for_run(40, 1)
         rerun = select_topic_for_run(40, 2)
