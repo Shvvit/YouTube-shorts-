@@ -8,6 +8,8 @@ from generate import (
     country_name_map,
     is_allowed_source,
     rank_records,
+    rank_earthquakes,
+    build_earthquake_output,
     select_topic_for_run,
 )
 
@@ -122,13 +124,40 @@ class DataFirstTests(unittest.TestCase):
         second = select_topic_for_run(41, 1)
         third = select_topic_for_run(42, 1)
         fourth = select_topic_for_run(43, 1)
-        self.assertEqual(len({first, second, third}), 3)
-        self.assertEqual(fourth, first)
+        fifth = select_topic_for_run(44, 1)
+        self.assertEqual(len({first, second, third, fourth}), 4)
+        self.assertEqual(fifth, first)
 
     def test_topic_rotation_advances_on_rerun(self):
         first_attempt = select_topic_for_run(40, 1)
         rerun = select_topic_for_run(40, 2)
         self.assertNotEqual(first_attempt, rerun)
+
+    def test_earthquake_ranking_uses_numeric_usgs_magnitudes(self):
+        features = [
+            {"id":"a","properties":{"place":"Alaska","mag":5.2,"time":1000,"url":"https://earthquake.usgs.gov/a"}},
+            {"id":"b","properties":{"place":"Japan","mag":6.4,"time":2000,"url":"https://earthquake.usgs.gov/b"}},
+            {"id":"c","properties":{"place":"Chile","mag":None,"time":3000,"url":"https://earthquake.usgs.gov/c"}},
+            {"id":"d","properties":{"place":"Invalid","mag":9.9,"time":4000,"url":"https://example.com/d"}},
+        ]
+        ranked = rank_earthquakes(features, limit=2)
+        self.assertEqual([x["place"] for x in ranked], ["Japan", "Alaska"])
+        self.assertEqual(ranked[0]["magnitude"], 6.4)
+
+    def test_earthquake_output_cites_each_usgs_event(self):
+        ranked = [
+            {"place":f"Place {i}","magnitude":7.0-i*0.4,"time":1000+i,"url":f"https://earthquake.usgs.gov/event/{i}"}
+            for i in range(5)
+        ]
+        short, research, narration = build_earthquake_output(
+            "unused AI hook", "Follow for more.", ranked,
+            {"trend_feed_available":True,"trends":[]},
+        )
+        self.assertEqual(short["category"], "science_space")
+        self.assertEqual(len(research["sources"]), 5)
+        self.assertTrue(all(x["url"].startswith("https://earthquake.usgs.gov/") for x in research["sources"]))
+        self.assertIn("last 24 hours", short["scenes"][0]["text"])
+        self.assertIn("magnitude 5.0", narration)
 
     def test_local_execution_has_safe_fallback(self):
         self.assertEqual(select_topic_for_run(None), FALLBACK_TOPIC)
