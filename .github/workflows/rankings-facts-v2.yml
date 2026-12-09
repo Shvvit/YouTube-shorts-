@@ -1,0 +1,79 @@
+name: Rankings & Facts — draft generator
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["rankings-facts-v1"]
+    paths:
+      - "v2/**"
+      - ".github/workflows/rankings-facts-v2.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rankings-facts-v2
+  cancel-in-progress: false
+
+jobs:
+  test-and-render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Checkout pinned Remotion Shorts Skill
+        uses: actions/checkout@v4
+        with:
+          repository: social-media-skills/remotion-shorts-skill
+          ref: 6a09634c4f81cd011568543fac5960083714bfee
+          path: v2/_upstream/remotion-shorts-skill
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run isolated v2 tests
+        working-directory: v2
+        run: python -m unittest discover -s tests -v
+
+      - name: Generate ranking script and source report
+        working-directory: v2
+        env:
+          GROQ_SCRIPT_KEY: ${{ secrets.GROQ_SCRIPT_KEY }}
+          GROQ_TOPICS_KEY: ${{ secrets.GROQ_TOPICS_KEY }}
+          GROQ_MODEL: ${{ vars.GROQ_MODEL || 'llama-3.3-70b-versatile' }}
+        run: python generate.py
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: v2/_upstream/remotion-shorts-skill/skills/remotion-shorts-skill/template/package-lock.json
+
+      - name: Prepare the upstream renderer
+        working-directory: v2
+        run: |
+          cp -a _upstream/remotion-shorts-skill/skills/remotion-shorts-skill/template renderer
+          cp _upstream/remotion-shorts-skill/LICENSE renderer/UPSTREAM-LICENSE-MIT.txt
+          npm --prefix renderer ci --no-audit --no-fund
+          npm --prefix renderer exec remotion -- browser ensure
+
+      - name: Render draft MP4 and review sheets
+        working-directory: v2/renderer
+        run: node render.mjs ../short.json --out ../out --concurrency 2
+
+      - name: Upload draft and research for inspection
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rankings-facts-draft
+          path: |
+            v2/out/
+            v2/research/
+            v2/short.json
+          if-no-files-found: warn
+          retention-days: 7
