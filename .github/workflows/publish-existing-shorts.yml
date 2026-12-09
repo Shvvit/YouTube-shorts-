@@ -1,0 +1,65 @@
+name: Publish existing Shorts as public MP4 assets
+
+on:
+  push:
+    branches:
+      - rankings-facts-v1
+    paths:
+      - .github/workflows/publish-existing-shorts.yml
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish-assets:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download animal survival artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: rankings-facts-animal_survival-draft
+          path: incoming/animal
+          repository: Shvvit/YouTube-shorts-
+          run-id: 48430487525
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download forgotten inventions artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: rankings-facts-forgotten_inventions-draft
+          path: incoming/inventions
+          repository: Shvvit/YouTube-shorts-
+          run-id: 48430487525
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Locate and prepare MP4 files
+        shell: bash
+        run: |
+          set -euo pipefail
+          animal="$(find incoming/animal -type f -name 'short_final.mp4' -print -quit)"
+          inventions="$(find incoming/inventions -type f -name 'short_final.mp4' -print -quit)"
+          test -n "$animal"
+          test -n "$inventions"
+          mkdir -p release-assets
+          cp "$animal" release-assets/animal_survival.mp4
+          cp "$inventions" release-assets/forgotten_inventions.mp4
+          test -s release-assets/animal_survival.mp4
+          test -s release-assets/forgotten_inventions.mp4
+          ls -lh release-assets
+
+      - name: Create public release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="shvvit-shorts-2026-12-10"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" release-assets/*.mp4 --clobber
+          else
+            gh release create "$tag" release-assets/*.mp4 \
+              --title "Shvvit Shorts - December 10, 2026" \
+              --notes "Public MP4 delivery assets for vidIQ import."
+          fi
+          gh release view "$tag" --json url,assets
