@@ -202,16 +202,21 @@ def image_query_variants(query: str, anchor: str = "") -> list[str]:
     return list(dict.fromkeys(" ".join(item.split()) for item in variants if item.strip()))
 
 
-def find_image(query: str, anchor: str = "") -> dict | None:
-    variants = image_query_variants(query, anchor)
-    anchor_fallbacks = {
+def fallback_anchor(anchor: str, variant_index: int) -> str:
+    """Relax only known regional aliases after the exact-location search fails."""
+    aliases = {
         "siberia": "Russia", "amazon": "Brazil", "rockies": "Canada",
         "tibet": "China", "alaska": "United States",
     }
+    if variant_index > 0:
+        return aliases.get(anchor.casefold(), anchor)
+    return anchor
+
+
+def find_image(query: str, anchor: str = "") -> dict | None:
+    variants = image_query_variants(query, anchor)
     for index, variant in enumerate(variants):
-        variant_anchor = anchor
-        if index and anchor.casefold() in anchor_fallbacks:
-            variant_anchor = anchor_fallbacks[anchor.casefold()]
+        variant_anchor = fallback_anchor(anchor, index)
         if index:
             print(f"INFO: retrying visual search with grounded alias: {variant} (anchor: {variant_anchor or 'none'})")
         try:
