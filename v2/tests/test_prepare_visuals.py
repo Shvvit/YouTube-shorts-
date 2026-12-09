@@ -11,6 +11,12 @@ class VisualSearchTests(unittest.TestCase):
         self.assertIn("Russia Siberia wilderness aerial", variants)
         self.assertIn("Siberia Russia taiga forest aerial", variants)
 
+    def test_city_anchors_have_searchable_fallbacks(self):
+        karachi = image_query_variants("Pakistan Karachi skyline crowded streets", "Karachi")
+        shanghai = image_query_variants("China Shanghai skyline aerial", "Shanghai")
+        self.assertIn("Karachi Pakistan city skyline aerial", karachi)
+        self.assertIn("Shanghai China Pudong skyline at night", shanghai)
+
     def test_anchor_rejects_a_different_city_even_if_topic_words_overlap(self):
         score = score_match(
             "New York Wall Street skyline",
