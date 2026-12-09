@@ -204,18 +204,25 @@ def image_query_variants(query: str, anchor: str = "") -> list[str]:
 
 def find_image(query: str, anchor: str = "") -> dict | None:
     variants = image_query_variants(query, anchor)
+    anchor_fallbacks = {
+        "siberia": "Russia", "amazon": "Brazil", "rockies": "Canada",
+        "tibet": "China", "alaska": "United States",
+    }
     for index, variant in enumerate(variants):
+        variant_anchor = anchor
+        if index and anchor.casefold() in anchor_fallbacks:
+            variant_anchor = anchor_fallbacks[anchor.casefold()]
         if index:
-            print(f"INFO: retrying visual search with grounded alias: {variant}")
+            print(f"INFO: retrying visual search with grounded alias: {variant} (anchor: {variant_anchor or 'none'})")
         try:
-            item = find_openverse_image(variant, anchor)
+            item = find_openverse_image(variant, variant_anchor)
             if item:
                 return item
             print(f"WARN: Openverse found no strong match for: {variant}; trying Commons.")
         except (requests.RequestException, ValueError, KeyError) as exc:
             print(f"WARN: Openverse lookup failed for '{variant}': {exc}; trying Commons.")
         try:
-            item = find_commons_image(variant, anchor)
+            item = find_commons_image(variant, variant_anchor)
             if item:
                 return item
         except (requests.RequestException, ValueError, KeyError) as exc:
