@@ -53,6 +53,22 @@ def score_match(query: str, title: str, tags: list[str], description: str = "", 
     return 4 * len(wanted & title_tokens) + 2 * len(wanted & tag_tokens) + len(wanted & description_tokens)
 
 
+def is_near_duplicate_title(title: str, used_titles: set[str], threshold: float = 0.62) -> bool:
+    """Reject multiple frames from the same photo series, even when URLs differ."""
+    current = tokens(title)
+    if len(current) < 3:
+        return False
+    for previous in used_titles:
+        other = tokens(previous)
+        if len(other) < 3:
+            continue
+        overlap = len(current & other) / max(1, len(current | other))
+        containment = len(current & other) / min(len(current), len(other))
+        if overlap >= threshold or containment >= 0.82:
+            return True
+    return False
+
+
 def assess_image_quality(image_bytes: bytes) -> dict:
     """Reject broken, tiny, nearly black/washed-out or visibly soft image assets."""
     try:
@@ -120,7 +136,7 @@ def get_json_with_backoff(url: str, params: dict, attempts: int = 4) -> dict:
     raise requests.HTTPError(f"Rate limit persisted after {attempts} attempts: {url}")
 
 
-def find_openverse_image(query: str, anchor: str = "", exclude_urls: set[str] | None = None) -> dict | None:
+def find_openverse_image(query: str, anchor: str = "", exclude_urls: set[str] | None = None, exclude_titles: set[str] | None = None) -> dict | None:
     params = {
         "q": query,
         "license_type": "commercial",
@@ -143,7 +159,7 @@ def find_openverse_image(query: str, anchor: str = "", exclude_urls: set[str] | 
         match_score = score_match(query, title, tags, description, anchor)
         image_url = item.get("url")
         page_url = item.get("foreign_landing_url") or item.get("detail_url") or ""
-        if image_url and page_url not in (exclude_urls or set()) and match_score >= MIN_RELEVANCE_SCORE:
+        if image_url and page_url not in (exclude_urls or set()) and not is_near_duplicate_title(title, exclude_titles or set()) and match_score >= MIN_RELEVANCE_SCORE:
             candidates.append({
                 "provider": "Openverse",
                 "title": title,
@@ -161,7 +177,7 @@ def find_openverse_image(query: str, anchor: str = "", exclude_urls: set[str] | 
     return quality_checked_candidate(candidates)
 
 
-def find_commons_image(query: str, anchor: str = "", exclude_urls: set[str] | None = None) -> dict | None:
+def find_commons_image(query: str, anchor: str = "", exclude_urls: set[str] | None = None, exclude_titles: set[str] | None = None) -> dict | None:
     params = {
         "action": "query", "format": "json", "generator": "search",
         "gsrsearch": f"filetype:bitmap {query}", "gsrnamespace": 6,
@@ -187,7 +203,7 @@ def find_commons_image(query: str, anchor: str = "", exclude_urls: set[str] | No
         match_score = score_match(query, title, tags, description, anchor)
         page_url = "https://commons.wikimedia.org/wiki/" + quote(title.replace(" ", "_"))
         thumb = info.get("thumburl") or info.get("url")
-        if thumb and page_url not in (exclude_urls or set()) and match_score >= MIN_RELEVANCE_SCORE:
+        if thumb and page_url not in (exclude_urls or set()) and not is_near_duplicate_title(title, exclude_titles or set()) and match_score >= MIN_RELEVANCE_SCORE:
             candidates.append({
                 "provider": "Wikimedia Commons",
                 "title": title,
@@ -311,21 +327,21 @@ def fallback_anchor(anchor: str, variant_index: int) -> str:
     return anchor
 
 
-def find_image(query: str, anchor: str = "", exclude_urls: set[str] | None = None) -> dict | None:
+def find_image(query: str, anchor: str = "", exclude_urls: set[str] | None = None, exclude_titles: set[str] | None = None) -> dict | None:
     variants = image_query_variants(query, anchor)
     for index, variant in enumerate(variants):
         variant_anchor = fallback_anchor(anchor, index)
         if index:
             print(f"INFO: retrying visual search with grounded alias: {variant} (anchor: {variant_anchor or 'none'})")
         try:
-            item = find_openverse_image(variant, variant_anchor, exclude_urls)
+            item = find_openverse_image(variant, variant_anchor, exclude_urls, exclude_titles)
             if item:
                 return item
             print(f"WARN: Openverse found no strong match for: {variant}; trying Commons.")
         except (requests.RequestException, ValueError, KeyError) as exc:
             print(f"WARN: Openverse lookup failed for '{variant}': {exc}; trying Commons.")
         try:
-            item = find_commons_image(variant, variant_anchor, exclude_urls)
+            item = find_commons_image(variant, variant_anchor, exclude_urls, exclude_titles)
             if item:
                 return item
         except (requests.RequestException, ValueError, KeyError) as exc:
@@ -415,6 +431,7 @@ def main() -> None:
     hook_asset = None
     asset_cache: dict[str, dict] = {}
     used_source_urls: set[str] = set()
+    used_source_titles: set[str] = set()
 
     for index, scene in enumerate(scenes, start=1):
         if scene.get("reuse_hook_visual"):
@@ -456,7 +473,7 @@ def main() -> None:
             print(f"Image {index}: reusing verified match for {query}")
             continue
         anchor = str(scene.get("visual_anchor") or "")
-        item = find_image(query, anchor, used_source_urls)
+        item = find_image(query, anchor, used_source_urls, used_source_titles)
         if not item:
             print(f"ERROR: no strongly matched licensed image for scene {index}: {query}")
             continue
@@ -466,6 +483,8 @@ def main() -> None:
             asset_cache[cache_key] = {"image": scene["image"], "filename": filename, "item": item}
             if item.get("page_url"):
                 used_source_urls.add(item["page_url"])
+            if item.get("title"):
+                used_source_titles.add(item["title"])
             if scene.get("type") == "hook":
                 hook_asset = scene["image"]
             attributions.append({
