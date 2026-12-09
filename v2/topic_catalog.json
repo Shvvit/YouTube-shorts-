@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "purpose": "Extensible topic and format catalog for the Shvvit Shorts generator.",
+  "selection_policy": {
+    "only_enabled_topics_may_be_selected": true,
+    "trend_data_is_a_weak_signal_not_a_fact_source": true,
+    "never_generate_unverified_rankings": true,
+    "skip_topic_when_required_sources_or_visual_assets_are_missing": true
+  },
+  "categories": [
+    {"id":"geography","label":"Geography and places","status":"active","visual_profiles":["geography_ranking","map_explainer"]},
+    {"id":"business_economy","label":"Business and economy","status":"active","visual_profiles":["data_comparison","animated_chart"]},
+    {"id":"animals_nature","label":"Animals and nature","status":"planned","visual_profiles":["wildlife_showcase","size_comparison","nature_explainer"]},
+    {"id":"science_space","label":"Science and space","status":"planned","visual_profiles":["space_scale","scientific_diagram","timeline"]},
+    {"id":"technology_ai","label":"Technology and AI","status":"planned","visual_profiles":["product_showcase","spec_comparison","process_diagram"]},
+    {"id":"sports","label":"Sports","status":"planned","visual_profiles":["sports_stats","record_comparison","player_timeline"]},
+    {"id":"history","label":"History","status":"planned","visual_profiles":["historical_timeline","map_explainer","artifact_showcase"]},
+    {"id":"vehicles","label":"Cars and vehicles","status":"planned","visual_profiles":["vehicle_showcase","spec_comparison","speed_comparison"]},
+    {"id":"engineering","label":"Engineering and inventions","status":"planned","visual_profiles":["exploded_diagram","process_diagram","scale_comparison"]},
+    {"id":"food","label":"Food","status":"planned","visual_profiles":["food_showcase","ingredient_comparison","origin_map"]},
+    {"id":"human_body","label":"Human body and everyday science","status":"planned","visual_profiles":["anatomy_diagram","scientific_diagram","scale_comparison"]},
+    {"id":"entertainment","label":"Entertainment and pop culture","status":"planned","visual_profiles":["timeline","comparison_cards","visual_montage"]}
+  ],
+  "formats": [
+    "top_five_ranking",
+    "head_to_head_comparison",
+    "surprising_fact",
+    "record_breakdown",
+    "then_vs_now",
+    "how_it_works",
+    "scale_comparison",
+    "timeline"
+  ],
+  "enabled_topics": {
+    "surface_area": {"category":"geography","format":"top_five_ranking","visual_profile":"geography_ranking","provider":"world_bank"},
+    "population": {"category":"geography","format":"top_five_ranking","visual_profile":"geography_ranking","provider":"world_bank"},
+    "gdp": {"category":"business_economy","format":"top_five_ranking","visual_profile":"data_comparison","provider":"world_bank"}
+  },
+  "planned_categories_are_not_yet_selectable": true
+}
