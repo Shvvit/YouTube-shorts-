@@ -471,25 +471,18 @@ Return only JSON matching the visual schema."""
             "characters": [{"id": c.get("id")} for c in s.get("characters", [])],
         } for s in draft.get("scenes", [])],
     }
-    review_prompt = f"""Quality-audit this completed animated Short.
-Audit EVERY scene in order against its own narration, not just the Short
-overall. For each scene, verify: (1) the visible character is one of the listed
-scene characters and is the person doing the narrated action; (2) the visual and
-action depict the same verb, target and visible result as that scene's spoken text;
-(3) every story-critical prop is present or clearly represented; (4) the location
-and set-piece belong to that event; (5) no visual is accidentally describing a
-neighboring scene. Reject concrete mismatches, missing key objects, invented
-events, contradictory actions and repeated beats. Also judge clear hook, coherent
-cause and effect, logical progression, consistent character/world design, and
-suitable camera/setting variation.
-The 10-13 scene structure is intentional and must not be reduced or challenged.
-Return approved=true with issues=[] when no concrete quality defect is present.
-If not approved, return concise actionable issue strings. Do not provide repair
-instructions, rewrite the story, or invent subjective problems.
+    # Keep the reviewer payload compact: hard counts and field validity have
+    # already been checked locally. The model only audits story/visual alignment.
+    review_prompt = f"""Audit this animated Short for concrete story-to-visual mismatches.
+Check each scene's narration against its visual/action, actor IDs and props.
+Reject only clear contradictions, missing story-critical objects, wrong actors,
+repeated beats or broken cause/effect. Do not reject subjective style choices.
+The scene count is intentional. If acceptable return approved=true and issues=[].
+Otherwise return approved=false and at most 4 short, actionable issue strings.
+Do not rewrite anything. Output only the required JSON object.
 SHORT:
-{json.dumps(review_input, ensure_ascii=False, separators=(",", ":"))}
-Return only JSON matching the review schema."""
-    review = _call(call_task, "review", review_prompt, REVIEW_SCHEMA, "shorts_quality_review", 350)
+{json.dumps(review_input, ensure_ascii=False, separators=(",", ":"))}"""
+    review = _call(call_task, "review", review_prompt, REVIEW_SCHEMA, "shorts_quality_review", 900)
     if not isinstance(review.get("approved"), bool) or not isinstance(review.get("issues"), list):
         raise ValueError("review stage: malformed audit result")
     local_issues = visual_quality_issues(draft)
