@@ -6,10 +6,12 @@ import json
 import re
 import sys
 import time
+from io import BytesIO
 from pathlib import Path
 from urllib.parse import quote
 
 import requests
+from PIL import Image, ImageFilter, ImageOps, ImageStat
 
 ROOT = Path(__file__).resolve().parent
 SHORT = ROOT / "short.json"
@@ -48,6 +50,56 @@ def score_match(query: str, title: str, tags: list[str], description: str = "", 
     if anchor_tokens and not (anchor_tokens & available):
         return 0
     return 4 * len(wanted & title_tokens) + 2 * len(wanted & tag_tokens) + len(wanted & description_tokens)
+
+
+def assess_image_quality(image_bytes: bytes) -> dict:
+    """Reject broken, tiny, nearly black/washed-out or visibly soft image assets."""
+    try:
+        with Image.open(BytesIO(image_bytes)) as source:
+            image = ImageOps.exif_transpose(source).convert("RGB")
+            width, height = image.size
+            gray = image.resize((128, 128)).convert("L")
+            stats = ImageStat.Stat(gray)
+            edges = ImageStat.Stat(gray.filter(ImageFilter.FIND_EDGES))
+            brightness = float(stats.mean[0])
+            contrast = float(stats.stddev[0])
+            edge_detail = float(edges.stddev[0])
+            accepted = (
+                min(width, height) >= 720
+                and 28.0 <= brightness <= 235.0
+                and contrast >= 24.0
+                and edge_detail >= 5.0
+            )
+            return {
+                "ok": accepted, "width": width, "height": height,
+                "brightness": round(brightness, 2),
+                "contrast": round(contrast, 2),
+                "edge_detail": round(edge_detail, 2),
+                "format": (source.format or "").lower(),
+            }
+    except (OSError, ValueError, Image.DecompressionBombError):
+        return {"ok": False, "reason": "unreadable_image"}
+
+
+def quality_checked_candidate(candidates: list[dict], limit: int = 8) -> dict | None:
+    """Choose the best relevant candidate that also passes a real pixel-quality check."""
+    for item in sorted(candidates, key=lambda candidate: candidate["score"], reverse=True)[:limit]:
+        try:
+            response = requests.get(item["url"], headers=HEADERS, timeout=(12, 45))
+            response.raise_for_status()
+            quality = assess_image_quality(response.content)
+            if not quality.get("ok"):
+                print(f"WARN: rejecting weak image asset {item.get('title') or item['url']} (quality={quality})")
+                continue
+            item["image_bytes"] = response.content
+            item["image_extension"] = {"jpeg": "jpg", "png": "png", "webp": "webp"}.get(
+                quality.get("format"), item.get("filetype", "jpg")
+            )
+            item["quality"] = quality
+            return item
+        except (requests.RequestException, ValueError) as exc:
+            print(f"WARN: candidate image could not be inspected: {exc}")
+    return None
 
 
 def get_json_with_backoff(url: str, params: dict, attempts: int = 4) -> dict:
@@ -104,7 +156,7 @@ def find_openverse_image(query: str, anchor: str = "") -> dict | None:
             })
     if not candidates:
         return None
-    return max(candidates, key=lambda item: item["score"])
+    return quality_checked_candidate(candidates)
 
 
 def find_commons_image(query: str, anchor: str = "") -> dict | None:
@@ -145,7 +197,7 @@ def find_commons_image(query: str, anchor: str = "") -> dict | None:
                 "score": match_score,
                 "filetype": "jpg" if info.get("mime") == "image/jpeg" else "png",
             })
-    return max(candidates, key=lambda item: item["score"]) if candidates else None
+    return quality_checked_candidate(candidates) if candidates else None
 
 
 def image_query_variants(query: str, anchor: str = "") -> list[str]:
@@ -236,15 +288,19 @@ def find_image(query: str, anchor: str = "") -> dict | None:
 
 
 def download_image(item: dict, index: int) -> str:
-    response = requests.get(item["url"], headers=HEADERS, timeout=(12, 60))
-    response.raise_for_status()
-    content_type = response.headers.get("Content-Type", "").split(";")[0].casefold()
-    extensions = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
-    extension = extensions.get(content_type)
-    if not extension or len(response.content) < 12_000:
-        raise ValueError(f"Downloaded asset is not a usable large image ({content_type}, {len(response.content)} bytes).")
+    content = item.get("image_bytes")
+    if content is None:
+        response = requests.get(item["url"], headers=HEADERS, timeout=(12, 60))
+        response.raise_for_status()
+        content = response.content
+    quality = assess_image_quality(content)
+    if not quality.get("ok") or len(content) < 12_000:
+        raise ValueError(f"Downloaded asset failed image quality checks: {quality}, {len(content)} bytes.")
+    extension = item.get("image_extension") or {"jpeg": "jpg", "png": "png", "webp": "webp"}.get(quality.get("format"))
+    if extension not in {"jpg", "png", "webp"}:
+        raise ValueError(f"Unsupported image format: {quality.get('format')}")
     filename = f"scene-{index:02d}.{extension}"
-    (ASSETS / filename).write_bytes(response.content)
+    (ASSETS / filename).write_bytes(content)
     return filename
 
 
@@ -366,6 +422,7 @@ def main() -> None:
                 "file": filename, "title": item["title"], "source": item["page_url"],
                 "license": item["license"], "license_url": item["license_url"],
                 "artist": item["artist"], "credit": item["credit"],
+                "image_quality": item.get("quality", {}),
             })
             assigned += 1
             print(f"Image {index}: {item['title']} ({item['license']}; match {item['score']})")
