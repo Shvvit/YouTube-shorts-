@@ -1,6 +1,6 @@
 import unittest
 
-from prepare_visuals import fallback_anchor, image_query_variants, score_match
+from prepare_visuals import MIN_RELEVANCE_SCORE, fallback_anchor, image_query_variants, score_match
 
 
 class VisualSearchTests(unittest.TestCase):
@@ -64,7 +64,7 @@ class VisualSearchTests(unittest.TestCase):
             "Frankfurt city centre",
             "Frankfurt",
         )
-        self.assertGreaterEqual(score, 4)
+        self.assertGreaterEqual(score, MIN_RELEVANCE_SCORE)
 
     def test_quality_gate_rejects_nearly_black_image(self):
         from io import BytesIO
