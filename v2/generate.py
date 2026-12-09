@@ -31,7 +31,7 @@ TOPICS = {
         "indicator": "AG.SRF.TOTL.K2",
         "year": "2024",
         "unit": "area",
-        "hook_default": "The world's five biggest countries",
+        "hook_default": "These countries are bigger than you think",
         "source_name": "World Bank API / FAO",
         "reason": "A universal geography ranking with directly comparable public data.",
     },
@@ -43,7 +43,7 @@ TOPICS = {
         "indicator": "SP.POP.TOTL",
         "year": "2024",
         "unit": "population",
-        "hook_default": "These countries hold most people",
+        "hook_default": "Nearly half the world lives in a few places",
         "source_name": "World Bank API",
         "reason": "A broad-interest ranking based on official population estimates.",
     },
@@ -55,7 +55,7 @@ TOPICS = {
         "indicator": "NY.GDP.MKTP.CD",
         "year": "2024",
         "unit": "gdp",
-        "hook_default": "The world's five biggest economies",
+        "hook_default": "A handful of countries dominate the world economy",
         "source_name": "World Bank API",
         "reason": "A broad-interest comparison using published GDP data.",
     },
@@ -124,9 +124,9 @@ def choose_topic(candidates: dict) -> tuple[str, str, str]:
             {
                 "role": "system",
                 "content": (
-                    "Write a short hook and outro for the exact supplied topic. "
+                    "Write a high-retention YouTube Shorts hook and outro for the exact supplied topic. "
                     "Do not change the topic, invent facts, values, rankings, countries or sources. "
-                    "Return JSON only with hook and outro. Hook <=8 words; outro <=9 words."
+                    "Avoid generic intros, school-report language and clickbait lies. Create an open loop. Return JSON only with hook and outro. Hook <=8 words; outro <=9 words. Outro should invite a comment, not ask a question whose answer was already shown."
                 ),
             },
             {
@@ -239,19 +239,39 @@ def format_value(value: float, unit: str) -> str:
 
 def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year: str, trends: dict):
     topic = TOPICS[topic_id]
-    scenes = [{"type": "hook", "text": hook, "seconds": 3.2}]
+    scenes = [{
+        "type": "hook", "text": hook, "seconds": 2.8,
+        "image_query": "planet Earth from space satellite view dramatic",
+        "highlight": hook.split()[-2:],
+    }]
     sources = []
-    narration = [hook.rstrip(".!?") + "."]
+    narration = [hook.rstrip(".!?") + "?"]
+    transitions = {
+        5: "Let's start at number five.",
+        4: "But the next one is even bigger.",
+        3: "Now we're getting into the giants.",
+        2: "And number two is almost in a league of its own.",
+        1: "And at number one, there's no contest.",
+    }
     for rank, record in zip(range(5, 0, -1), reversed(ranked)):
         value_text = format_value(record["value"], topic["unit"])
+        if topic["unit"] == "area":
+            visual_query = f"{record['country']} dramatic aerial landscape satellite view"
+        elif topic["unit"] == "population":
+            visual_query = f"{record['country']} crowded city skyline aerial view"
+        else:
+            visual_query = f"{record['country']} iconic city skyline business district aerial"
         scenes.append({
-            "type": "item",
-            "rank": rank,
-            "title": record["country"],
-            "text": value_text,
-            "seconds": 4.2,
+            "type": "item", "rank": rank, "title": record["country"],
+            "text": value_text, "seconds": 3.8 if rank > 1 else 4.4,
+            "image_query": visual_query, "highlight": record["country"],
         })
-        narration.append(f"At number {rank}, {record['country']}, with {value_text}.")
+        if rank == 5:
+            narration.append(f"First up, {record['country']}. {value_text}.")
+        elif rank == 1:
+            narration.append(f"Number one is {record['country']}, at {value_text}. That's more than any other country on Earth.")
+        else:
+            narration.append(f"{transitions[rank]} {record['country']}, with {value_text}.")
     for rank, record in enumerate(ranked, start=1):
         url = f"{WORLD_BANK}/country/{record['iso3']}/indicator/{topic['indicator']}?format=json&date={year}"
         sources.append({
@@ -263,8 +283,8 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
             "year": year,
             "raw_value": record["value"],
         })
-    scenes.append({"type": "end", "text": outro, "seconds": 3.0})
-    narration.append(outro.rstrip(".!?") + ".")
+    scenes.append({"type": "end", "text": outro, "seconds": 2.6, "image_query": "Earth horizon from space cinematic", "highlight": outro.split()[:2]})
+    narration.append(outro.rstrip(".!?") + "!")
     short = {
         "theme": "volt",
         "category": topic["category"],
