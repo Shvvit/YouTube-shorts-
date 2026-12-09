@@ -59,7 +59,7 @@ class DataFirstTests(unittest.TestCase):
             {"iso3": "BRA", "country": "Brazil", "value": 8_515_767, "year": "2024"},
         ]
         trends = {"trend_feed_available": True, "trends": []}
-        short, research = build_output(
+        short, research, narration = build_output(
             "surface_area", "The world's five biggest countries",
             "Which one surprised you?", ranked, "2024", trends
         )
@@ -70,6 +70,8 @@ class DataFirstTests(unittest.TestCase):
             ["Brazil", "China", "United States", "Canada", "Russia"],
         )
         self.assertEqual([s["rank"] for s in research["sources"]], [1, 2, 3, 4, 5])
+        self.assertIn("At number 5, Brazil", narration)
+        self.assertTrue(all(s["seconds"] >= 4 for s in items))
 
     def test_only_world_bank_sources_are_allowed(self):
         self.assertTrue(is_allowed_source("https://api.worldbank.org/v2/country/RUS/indicator/AG.SRF.TOTL.K2"))
