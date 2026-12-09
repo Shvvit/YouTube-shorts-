@@ -43,7 +43,7 @@ def main() -> None:
     if voice_seconds > video_seconds - 0.25:
         raise SystemExit(
             f"Voiceover ({voice_seconds:.2f}s) is longer than video ({video_seconds:.2f}s); "
-            "increase scene timing or shorten narration."
+            "reduce Piper length_scale slightly or shorten narration."
         )
     subprocess.run(
         [
