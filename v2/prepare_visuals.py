@@ -154,6 +154,26 @@ def image_query_variants(query: str, anchor: str = "") -> list[str]:
     folded = query.casefold()
     if "russian federation" in folded:
         variants.append(re.sub(r"russian federation", "Russia", query, flags=re.I))
+    # Topic-level aliases keep searches broad enough for Commons/Openverse while
+    # retaining the country-specific first query as the preferred result.
+    topic_aliases = [
+        (("electricity", "power lines"), ["electricity pylons power lines electrical grid", "power station electric grid rural electrification"]),
+        (("air pollution",), ["air pollution smog haze industrial emissions", "city smog particulate matter pollution"]),
+        (("life expectancy",), ["healthy ageing elderly people longevity", "older adults active healthy lifestyle"]),
+        (("co2 emissions",), ["carbon emissions smokestacks coal power plant", "industrial greenhouse gas emissions"]),
+        (("internet",), ["internet data center fiber optic cables", "global digital connectivity network cables"]),
+        (("renewable energy",), ["wind turbines solar panels hydroelectric dam", "renewable energy wind farm solar power"]),
+        (("forest share",), ["tropical rainforest forest canopy aerial", "dense forest aerial woodland"]),
+        (("urban population",), ["megacity dense skyline aerial", "urban city buildings aerial panorama"]),
+        (("population density",), ["crowded city high density apartment buildings", "dense urban housing aerial"]),
+        (("unemployment",), ["job seekers employment office workers", "people searching for jobs career center"]),
+        (("under-five mortality",), ["children healthcare pediatric hospital", "pediatric care child health clinic"]),
+        (("exporters",), ["container port shipping cargo logistics", "cargo ships shipping containers global trade"]),
+    ]
+    for needles, aliases in topic_aliases:
+        if all(term in folded for term in needles):
+            variants.extend(aliases)
+            break
     if anchor.casefold() == "siberia":
         variants.extend(["Siberia Russia taiga forest aerial", "Siberian wilderness Russia landscape"])
     elif anchor.casefold() == "amazon":
