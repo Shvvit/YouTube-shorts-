@@ -1,6 +1,6 @@
 import unittest
 
-from prepare_visuals import MIN_RELEVANCE_SCORE, fallback_anchor, image_query_variants, score_match
+from prepare_visuals import MIN_RELEVANCE_SCORE, fallback_anchor, image_query_variants, is_near_duplicate_title, score_match
 
 
 class VisualSearchTests(unittest.TestCase):
@@ -115,6 +115,11 @@ class VisualSearchTests(unittest.TestCase):
             "Frankfurt",
         )
         self.assertGreaterEqual(score, MIN_RELEVANCE_SCORE)
+
+    def test_near_duplicate_photo_series_titles_are_rejected(self):
+        used = {"Pacific Partnership 2022 conducts pediatric care at Solomon Islands National Referral Hospital (7401352).jpg"}
+        self.assertTrue(is_near_duplicate_title("Pacific Partnership 2022 conducts pediatric care at Solomon Islands National Referral Hospital (7401353).jpg", used))
+        self.assertFalse(is_near_duplicate_title("Aerial view of Singapore Marina Bay skyline.jpg", used))
 
     def test_quality_gate_rejects_nearly_black_image(self):
         from io import BytesIO
