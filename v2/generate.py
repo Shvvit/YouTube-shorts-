@@ -98,7 +98,7 @@ def select_topic_for_run(run_number: int | None, run_attempt: int = 1) -> str:
     if run_number is None or run_number < 1:
         return FALLBACK_TOPIC
     attempt = max(1, int(run_attempt))
-    index = (int(run_number) + attempt - 1) % len(topic_ids)
+    index = (int(run_number) + attempt) % len(topic_ids)
     return topic_ids[index]
 
 
