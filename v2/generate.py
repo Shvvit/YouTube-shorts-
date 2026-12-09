@@ -620,6 +620,18 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
             "Singapore": "Singapore", "Monaco": "Monaco",
             "Macao SAR, China": "Macau",
         }
+        exports_places = {
+            "France": "Marseille France container port aerial",
+            "United Kingdom": "Felixstowe United Kingdom container port",
+            "Germany": "Hamburg Germany container port aerial",
+            "United States": "Port of Los Angeles container terminal aerial",
+            "China": "Shanghai China container port aerial",
+        }
+        exports_anchors = {
+            "France": "Marseille", "United Kingdom": "Felixstowe",
+            "Germany": "Hamburg", "United States": "Los Angeles",
+            "China": "Shanghai",
+        }
         area_anchors = {
             "Brazil": "Amazon", "Canada": "Rockies", "Russia": "Siberia",
             "Russian Federation": "Siberia", "China": "Tibet", "United States": "Alaska",
@@ -647,6 +659,9 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
         elif topic_id == "population_density":
             detail = density_places.get(country, f"{country} dense city skyline aerial")
             visual_anchor = density_anchors.get(country, country)
+        elif topic_id == "exports":
+            detail = exports_places.get(country, f"{country} major seaport container terminal")
+            visual_anchor = exports_anchors.get(country, country)
         else:
             detail = topic.get("image_query", "science data visualization")
             visual_anchor = country if topic_id == "child_mortality" else ""
