@@ -13,6 +13,7 @@ EDITORIAL_TOPICS = {
         "format": "animal_fact_story",
         "visual_profile": "nature_explainer",
         "title": "Animals with unbelievable survival abilities",
+        "source_name": "Curated zoology sources",
         "reason": "A curated set of zoology facts with source links; no generated claims.",
         "stories": [
             {
@@ -55,6 +56,7 @@ EDITORIAL_TOPICS = {
         "format": "historical_technology_story",
         "visual_profile": "cinematic_history",
         "title": "Inventions that were centuries ahead of their time",
+        "source_name": "Museum and research-institution sources",
         "reason": "Historical technology stories based on museum and research-institution sources.",
         "stories": [
             {
@@ -97,6 +99,7 @@ EDITORIAL_TOPICS = {
         "format": "physics_explainer",
         "visual_profile": "scientific_diagram",
         "title": "Physics that looks impossible",
+        "source_name": "University and science reference sources",
         "reason": "Short visual explanations of established physical effects, with authoritative source links.",
         "stories": [
             {
