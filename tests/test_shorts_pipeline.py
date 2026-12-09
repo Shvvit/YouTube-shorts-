@@ -177,7 +177,7 @@ class GroqPipelineTests(unittest.TestCase):
         self.assertEqual(calls, [(5, 1250), (2, 800), (3, 950)])
         self.assertEqual(len(result["scenes"]), 5)
         self.assertEqual(result["scenes"][0]["visual"], "Distinct landmark and set details for beat 0.")
-        self.assertEqual(result["scenes"][-1]["visual"], "Distinct landmark and set details for beat 2.")
+        self.assertEqual(result["scenes"][-1]["visual"], "Distinct landmark and set details for beat 4.")
 
     def test_pipeline_calls_four_dedicated_tasks_and_merges_visuals(self):
         topic={"topic":"The impossible underwater garden","premise":"A hidden door opens beneath a staircase.",
