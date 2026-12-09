@@ -18,7 +18,7 @@ Draft-only: never uploads or publishes. Inspect research/review.md and verify ev
 
 ## Cost and license
 - Google Trends RSS: no API key or recurring fee.
-- Groq: existing free-tier account/secret; subject to current rate limits.
+- Groq: existing API secret; default model is the smaller GPT-OSS 20B. Use only the account's free quota; the code does not add a paid plan.
 - Remotion Shorts Skill: MIT code, pinned upstream revision. Remotion has separate licensing terms; intended for an individual creator. Check current terms before commercial/team-scale use.
 - No stock-video API, paid image API, or publishing service required.
 
