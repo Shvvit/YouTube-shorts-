@@ -2,13 +2,14 @@
 """Google Trends + Groq ranking draft generator. Standard library only; never uploads."""
 from __future__ import annotations
 import html, json, os, sys, urllib.error, urllib.parse, urllib.request
+import requests
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parent
-MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 FALLBACK_TOPICS = [
     "largest countries by total area", "most visited countries in the world",
@@ -114,26 +115,39 @@ def groq_generate(candidates):
             "gov.uk, science.org, nature.com, si.edu or guinnessworldrecords.com. Do not invent figures or citations."
         )
     }
-    body = {"model": MODEL, "temperature": 0.3, "max_tokens": 2200,
-            "response_format": {"type": "json_object"},
-            "messages": [
-                {"role": "system", "content": "You are a cautious research editor. Never invent statistics, rankings or citations."},
-                {"role": "user", "content": json.dumps(context, ensure_ascii=False)},
-            ]}
-    req = urllib.request.Request(GROQ_URL, data=json.dumps(body).encode(),
-        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"}, method="POST")
+    body = {
+        "model": MODEL,
+        "temperature": 0.3,
+        "max_completion_tokens": 2200,
+        "response_format": {"type": "json_object"},
+        "include_reasoning": False,
+        "reasoning_effort": "low",
+        "messages": [
+            {"role": "system", "content": "You are a cautious research editor. Never invent statistics, rankings or citations."},
+            {"role": "user", "content": json.dumps(context, ensure_ascii=False)},
+        ],
+    }
     try:
-        with urllib.request.urlopen(req, timeout=75) as response:
-            result = json.loads(response.read().decode())
-    except urllib.error.HTTPError as exc:
-        detail = exc.read().decode(errors="replace")[:1000]
-        raise RuntimeError(f"Groq HTTP {exc.code}: {detail}") from exc
-    except (OSError, json.JSONDecodeError) as exc:
-        raise RuntimeError(f"Groq request/response failed: {exc}") from exc
+        response = requests.post(
+            GROQ_URL,
+            json=body,
+            headers={"Authorization": f"Bearer {key}", "User-Agent": "OpenAI/Python Shvvit-Rankings/1.0"},
+            timeout=(15, 90),
+        )
+    except requests.RequestException as exc:
+        raise RuntimeError(f"Groq network request failed: {exc}") from exc
+    if response.status_code != 200:
+        detail = response.text[:1200]
+        if response.status_code == 403 and "1010" in detail:
+            raise RuntimeError("Groq edge security returned HTTP 403 (Cloudflare 1010). This is a network/IP block, not a script-format error; the workflow cannot reach Groq from this runner.")
+        raise RuntimeError(f"Groq HTTP {response.status_code}: {detail}")
     try:
-        return validate_payload(json.loads(result["choices"][0]["message"]["content"]))
-    except (KeyError, IndexError, TypeError, json.JSONDecodeError) as exc:
+        result = response.json()
+        content = result["choices"][0]["message"]["content"]
+        payload = json.loads(content)
+    except (ValueError, KeyError, IndexError, TypeError) as exc:
         raise RuntimeError("Groq returned invalid or incomplete JSON") from exc
+    return validate_payload(payload)
 
 def main():
     candidates = collect_topic_candidates()
