@@ -608,7 +608,7 @@ def render_animation(data, voice_parts, work, seed):
             page.wait_for_function("window.__ready===true", timeout=60000)
             page.evaluate("tl => setup(tl)", timeline)
             ff_log_path = work / "ffmpeg-render.log"
-            with ff_log_path.open("wb") as ff_log:
+            with ff_log_path.open("w+b") as ff_log:
                 ff = subprocess.Popen(
                     ["ffmpeg", "-y", "-f", "image2pipe", "-framerate", str(ANIM_FPS), "-vcodec", "png", "-i", "-",
                      "-vf", f"scale={W}:{H}:flags=lanczos,setsar=1,format=yuv420p", "-c:v", "libx264",
