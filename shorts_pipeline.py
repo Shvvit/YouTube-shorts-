@@ -298,6 +298,22 @@ def visual_quality_issues(data):
 
 
 
+def repair_physical_staging_locally(data):
+    """Apply deterministic placement fixes for doors and clocks."""
+    for scene in data.get("scenes", []):
+        issues = scene_physical_issues(scene, 0)
+        visual = str(scene.get("visual", "")).strip()
+        if not visual:
+            continue
+        if any("door has no wall/frame/hinge placement" in issue for issue in issues):
+            words = visual.split()
+            scene["visual"] = " ".join(words[:15]).rstrip(".,;:") + ", door set into a wall with visible frame and hinges."
+        elif any("clock scale or mounting is unclear" in issue for issue in issues):
+            words = visual.split()
+            scene["visual"] = " ".join(words[:23]).rstrip(".,;:") + ", small wall-mounted clock."
+    return data
+
+
 def generate_visual_design(call_task, visual_prompt, visual_input, logger=print):
     """Generate scene visuals in bounded batches, shrinking only failed batches.
 
@@ -616,6 +632,7 @@ Current validated Short:
             scene["camera"] = choose_camera(visual_scene, index)
         normalize_script_visuals(repaired)
         validate_script(repaired)
+        repair_physical_staging_locally(repaired)
         remaining = visual_quality_issues(repaired)
         if remaining:
             raise ValueError("Scenariusz nadal nie przechodzi lokalnej kontroli wizualnej: " + "; ".join(remaining[:5]))
