@@ -24,6 +24,7 @@ HEADERS = {
     "Accept": "application/json",
 }
 ALLOWED_LICENSES = {"by", "by-sa", "cc0", "pdm"}
+MIN_RELEVANCE_SCORE = 8
 STOP_WORDS = {
     "a", "an", "and", "of", "the", "from", "view", "aerial", "photo",
     "photograph", "image", "dramatic", "cinematic", "beautiful", "large",
@@ -141,7 +142,7 @@ def find_openverse_image(query: str, anchor: str = "") -> dict | None:
         description = str(item.get("attribution") or "")
         match_score = score_match(query, title, tags, description, anchor)
         image_url = item.get("url")
-        if image_url and match_score >= 4:
+        if image_url and match_score >= MIN_RELEVANCE_SCORE:
             candidates.append({
                 "provider": "Openverse",
                 "title": title,
@@ -184,7 +185,7 @@ def find_commons_image(query: str, anchor: str = "") -> dict | None:
         tags = [str(x) for x in (page.get("categories") or [])]
         match_score = score_match(query, title, tags, description, anchor)
         thumb = info.get("thumburl") or info.get("url")
-        if thumb and match_score >= 4:
+        if thumb and match_score >= MIN_RELEVANCE_SCORE:
             candidates.append({
                 "provider": "Wikimedia Commons",
                 "title": title,
