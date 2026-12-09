@@ -874,5 +874,47 @@ window.frame=function(t){
   renderer.render(scene,camera);
   return;
 };
+
+// Renderer-aware visibility telemetry. It measures projected character bounds and
+// verifies that a camera ray reaches the character rather than only the background.
+window.__getQAFrame=function(t){
+  scene.updateMatrixWorld(true);
+  camera.updateMatrixWorld(true);
+  const raycaster=new THREE.Raycaster();
+  const belongs=(object,root)=>{for(let node=object;node;node=node.parent){if(node===root)return true;}return false;};
+  const pointVisible=(point,root)=>{
+    const projected=point.clone().project(camera);
+    if(projected.z < -1 || projected.z > 1 || Math.abs(projected.x)>1 || Math.abs(projected.y)>1)return false;
+    raycaster.setFromCamera(new THREE.Vector2(projected.x,projected.y),camera);
+    const hits=raycaster.intersectObjects(scene.children,true);
+    return hits.length>0 && belongs(hits[0].object,root);
+  };
+  const entries=chars.map((ch,index)=>{
+    const bounds=new THREE.Box3().setFromObject(ch.root);
+    if(bounds.isEmpty())return {index,visible:false,inFrame:false,coverage:0};
+    const corners=[];
+    for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z]){
+      corners.push(new THREE.Vector3(x,y,z).project(camera));
+    }
+    const front=corners.filter(p=>p.z>=-1&&p.z<=1);
+    if(!front.length)return {index,visible:false,inFrame:false,coverage:0};
+    const xs=front.map(p=>(p.x+1)/2),ys=front.map(p=>(1-p.y)/2);
+    const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
+    const clippedWidth=Math.max(0,Math.min(1,right)-Math.max(0,left));
+    const clippedHeight=Math.max(0,Math.min(1,bottom)-Math.max(0,top));
+    const coverage=clippedWidth*clippedHeight;
+    const inFrame=right>0&&left<1&&bottom>0&&top<1;
+    const center=bounds.getCenter(new THREE.Vector3());
+    const head=ch.head.getWorldPosition(new THREE.Vector3());
+    const visible=inFrame&&coverage>0.0005&&(pointVisible(head,ch.root)||pointVisible(center,ch.root));
+    return {index,visible,inFrame,coverage:Number(coverage.toFixed(6))};
+  });
+  return {
+    time:Number(t.toFixed(3)),
+    sceneIndex:cur,
+    expectedCharacters:chars.length,
+    characters:entries
+  };
+};
 window.__ready=true;
 </script></body></html>
