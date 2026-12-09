@@ -685,7 +685,7 @@ function buildStoryVisual(sc){
     }
     const pulse=box(storyGroup,3.8,0.08,0.08,'#65efff',3.0,0.65,-4.4,{emit:1.2,rough:0.2});
     storyMotion.push(t=>{pulse.scale.x=0.75+0.35*Math.sin(t*3);pulse.material=mat(t%2?'#65efff':'#f04f83',0.2,1.2);});
-  } else if(/library|bookshelf|book|reference|archive/.test(words)){
+  } else if(/bookshelf|book|reference|archive/.test(words)){
     addBox(3.4,0.18,1.7,'#80583d',3.0,1.0,-4.2,{r:0.06});
     addBox(1.05,0.14,0.82,'#294f8b',3.0,1.42,-4.2,{r:0.04,rough:0.35});
     addBox(0.92,0.08,0.72,'#f1e4c7',3.0,1.54,-4.2,{r:0.02});
