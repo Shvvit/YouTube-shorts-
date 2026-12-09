@@ -328,8 +328,15 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
                 "ratio": round(ratio, 4),
             },
         })
-        rank_word = {5: "Five", 4: "Four", 3: "Three", 2: "Two", 1: "Number one"}[rank]
-        narration.append(f"{rank_word}: {record['country']}. {spoken_value(record['value'], topic['unit'])}.")
+        value_spoken = spoken_value(record["value"], topic["unit"])
+        narration_line = {
+            5: f"Starting at five, {record['country']} with {value_spoken}.",
+            4: f"Next is {record['country']}, at {value_spoken}.",
+            3: f"In third place, {record['country']} with {value_spoken}.",
+            2: f"Second is {record['country']}, at {value_spoken}.",
+            1: f"And at number one, {record['country']}, with {value_spoken}.",
+        }[rank]
+        narration.append(narration_line)
     if topic["unit"] == "gdp" and top["value"] > second["value"] + third["value"]:
         narration.append(f"That's more than {second['country']} and {third['country']} combined.")
     for rank, record in enumerate(ranked, start=1):
