@@ -22,6 +22,7 @@ class SubjectVisibilityReport:
     visible_samples: int
     warning_samples: int
     duration: float
+    checked_interactions: int = 0
 
 
 def _finite_number(value: Any, label: str) -> float:
@@ -58,6 +59,7 @@ def validate_character_visibility_manifest(
     previous_time = -1.0
     visible_samples = 0
     warning_samples = 0
+    checked_interactions = 0
     for index, sample in enumerate(samples):
         if not isinstance(sample, dict):
             raise SubjectVisibilityError(f"sample {index} is not an object")
@@ -89,7 +91,25 @@ def validate_character_visibility_manifest(
         visible_samples += 1
         if visible < expected:
             warning_samples += 1
-    return SubjectVisibilityReport(len(samples), visible_samples, warning_samples, duration)
+        if "interactions" in sample:
+            interactions = sample["interactions"]
+            if not isinstance(interactions, list):
+                raise SubjectVisibilityError(f"sample {index} interactions must be a list")
+            for interaction_index, interaction in enumerate(interactions):
+                label = f"sample {index} interaction {interaction_index}"
+                if not isinstance(interaction, dict):
+                    raise SubjectVisibilityError(f"{label} must be an object")
+                if not isinstance(interaction.get("visible"), bool) or not isinstance(interaction.get("inFrame"), bool):
+                    raise SubjectVisibilityError(f"{label} has invalid visibility metadata")
+                distance = _finite_number(interaction.get("distance"), f"{label} distance")
+                if distance < 0:
+                    raise SubjectVisibilityError(f"{label} distance cannot be negative")
+                if not interaction["inFrame"] or not interaction["visible"]:
+                    raise SubjectVisibilityError(f"held prop is not visible at {timestamp:.2f}s")
+                if distance > 0.28:
+                    raise SubjectVisibilityError(f"hand-to-prop contact is broken at {timestamp:.2f}s")
+                checked_interactions += 1
+    return SubjectVisibilityReport(len(samples), visible_samples, warning_samples, duration, checked_interactions)
 
 
 def require_character_visibility(
