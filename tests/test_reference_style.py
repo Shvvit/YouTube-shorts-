@@ -62,6 +62,11 @@ class ReferenceStyleContractTests(unittest.TestCase):
         self.assertIn("wrong actors", source)
         self.assertIn("missing story-critical objects", source)
 
+    def test_held_prop_visibility_raycast_targets_the_prop_not_actor(self):
+        source = (ROOT / "engine.html").read_text(encoding="utf-8")
+        self.assertIn("pointVisible(objectCenter,ch.heldProp)", source)
+        self.assertNotIn("pointVisible(objectCenter,ch.root)", source)
+
     def test_camera_tracks_scene_subject_and_keeps_vertical_framing_stable(self):
         source = (ROOT / "engine.html").read_text(encoding="utf-8")
         self.assertIn("const focusChars=chars.slice(0,cam==='wide'?4:cam==='medium'?2:1)", source)
