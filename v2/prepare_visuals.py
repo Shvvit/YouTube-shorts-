@@ -164,6 +164,20 @@ def image_query_variants(query: str, anchor: str = "") -> list[str]:
         variants.append("Tibet China plateau mountains aerial")
     elif anchor.casefold() == "alaska":
         variants.append("Alaska USA wilderness aerial")
+    elif anchor.casefold() == "karachi":
+        variants.extend(["Karachi Pakistan city skyline aerial", "Karachi city Pakistan aerial view"])
+    elif anchor.casefold() == "shanghai":
+        variants.extend(["Shanghai China Pudong skyline at night", "Shanghai China city skyline aerial"])
+    elif anchor.casefold() == "jakarta":
+        variants.append("Jakarta Indonesia city skyline aerial")
+    elif anchor.casefold() == "mumbai":
+        variants.append("Mumbai India city skyline aerial")
+    elif anchor.casefold() == "tokyo":
+        variants.append("Tokyo Japan city skyline at night")
+    elif anchor.casefold() == "frankfurt":
+        variants.append("Frankfurt Germany skyline river Main")
+    elif anchor.casefold() == "new york":
+        variants.append("Manhattan New York City skyline aerial")
     # Keep order and avoid duplicate requests.
     return list(dict.fromkeys(" ".join(item.split()) for item in variants if item.strip()))
 
