@@ -59,6 +59,14 @@ TOPICS = {
         "source_name": "World Bank API",
         "reason": "A broad-interest comparison using published GDP data.",
     },
+    "nasa_apod": {
+        "category": "science_space", "format": "surprising_fact", "visual_profile": "space_scale",
+        "title": "A surprising view of the universe", "provider": "nasa_apod", "unit": "editorial",
+        "hook_default": "NASA captured something extraordinary",
+        "source_name": "NASA Astronomy Picture of the Day",
+        "reason": "A daily astronomy feature with a NASA-published explanation and original source link.",
+        "image_query": "NASA space telescope nebula galaxy deep space",
+    },
     "earthquakes": {
         "category": "science_space",
         "format": "top_five_ranking",
@@ -256,6 +264,77 @@ def fetch_earthquake_rows() -> list[dict]:
     if payload.get("type") != "FeatureCollection" or not isinstance(payload.get("features"), list):
         raise RuntimeError("USGS returned an unexpected earthquake feed format.")
     return payload["features"]
+
+
+
+def fetch_nasa_apod() -> dict:
+    """Fetch a recent NASA APOD image post from the current official WordPress API."""
+    url = "https://science.nasa.gov/wp-json/wp/v2/apod-basic"
+    response = requests.get(url, params={"count": 10},
+        headers={"User-Agent": "ShvvitScienceShorts/1.0", "Accept": "application/json"},
+        timeout=(15, 45))
+    response.raise_for_status()
+    payload = response.json()
+    items = payload if isinstance(payload, list) else [payload]
+    for item in items:
+        if not isinstance(item, dict) or item.get("media_type") != "image":
+            continue
+        title = html.unescape(str(item.get("title") or "")).strip()
+        explanation = str(item.get("explanation") or "").strip()
+        permalink = str(item.get("permalink") or item.get("url") or "").strip()
+        image_url = str(item.get("hdurl") or item.get("image_url") or "").strip()
+        if title and explanation and permalink.startswith("https://science.nasa.gov/") and image_url.startswith("https://"):
+            return {"title": title, "explanation": explanation, "url": permalink,
+                "image_url": image_url, "date": str(item.get("date") or ""),
+                "copyright": str(item.get("copyright") or "").strip()}
+    raise RuntimeError("NASA APOD returned no usable image posts; video/iframe posts are skipped.")
+
+
+def apod_caption_excerpt(explanation: str, max_words: int = 20) -> str:
+    """Keep only a short attributed source excerpt; never turn a long article into narration."""
+    clean = html.unescape(re.sub(r"<[^>]+>", " ", str(explanation)))
+    clean = re.sub(r"[ \\t\\r\\n]+", " ", clean).strip()
+    first_sentence = re.split(r"(?<=[.!?])\\s+", clean, maxsplit=1)[0]
+    words = first_sentence.split()
+    if not words:
+        raise ValueError("NASA APOD explanation is empty after cleanup.")
+    return " ".join(words[:max_words]).rstrip(" ,;:")
+
+
+def build_nasa_apod_output(item: dict, outro: str, trends: dict):
+    """Build a short astronomy discovery with NASA's title, short excerpt and source link."""
+    title = item["title"].strip()
+    excerpt = apod_caption_excerpt(item["explanation"])
+    date = item.get("date") or "latest NASA feature"
+    hook = "NASA captured something extraordinary"
+    visual_query = f"{title} space astronomy telescope"
+    scenes = [
+        {"type": "hook", "text": hook, "seconds": 3.0, "visual_subject": "NASA astronomy discovery",
+         "image_query": visual_query, "highlight": ["NASA", "extraordinary"]},
+        {"type": "item", "rank": 1, "title": title, "text": excerpt, "seconds": 7.5,
+         "visual_subject": title, "image_query": visual_query, "highlight": title.split()[:3]},
+        {"type": "end", "text": outro, "seconds": 3.0, "visual_subject": "Deep space stars and galaxies",
+         "reuse_hook_visual": True, "highlight": outro.split()[:2]},
+    ]
+    narration = f"{hook}. NASA's Astronomy Picture of the Day: {title}. {excerpt}. {outro.rstrip('.!?')}!"
+    source = {"rank": 1, "claim": f"{title} ({date})",
+        "source_name": "NASA Astronomy Picture of the Day", "url": item["url"], "date": date}
+    research = {
+        "topic": title, "category": "science_space", "format": "surprising_fact",
+        "visual_profile": "space_scale", "reason": TOPICS["nasa_apod"]["reason"],
+        "source_name": "NASA Astronomy Picture of the Day", "time_window": date,
+        "sources": [source], "source_excerpt": excerpt, "image_url": item.get("image_url"),
+        "image_credit": item.get("copyright") or "NASA APOD; see original post for image credit",
+        "trend_basis": "Google Trends is a weak topic signal only; topic and source text come from NASA.",
+        "trend_feed_available": trends["trend_feed_available"], "trend_candidates_used": trends["trends"][:12],
+        "created_at_utc": datetime.now(timezone.utc).isoformat(),
+        "review_status": "DRAFT — verify NASA post, image credit and excerpt before publication",
+    }
+    short = {"theme": "volt", "category": "science_space", "format": "surprising_fact",
+        "visualProfile": "space_scale", "font": "Poppins", "progress": True, "handle": "@Shvvit",
+        "footer": "Source: NASA Astronomy Picture of the Day", "highlightStyle": "box",
+        "sfx": True, "scenes": scenes}
+    return short, research, narration
 
 
 def rank_earthquakes(features: list[dict], limit: int = 5) -> list[dict]:
@@ -603,6 +682,10 @@ def main():
         ranked = rank_earthquakes(fetch_earthquake_rows())
         year = datetime.now(timezone.utc).strftime("%Y-%m-%d")
         short, research, narration = build_earthquake_output(hook, outro, ranked, candidates)
+    elif topic.get("provider") == "nasa_apod":
+        item = fetch_nasa_apod()
+        year = item.get("date") or datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        short, research, narration = build_nasa_apod_output(item, outro, candidates)
     else:
         countries = fetch_country_metadata()
         year = topic["year"]
