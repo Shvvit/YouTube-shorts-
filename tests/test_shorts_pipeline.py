@@ -179,6 +179,48 @@ class GroqPipelineTests(unittest.TestCase):
         self.assertEqual(result["scenes"][0]["visual"], "Distinct landmark and set details for beat 0.")
         self.assertEqual(result["scenes"][-1]["visual"], "Distinct landmark and set details for beat 4.")
 
+    def test_incomplete_visual_scene_is_split_and_retried(self):
+        scenes = [
+            {"text": "spoken beat one", "characters": [{"id": "maya"}], "props": []},
+            {"text": "spoken beat two", "characters": [{"id": "maya"}], "props": []},
+        ]
+        visual_input = {"topic": {"topic": "test"}, "cast": [], "scenes": scenes}
+        calls = []
+
+        def fake_call(task, prompt, schema, name, tokens):
+            payload = json.loads(prompt.split("Input:\\n", 1)[1].split(
+                "\\nReturn only JSON", 1
+            )[0])
+            batch = payload["scenes"]
+            calls.append(len(batch))
+            if len(calls) == 1:
+                return json.dumps({
+                    "world": "A consistent test world",
+                    "visual_style": "Roblox cinematic",
+                    "scenes": [
+                        {"visual": "Maya stands beside the first landmark.",
+                         "action": "Maya points toward the first landmark."},
+                        {"visual": "Maya sees the second landmark."},
+                    ],
+                })
+            beat = "one" if batch[0]["text"].endswith("one") else "two"
+            return json.dumps({
+                "world": "A consistent test world",
+                "visual_style": "Roblox cinematic",
+                "scenes": [{
+                    "visual": f"Maya stands beside the {beat} landmark.",
+                    "action": f"Maya points toward the {beat} landmark.",
+                }],
+            })
+
+        result = generate_visual_design(
+            fake_call, "Direct the story.\\nInput:\\n{}\\nReturn only JSON.",
+            visual_input, logger=lambda *_: None,
+        )
+        self.assertEqual(calls, [2, 1, 1])
+        self.assertEqual(len(result["scenes"]), 2)
+        self.assertTrue(all(scene.get("action") for scene in result["scenes"]))
+
     def test_pipeline_calls_four_dedicated_tasks_and_merges_visuals(self):
         topic={"topic":"The impossible underwater garden","premise":"A hidden door opens beneath a staircase.",
                "hook":"What if a basement door opened into an ocean?","genre":"fantasy mystery",
