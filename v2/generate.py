@@ -17,6 +17,8 @@ from urllib.parse import urlparse
 
 import requests
 
+from editorial_facts import EDITORIAL_TOPICS, build_editorial_output
+
 ROOT = Path(__file__).resolve().parent
 MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
@@ -79,6 +81,9 @@ TOPICS = {
         "source_name": "USGS Earthquake Hazards Program",
         "reason": "A live science ranking computed from the USGS earthquake GeoJSON feed; magnitude and event links come directly from USGS.",
     },
+    "animal_survival": {"category":"animals_nature","format":"animal_fact_story","visual_profile":"nature_explainer","title":"Animals with unbelievable survival abilities","provider":"editorial","unit":"editorial","hook_default":"Nature has some unbelievable survival tricks","source_name":"Curated zoology sources","reason":"Source-backed animal adaptations."},
+    "forgotten_inventions": {"category":"history_technology","format":"historical_technology_story","visual_profile":"cinematic_history","title":"Inventions centuries ahead of their time","provider":"editorial","unit":"editorial","hook_default":"These inventions were ahead of their time","source_name":"Museum and research sources","reason":"Source-backed history of technology."},
+    "counterintuitive_physics": {"category":"science_space","format":"physics_explainer","visual_profile":"scientific_diagram","title":"Physics that looks impossible","provider":"editorial","unit":"editorial","hook_default":"Physics is stranger than it looks","source_name":"University physics sources","reason":"Source-backed visual physics explainers."},
     "life_expectancy": {"category":"human_body","format":"top_five_ranking","visual_profile":"data_comparison","title":"Countries with the highest life expectancy","indicator":"SP.DYN.LE00.IN","year":"2023","unit":"years","hook_default":"Where do people live the longest?","source_name":"World Bank API","reason":"Comparable national life expectancy estimates.","image_query":"elderly people active healthy longevity"},
     "co2_per_capita": {"category":"environment","format":"top_five_ranking","visual_profile":"animated_chart","title":"Countries with the highest CO2 emissions per person","indicator":"EN.ATM.CO2E.PC","year":"2023","unit":"co2","hook_default":"Who emits the most carbon per person?","source_name":"World Bank API","reason":"Per-capita CO2 emissions from a comparable international dataset.","image_query":"industrial smokestacks city air pollution"},
     "internet_users": {"category":"technology_ai","format":"top_five_ranking","visual_profile":"data_comparison","title":"Countries where the most people use the internet","indicator":"IT.NET.USER.ZS","year":"2023","unit":"percent","hook_default":"Which countries are almost fully online?","source_name":"World Bank API","reason":"Share of the population using the internet.","image_query":"global internet network digital connectivity"},
@@ -759,7 +764,10 @@ def main():
     topic_id, hook, outro = choose_topic(candidates)
     print(f"Topic rotation: run={run_number or 'local'} attempt={run_attempt}; selected={topic_id}")
     topic = TOPICS[topic_id]
-    if topic.get("provider") == "usgs":
+    if topic.get("provider") == "editorial":
+        short, research, narration = build_editorial_output(topic_id, int(run_number or 1), outro, candidates)
+        year = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    elif topic.get("provider") == "usgs":
         ranked = rank_earthquakes(fetch_earthquake_rows())
         year = datetime.now(timezone.utc).strftime("%Y-%m-%d")
         short, research, narration = build_earthquake_output(hook, outro, ranked, candidates)
