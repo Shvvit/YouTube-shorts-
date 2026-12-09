@@ -17,6 +17,16 @@ class VisualSearchTests(unittest.TestCase):
         self.assertIn("Karachi Pakistan city skyline aerial", karachi)
         self.assertIn("Shanghai China Pudong skyline at night", shanghai)
 
+    def test_new_topic_families_have_broad_image_fallbacks(self):
+        electricity = image_query_variants(
+            "Central African Republic rural village electricity power lines at dusk"
+        )
+        pollution = image_query_variants("India countries with highest fine-particle air pollution")
+        renewables = image_query_variants("Denmark countries powered most by renewable energy")
+        self.assertIn("electricity pylons power lines electrical grid", electricity)
+        self.assertIn("air pollution smog haze industrial emissions", pollution)
+        self.assertIn("wind turbines solar panels hydroelectric dam", renewables)
+
     def test_anchor_rejects_a_different_city_even_if_topic_words_overlap(self):
         score = score_match(
             "New York Wall Street skyline",
