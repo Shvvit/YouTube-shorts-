@@ -222,6 +222,12 @@ class DataFirstTests(unittest.TestCase):
         self.assertEqual(research["sources"][0]["url"], item["url"])
         self.assertIn("Pillars of Creation", narration)
         self.assertIn("NASA, ESA", research["image_credit"])
+    def test_nasa_apod_is_registered_as_non_ranking_topic(self):
+        topic = TOPICS["nasa_apod"]
+        self.assertEqual(topic["provider"], "nasa_apod")
+        self.assertEqual(topic["format"], "surprising_fact")
+        self.assertEqual(topic["category"], "science_space")
+
 
 if __name__ == "__main__":
     unittest.main()
