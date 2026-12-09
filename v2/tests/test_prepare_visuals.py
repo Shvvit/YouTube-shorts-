@@ -46,6 +46,16 @@ class VisualSearchTests(unittest.TestCase):
         )
         self.assertEqual(score, 0)
 
+    def test_single_generic_word_is_not_a_valid_visual_match(self):
+        score = score_match(
+            "Guinea-Bissau wind turbines solar panels renewable energy",
+            "File: Artificial welling hydroelectric energy diagram",
+            [],
+            "",
+            "",
+        )
+        self.assertLess(score, MIN_RELEVANCE_SCORE)
+
     def test_valid_anchor_and_location_are_scored(self):
         score = score_match(
             "Germany Frankfurt skyline",
