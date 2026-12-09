@@ -35,6 +35,10 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install lightweight API client
+        working-directory: v2
+        run: python -m pip install -r requirements.txt
+
       - name: Run isolated v2 tests
         working-directory: v2
         run: python -m unittest discover -s tests -v
