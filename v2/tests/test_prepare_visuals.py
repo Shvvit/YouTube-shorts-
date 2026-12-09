@@ -92,6 +92,12 @@ class VisualSearchTests(unittest.TestCase):
         self.assertTrue(result["ok"], result)
         self.assertGreaterEqual(result["width"], 720)
 
+    def test_minimum_visual_relevance_requires_more_than_one_generic_overlap(self):
+        weak = score_match("country wind turbines solar renewable energy", "hydroelectric energy diagram", [], "")
+        strong = score_match("wind turbines solar panels renewable energy", "wind turbines solar panels renewable energy farm", [], "")
+        self.assertLess(weak, MIN_RELEVANCE_SCORE)
+        self.assertGreaterEqual(strong, MIN_RELEVANCE_SCORE)
+
 
 if __name__ == "__main__":
     unittest.main()
