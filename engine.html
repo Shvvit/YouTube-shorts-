@@ -107,6 +107,33 @@ function faceTexture(expr){
   const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;faceCache.set(expr,t);return t;
 }
 
+function normalizeExpression(value){
+  const key=String(value||'').toLowerCase().trim();
+  const aliases={afraid:'scared',fearful:'scared',surprised:'shocked',surprise:'shocked',
+    happy:'happy',joy:'laugh',confident:'smug',disgusted:'angry',worried:'scared'};
+  const mapped=aliases[key]||key;
+  return ['laugh','shocked','scared','angry','sad','smug','confused','neutral'].includes(mapped)?mapped:'happy';
+}
+function setFaceExpression(ch,value){
+  const next=normalizeExpression(value);
+  if(ch.expr===next)return;
+  ch.expr=next;
+  ch.face.material.map=faceTexture(next);
+  ch.face.material.needsUpdate=true;
+}
+function inferSceneExpression(text, fallback='neutral'){
+  const value=String(text||'').toLowerCase();
+  if(/\\b(laugh|laughs|laughing|grin|grins|giggle|giggles|hilarious|excited|celebrat|cheer|win|wins)\\b/.test(value))return 'laugh';
+  if(/\\b(cry|cries|crying|weep|weeps|sad|heartbroken|disappoint|disappointed|lost)\\b/.test(value))return 'sad';
+  if(/\\b(terrified|scared|fear|afraid|panic|panics|danger|threat|monster|chase|chased)\\b/.test(value))return 'scared';
+  if(/\\b(shock|shocked|surprise|surprised|gasp|gasps|astonished|suddenly|reveals|discovers|unbelievable)\\b/.test(value))return 'shocked';
+  if(/\\b(angry|anger|furious|rage|shouts|yells|argue|argues|betray|betrayed)\\b/.test(value))return 'angry';
+  if(/\\b(confused|confusion|puzzled|wonder|mystery|question|doesn't understand)\\b/.test(value))return 'confused';
+  if(/\\b(smug|confident|proud|clever|trick|tricked|secret plan)\\b/.test(value))return 'smug';
+  if(/\\b(smile|smiles|happy|happily|friend|thanks|thank you)\\b/.test(value))return 'happy';
+  return fallback;
+}
+
 // ----------------------------------------------------------- postacie ----
 const POSES = {
   idle:{A:[0,6],B:[0,6]}, wave:{A:[0,6],B:[-10,150]}, talk:{A:[0,6],B:[-35,40]}, offer:{A:[0,6],B:[-62,48]}, receive:{A:[-62,-48],B:[0,6]}, point:{A:[0,6],B:[-80,15]},
@@ -763,13 +790,12 @@ function buildScene(i){
   const handoffScene=list.length===2&&portableKinds.has(handoffKind)&&/\b(give|gives|giving|gave|hand over|hands over|handing|pass|passes|passing|offer|offers|offering|receive|receives|receiving)\b/.test(interactionCue);
   sc._handoffScene=handoffScene;
   const interactionScene=list.length===2&&(/\b(talk|talks|talking|speak|speaks|speaking|ask|asks|asked|tell|tells|told|argue|argues|arguing|confront|confronts|meet|meets|greet|greets|whisper|whispers|warn|warns)\b/.test(sceneCue)||handoffScene);
-  let inferredExpression=null;
-  if(/\b(laugh|laughs|laughing|grin|grins|giggle|giggles)\b/.test(sceneCue))inferredExpression='laugh';
-  else if(/\b(cry|cries|crying|weep|weeps|sad|heartbroken)\b/.test(sceneCue))inferredExpression='sad';
-  else if(/\b(terrified|scared|fear|afraid|panic|panics)\b/.test(sceneCue))inferredExpression='scared';
-  else if(/\b(shock|shocked|surprise|surprised|gasp|gasps|astonished)\b/.test(sceneCue))inferredExpression='shocked';
-  else if(/\b(angry|anger|furious|rage|shouts|yells)\b/.test(sceneCue))inferredExpression='angry';
-  else if(/\b(confused|confusion|puzzled|wonder)\b/.test(sceneCue))inferredExpression='confused';
+  const sceneEmotionText=[sceneCue,sc.text||''].join(' ');
+  const inferredExpression=inferSceneExpression(sceneEmotionText,'neutral');
+  const revealEmotion=/\b(reveal|reveals|discover|discovers|opens|appears|uncover|uncovers|finds|find)\b/.test(sceneCue)
+    ?'shocked':null;
+  const payoffEmotion=/\b(save|saves|rescue|rescues|win|wins|escape|escapes|success|solves|solved)\b/.test(sceneCue)
+    ?'laugh':null;
   list.forEach((c,k)=>{const ch=makeChar(c,group),x=xs[k]??0;
     if(handoffScene&&ch.pose==='idle')ch.pose=k===0?'offer':'receive';
     else if(interactionScene&&k===0&&ch.pose==='idle'&&/\b(talk|talks|talking|speak|speaks|speaking|ask|asks|asked|tell|tells|told|argue|argues|arguing|confront|confronts|whisper|whispers)\b/.test(sceneCue))ch.pose='talk';
@@ -786,15 +812,27 @@ function buildScene(i){
       else if(/\b(fall|falls|trip|trips|collapse|collapses)\b/.test(sceneAction))ch.pose='sad';
       else if(/\b(angry|anger|furious|punch|punches|argue|argues)\b/.test(sceneCue))ch.pose='angry';
     }
-    if(k===0&&inferredExpression&&['happy','neutral'].includes(ch.expr)){
-      ch.expr=inferredExpression;ch.face.material.map=faceTexture(inferredExpression);ch.face.material.needsUpdate=true;
-    }
+    const explicitExpression=String(c.expression||'').trim();
+    const baseExpression=explicitExpression?normalizeExpression(explicitExpression)
+      :(k===0?inferredExpression:(interactionScene?inferSceneExpression(sceneEmotionText,'neutral'):'neutral'));
+    setFaceExpression(ch,baseExpression);
+    ch.expressionTrack=[{p:0,expr:baseExpression}];
+    if(revealEmotion&&baseExpression!=='scared')ch.expressionTrack.push({p:0.58,expr:revealEmotion});
+    if(payoffEmotion)ch.expressionTrack.push({p:0.84,expr:payoffEmotion});
+    ch.expressionTrack.sort((a,b)=>a.p-b.p);
     const twoPersonScene=interactionScene||handoffScene;
     const stageX=twoPersonScene?(k===0?-0.95:0.95):x;
     ch.root.position.set(stageX,0,twoPersonScene?0:(k%2===0?0:-0.5));
     ch.homeX=stageX;
     ch.root.rotation.y=twoPersonScene?(k===0?-0.42:0.42):(x<-0.1?0.32:x>0.1?-0.32:(rnd()-0.5)*0.2)+(rnd()-0.5)*0.16;
-    if(interactionScene&&k===1){ch.isListener=true;if(['happy','neutral'].includes(ch.expr)){const listenerExpr=/\b(confused|confusion|puzzled|question)\b/.test(sceneCue)?'confused':/\b(shocked|surprised|astonished|gasp)\b/.test(sceneCue)?'shocked':'neutral';ch.expr=listenerExpr;ch.face.material.map=faceTexture(listenerExpr);ch.face.material.needsUpdate=true;}}
+    if(interactionScene&&k===1){
+      ch.isListener=true;
+      const listenerExpr=inferSceneExpression(sceneEmotionText,'neutral');
+      setFaceExpression(ch,listenerExpr);
+      ch.expressionTrack=[{p:0,expr:listenerExpr}];
+      if(revealEmotion)ch.expressionTrack.push({p:0.62,expr:revealEmotion});
+      if(payoffEmotion)ch.expressionTrack.push({p:0.86,expr:'laugh'});
+    }
     ch.idx=k;chars.push(ch);});
   const canHold=handoffScene||/\b(hold|holds|holding|carry|carries|carrying|use|uses|using|read|reads|reading|text|texts|texting|call|calls|calling|unlock|unlocks|pick up|picks up|picked up|grab|grabs|throw|throws|catch|catches)\b/.test(interactionCue);
   let heldKind=null;
