@@ -60,7 +60,7 @@ jobs:
           cp -a _upstream/remotion-shorts-skill/skills/remotion-shorts-skill/template renderer
           cp _upstream/remotion-shorts-skill/LICENSE renderer/UPSTREAM-LICENSE-MIT.txt
           npm --prefix renderer ci --no-audit --no-fund
-          npm --prefix renderer exec remotion -- browser ensure
+          cd renderer && npx remotion browser ensure
 
       - name: Render draft MP4 and review sheets
         working-directory: v2/renderer
