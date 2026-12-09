@@ -282,6 +282,12 @@ def image_query_variants(query: str, anchor: str = "") -> list[str]:
         variants.extend(["Hong Kong Victoria Harbour skyline", "Hong Kong city skyline harbor"])
     elif anchor.casefold() == "vaduz":
         variants.extend(["Vaduz Liechtenstein castle alpine town", "Liechtenstein Vaduz town Alps"])
+    elif anchor.casefold() == "gibraltar":
+        variants.extend(["Gibraltar Rock town aerial view", "Gibraltar densely built town Rock of Gibraltar"])
+    elif anchor.casefold() == "singapore":
+        variants.extend(["Singapore Marina Bay skyline aerial", "Singapore high rise city skyline"])
+    elif anchor.casefold() == "macau":
+        variants.extend(["Macau Cotai skyline aerial", "Macao high rise towers Cotai"])
     # Keep order and avoid duplicate requests.
     return list(dict.fromkeys(" ".join(item.split()) for item in variants if item.strip()))
 

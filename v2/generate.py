@@ -521,6 +521,13 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
             "Liechtenstein": "Vaduz Liechtenstein castle alpine town",
             "Switzerland": "Swiss Alps mountain village Switzerland",
         }.get(top["country"], f"{top['country']} scenic landscape"),
+        "population_density": {
+            "Gibraltar": "Gibraltar town Rock of Gibraltar aerial",
+            "Hong Kong SAR, China": "Hong Kong high rise apartment towers aerial",
+            "Singapore": "Singapore Marina Bay skyline aerial",
+            "Monaco": "Monaco Monte Carlo densely built coastline aerial",
+            "Macao SAR, China": "Macau Cotai skyline high rise towers aerial",
+        }.get(top["country"], "dense city skyline aerial"),
     }
     hook_anchors = {
         "surface_area": {
@@ -536,6 +543,11 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
             "Monaco": "Monaco", "San Marino": "San Marino",
             "Hong Kong SAR, China": "Hong Kong", "Liechtenstein": "Vaduz",
             "Switzerland": "Switzerland",
+        },
+        "population_density": {
+            "Gibraltar": "Gibraltar", "Hong Kong SAR, China": "Hong Kong",
+            "Singapore": "Singapore", "Monaco": "Monaco",
+            "Macao SAR, China": "Macau",
         },
     }
     hook_visual = hook_visuals.get(topic_id, topic.get("image_query", "science and data visualization"))
@@ -596,6 +608,18 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
             "Hong Kong SAR, China": "Hong Kong", "Liechtenstein": "Vaduz",
             "Switzerland": "Switzerland",
         }
+        density_places = {
+            "Gibraltar": "Gibraltar town Rock of Gibraltar aerial",
+            "Hong Kong SAR, China": "Hong Kong high rise apartment towers aerial",
+            "Singapore": "Singapore Marina Bay skyline aerial",
+            "Monaco": "Monaco Monte Carlo densely built coastline aerial",
+            "Macao SAR, China": "Macau Cotai skyline high rise towers aerial",
+        }
+        density_anchors = {
+            "Gibraltar": "Gibraltar", "Hong Kong SAR, China": "Hong Kong",
+            "Singapore": "Singapore", "Monaco": "Monaco",
+            "Macao SAR, China": "Macau",
+        }
         area_anchors = {
             "Brazil": "Amazon", "Canada": "Rockies", "Russia": "Siberia",
             "Russian Federation": "Siberia", "China": "Tibet", "United States": "Alaska",
@@ -620,6 +644,9 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
         elif topic_id == "life_expectancy":
             detail = life_expectancy_places.get(country, f"{country} scenic landscape")
             visual_anchor = life_expectancy_anchors.get(country, country)
+        elif topic_id == "population_density":
+            detail = density_places.get(country, f"{country} dense city skyline aerial")
+            visual_anchor = density_anchors.get(country, country)
         else:
             detail = topic.get("image_query", "science data visualization")
             visual_anchor = ""

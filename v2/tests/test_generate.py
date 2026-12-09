@@ -194,6 +194,24 @@ class DataFirstTests(unittest.TestCase):
         self.assertNotIn("winner is Bahrain", narration)
         self.assertNotIn("Second is Saudi Arabia", narration)
 
+    def test_population_density_uses_country_specific_city_visuals(self):
+        ranked = [
+            {"iso3": "MAC", "country": "Macao SAR, China", "value": 21000.0, "year": "2023"},
+            {"iso3": "MCO", "country": "Monaco", "value": 18000.0, "year": "2023"},
+            {"iso3": "SGP", "country": "Singapore", "value": 8000.0, "year": "2023"},
+            {"iso3": "HKG", "country": "Hong Kong SAR, China", "value": 7000.0, "year": "2023"},
+            {"iso3": "GIB", "country": "Gibraltar", "value": 5000.0, "year": "2023"},
+        ]
+        short, _, _ = build_output(
+            "population_density", "old hook", "Follow for more.", ranked, "2023",
+            {"trend_feed_available": True, "trends": []}
+        )
+        self.assertIn("Macau Cotai skyline", short["scenes"][0]["image_query"])
+        self.assertEqual(short["scenes"][0]["visual_anchor"], "Macau")
+        singapore = next(s for s in short["scenes"] if s.get("title") == "Singapore")
+        self.assertIn("Singapore Marina Bay skyline", singapore["image_query"])
+        self.assertEqual(singapore["visual_anchor"], "Singapore")
+
     def test_ascending_topic_ranking_selects_lowest_values(self):
         rows = [
             {"countryiso3code": "USA", "value": 99, "date": "2023"},

@@ -51,6 +51,9 @@ class VisualSearchTests(unittest.TestCase):
         internet = image_query_variants("Luxembourg global internet network digital connectivity")
         self.assertIn("data center server racks", internet)
         self.assertIn("submarine internet cable landing station", internet)
+        self.assertIn("Gibraltar Rock town aerial view", image_query_variants("Gibraltar town Rock of Gibraltar aerial", "Gibraltar"))
+        self.assertIn("Singapore Marina Bay skyline aerial", image_query_variants("Singapore Marina Bay skyline aerial", "Singapore"))
+        self.assertIn("Macau Cotai skyline aerial", image_query_variants("Macau Cotai skyline high rise towers aerial", "Macau"))
         # Match aliases against the actual image_query values used by TOPICS,
         # not only their display titles.
         self.assertIn("healthy ageing elderly people longevity", image_query_variants("elderly people active healthy longevity"))
