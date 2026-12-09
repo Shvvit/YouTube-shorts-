@@ -26,7 +26,7 @@ from PIL import Image, ImageDraw, ImageFilter
 from video_quality import validate_video
 from llm_client import call_openai_compatible
 from shorts_pipeline import generate_short
-from frankenstein.production_qa import ProductionVisualQAError, require_production_visual_quality
+from frankenstein.production_qa import require_production_visual_quality
 
 ROOT = Path(__file__).parent
 STATE_FILE = ROOT / "used_topics.json"
@@ -661,20 +661,37 @@ def render_animation(data, voice_parts, work, seed):
                          "-preset", "medium", "-crf", "18", "-r", str(ANIM_FPS), "-movflags", "+faststart", str(out)],
                         stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=ff_log)
                     log(f"Render animacji 3D: {frames} klatek ({ANIM_W}x{ANIM_H}), bezstratny PNG; transfer bez base64...")
-                    sent = page.evaluate("""async ({frames, fps}) => {
+                    render_result = page.evaluate("""async ({frames, fps}) => {
                         const canvas = document.querySelector('canvas');
                         if (!canvas) throw new Error('Nie znaleziono canvas renderera');
+                        const samples = [];
                         for (let f = 0; f < frames; f++) {
-                            frame(f / fps);
+                            const t = f / fps;
+                            frame(t);
+                            if (window.__getQAFrame && (f % fps === 0 || f === frames - 1)) {
+                                samples.push(window.__getQAFrame(t));
+                            }
                             const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
                             if (!blob) throw new Error('Nie udało się zakodować klatki PNG: ' + f);
                             const response = await fetch('/__frame', {method: 'POST', body: blob});
                             if (!response.ok) throw new Error('Odbiór klatki nieudany: ' + response.status);
                         }
-                        return frames;
+                        return {sent: frames, samples};
                     }""", {"frames": frames, "fps": ANIM_FPS})
+                    sent = render_result.get("sent") if isinstance(render_result, dict) else None
+                    samples = render_result.get("samples", []) if isinstance(render_result, dict) else []
                     if sent != frames or received["frames"] != frames:
                         raise RuntimeError(f"Niepełny render: wysłano {sent}, odebrano {received['frames']} z {frames} klatek.")
+                    if len(samples) < 2:
+                        raise RuntimeError("Renderer nie zwrócił wystarczających próbek widoczności postaci.")
+                    qa_manifest = {
+                        "schema_version": 1,
+                        "duration": total,
+                        "width": ANIM_W,
+                        "height": ANIM_H,
+                        "samples": samples,
+                    }
+                    (work / "render_qa.json").write_text(json.dumps(qa_manifest), encoding="utf-8")
                     ff.stdin.close()
                     try:
                         ff.wait(timeout=900)
@@ -805,6 +822,7 @@ def make_one(state):
     OUT_DIR.mkdir(exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
     out_path = OUT_DIR / f"short-{stamp}.mp4"
+    subject_qa = None
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         voice_parts = make_voice(data["scenes"], work)
@@ -813,6 +831,9 @@ def make_one(state):
             raise RuntimeError("Renderer 3D nie wygenerował animacji; odmawiam cichego przejścia na statyczne obrazki niskiej jakości. Sprawdź log renderera lub ustaw ALLOW_STATIC_FALLBACK=1 tylko do diagnostyki.")
         images = [] if video else make_images(data, work, seed)
         total = assemble(voice_parts, images, work, out_path, video=video)
+        if RENDERER == "three" and video is not None:
+            from frankenstein.subject_qa import require_character_visibility
+            subject_qa = require_character_visibility(work / "render_qa.json", expected_duration=total)
     validate_video(out_path, expected_duration=total)
     log(f"Kontrola jakości MP4: OK (1080x1920, H.264/AAC, {total:.1f}s, pełne dekodowanie)")
     visual_qa = require_production_visual_quality(out_path)
@@ -821,7 +842,7 @@ def make_one(state):
     log(
         f"Visual QA: OK ({visual_qa.report.qa.checked_frames} próbek, "
         f"{visual_qa.report.source_width}x{visual_qa.report.source_height}); "
-        "detekcja postaci nie jest jeszcze dostępna."
+        f"widoczność postaci: {subject_qa.checked_samples if subject_qa else 'nie mierzono'} próbek."
     )
     log(f"Wideo gotowe: {out_path} ({total:.1f}s)")
     if DRY_RUN:
