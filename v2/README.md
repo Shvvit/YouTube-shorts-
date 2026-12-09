@@ -5,7 +5,7 @@ This is an isolated implementation under v2. It does not import the previous cus
 ## What runs
 1. Reads Google Trends public RSS for US, UK and Canada (no API key).
 2. Uses the existing Groq secret to choose a broad-interest topic and create a five-item ranking with source URLs.
-3. Validates structure, countdown order, text lengths and source HTTPS/domain allowlist.
+3. Validates structure, countdown order, text lengths (six words max per list caption) and source HTTPS/domain allowlist.
 4. Uses the MIT Remotion Shorts Skill template at a pinned commit to create review sheets, a cover and an MP4.
 5. Saves the MP4 and research report as a GitHub Actions artifact.
 
