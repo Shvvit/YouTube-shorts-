@@ -111,8 +111,11 @@ class ReferenceStyleContractTests(unittest.TestCase):
     def test_scene_actions_drive_character_expressions_and_reaction_gestures(self):
         source = (ROOT / "engine.html").read_text(encoding="utf-8")
         self.assertIn("head,face,c,pose:", source)
-        self.assertIn("let inferredExpression=null", source)
-        self.assertIn("faceTexture(inferredExpression)", source)
+        self.assertIn("function inferSceneExpression(text, fallback='neutral')", source)
+        self.assertIn("ch.expressionTrack=[{p:0,expr:baseExpression}]", source)
+        self.assertIn("setFaceExpression(ch,expression)", source)
+        self.assertIn("revealEmotion", source)
+        self.assertIn("faceTexture(next)", source)
         self.assertIn("ch.pose='facepalm'", source)
         self.assertIn("ch.pose='shrug'", source)
         self.assertIn("ch.pose='cover'", source)
@@ -177,6 +180,20 @@ class ReferenceStyleContractTests(unittest.TestCase):
         self.assertIn("natural conversational distance", prompt)
         self.assertIn("distinct fitting reaction", prompt)
 
+
+    def test_expression_tracks_are_per_actor_and_change_on_story_beats(self):
+        engine = (ROOT / "engine.html").read_text(encoding="utf-8")
+        self.assertIn("function normalizeExpression(value)", engine)
+        self.assertIn("function inferSceneExpression(text, fallback='neutral')", engine)
+        self.assertIn("ch.expressionTrack.push({p:0.58,expr:revealEmotion})", engine)
+        self.assertIn("if(p>=key.p)expression=key.expr", engine)
+        self.assertIn("interactionScene?inferSceneExpression(sceneEmotionText,'neutral'):'neutral'", engine)
+
+    def test_held_props_are_checked_for_visible_hand_contact(self):
+        engine = (ROOT / "engine.html").read_text(encoding="utf-8")
+        self.assertIn("const interactions=chars.filter(ch=>ch.heldProp&&ch.heldProp.visible)", engine)
+        self.assertIn("handAnchor.distanceTo(objectCenter)", engine)
+        self.assertIn("checked_interactions", (ROOT / "frankenstein/subject_qa.py").read_text(encoding="utf-8"))
 
     def test_portable_props_are_handed_between_two_characters(self):
         engine = (ROOT / "engine.html").read_text(encoding="utf-8")
