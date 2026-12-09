@@ -232,6 +232,40 @@ class LLMClientTests(unittest.TestCase):
         self.assertIn("exactly 12 plain strings", retry["messages"][0]["content"])
         self.assertIn("exactly 12 short strings", retry["messages"][1]["content"])
 
+    def test_visual_schema_validation_retries_in_json_object_mode(self):
+        invalid = self.response(400, {
+            "error": {
+                "code": "json_validate_failed",
+                "message": "Generated JSON does not match the expected schema. jsonschema: '/scenes/1' missing properties: 'action'",
+                "failed_generation": '{"scenes":[{"visual":"one","action":"run"},{"visual":"two"}]}',
+            }
+        })
+        success = self.success(
+            '{"world":"stormy cliff","visual_style":"Roblox cinematic","scenes":'
+            '[{"visual":"wide cliff and lighthouse","action":"Alex runs to the door"},'
+            '{"visual":"lantern closeup above rocks","action":"Alex grabs the lantern"}]}'
+        )
+        post = Mock(side_effect=[invalid, success])
+        prompt = (
+            'Direct the story.\\nInput:\\n'
+            '{"topic":{"topic":"test"},"scenes":[{"text":"beat one"},{"text":"beat two"}]}'
+            '\\nReturn only JSON matching the visual schema.'
+        )
+        result = call_openai_compatible(
+            prompt, "visual-key", "https://api.groq.com/openai/v1",
+            post=post, logger=lambda *_: None, sleep_fn=lambda _: None,
+            schema={"type": "object", "properties": {"world": {"type": "string"}}},
+            schema_name="shorts_visuals", max_completion_tokens=800,
+        )
+        self.assertIn('"action":"Alex grabs the lantern"', result)
+        self.assertEqual(post.call_count, 2)
+        retry = post.call_args_list[1].kwargs["json"]
+        self.assertEqual(retry["response_format"], {"type": "json_object"})
+        self.assertIn("exactly 2 objects", retry["messages"][0]["content"])
+        self.assertIn("Never omit action", retry["messages"][0]["content"])
+        self.assertIn("distinct visual description AND a concrete visible action",
+                      retry["messages"][1]["content"])
+
     def test_schema_error_stops_without_repeating_large_prompt(self):
         invalid = self.response(400, {
             "error": {
