@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate a free local Piper voiceover and mix it into the rendered Short."""
+"""Generate a free local Piper Amy voiceover and mix it into the rendered Short."""
 from __future__ import annotations
 
 import json
@@ -10,8 +10,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "out"
 RESEARCH = ROOT / "research"
-MODEL = ROOT / "models" / "en_US-lessac-medium.onnx"
-CONFIG = ROOT / "models" / "en_US-lessac-medium.onnx.json"
+MODEL = ROOT / "models" / "en_US-amy-medium.onnx"
+CONFIG = ROOT / "models" / "en_US-amy-medium.onnx.json"
 NARRATION = RESEARCH / "narration.txt"
 VIDEO = OUT / "short.mp4"
 VOICE = OUT / "voiceover.wav"
@@ -35,7 +35,7 @@ def main() -> None:
         raise SystemExit("Narration is unexpectedly short; refusing to create a silent/empty voice track.")
 
     subprocess.run(
-        ["piper", "--model", str(MODEL), "--config", str(CONFIG), "--output_file", str(VOICE)],
+        ["piper", "--model", str(MODEL), "--config", str(CONFIG), "--output_file", str(VOICE), "--sentence_silence", "0.28", "--noise_scale", "0.72", "--noise_w", "0.85"],
         input=text, text=True, check=True, timeout=180,
     )
     video_seconds = probe_duration(VIDEO)
