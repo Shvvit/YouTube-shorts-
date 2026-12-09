@@ -26,6 +26,9 @@ class VisualSearchTests(unittest.TestCase):
         self.assertIn("electricity pylons power lines electrical grid", electricity)
         self.assertIn("air pollution smog haze industrial emissions", pollution)
         self.assertIn("wind turbines solar panels hydroelectric dam", renewables)
+        internet = image_query_variants("Luxembourg global internet network digital connectivity")
+        self.assertIn("data center server racks", internet)
+        self.assertIn("submarine internet cable landing station", internet)
 
     def test_regional_anchor_relaxes_to_country_only_for_fallback_queries(self):
         self.assertEqual(fallback_anchor("Siberia", 0), "Siberia")
