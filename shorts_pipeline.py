@@ -521,16 +521,18 @@ Return only JSON matching the review schema."""
 {json.dumps(findings, ensure_ascii=False)}
 Keep the exact same story, narration, character identities, props and scene order.
 Return the same number of scene objects as the input (10-13), in the same order.
-For every scene, provide concrete visual and physical action. location and time
-must be strings but may be empty; local code will preserve or fill them. If supplied,
-use a specific location and day, sunset or night. Align each shot exactly with its own narration.
-Do not output camera, narration, cast, tags or any other fields.
-Keep the world and visual_style consistent. Return only the visual schema JSON.
+For every scene, provide ONLY two string fields: "visual" and "action".
+Each scene object must contain exactly those two keys — no "location", no "time",
+no "camera", no "characters", no "props", and no other fields. The top-level object
+must contain exactly "world", "visual_style", and "scenes". Do not add metadata.
+Location and time are filled by local code after parsing. Align every shot exactly
+with its own narration. Keep world and visual_style consistent. Return only JSON
+that strictly matches this exact key structure.
 Current validated Short:
 {json.dumps(repair_input, ensure_ascii=False, separators=(",", ":"))}"""
         repaired_visuals = _call(
             call_task, "review", repair_prompt, VISUAL_SCHEMA,
-            "shorts_quality_visual_repair", 2200,
+            "shorts_quality_visual_repair", 1800,
         )
         _require_text(repaired_visuals, ["world", "visual_style"], "quality visual repair")
         repaired_scenes = repaired_visuals.get("scenes")
