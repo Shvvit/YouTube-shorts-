@@ -25,7 +25,7 @@ class VisualSearchTests(unittest.TestCase):
         renewables = image_query_variants("Denmark countries powered most by renewable energy")
         self.assertIn("electricity pylons power lines electrical grid", electricity)
         self.assertIn("air pollution smog haze industrial emissions", pollution)
-        self.assertIn("wind turbines solar panels hydroelectric dam", renewables)
+        self.assertIn("renewable energy biomass hydroelectric dam", renewables)
         internet = image_query_variants("Luxembourg global internet network digital connectivity")
         self.assertIn("data center server racks", internet)
         self.assertIn("submarine internet cable landing station", internet)
