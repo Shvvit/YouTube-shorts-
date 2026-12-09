@@ -74,14 +74,27 @@ jobs:
         working-directory: v2/renderer
         run: node render.mjs ../short.json --out ../out --concurrency 2
 
-      - name: Install FFmpeg and local Piper TTS
+      - name: Install lightweight FFmpeg binaries and local Piper TTS
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ffmpeg
-          python -m pip install --disable-pip-version-check piper-tts
+          python -m pip install --disable-pip-version-check piper-tts static-ffmpeg==3.0
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          from static_ffmpeg import run
+
+          ffmpeg, ffprobe = run.get_or_fetch_platform_executables_else_raise()
+          bin_dir = Path(os.environ["RUNNER_TEMP"]) / "ffmpeg-bin"
+          bin_dir.mkdir(parents=True, exist_ok=True)
+          for name, source in (("ffmpeg", ffmpeg), ("ffprobe", ffprobe)):
+              (bin_dir / name).symlink_to(Path(source).resolve())
+          with open(os.environ["GITHUB_PATH"], "a", encoding="utf-8") as path_file:
+              path_file.write(str(bin_dir) + "\\n")
+          PY
+          export PATH="$RUNNER_TEMP/ffmpeg-bin:$PATH"
           mkdir -p v2/models
           curl --fail --location --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/amy/medium/en_US-amy-medium.onnx?download=true" -o v2/models/en_US-amy-medium.onnx
           curl --fail --location --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/amy/medium/en_US-amy-medium.onnx.json?download=true" -o v2/models/en_US-amy-medium.onnx.json
+          ffmpeg -version
           ffprobe -version
           piper --help
 
