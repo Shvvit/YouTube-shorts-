@@ -237,7 +237,16 @@ def call_openai_compatible(prompt, api_key, base_url, model=None, provider="groq
                     or code == "json_validate_failed"
                 )
             )
-            if (failed_json_generation or narration_schema_validation) and json_retry_attempt < 1:
+            visual_schema_validation = (
+                response.status_code == 400
+                and schema_name == "shorts_visuals"
+                and (
+                    "does not match the expected schema" in message.lower()
+                    or "jsonschema:" in message.lower()
+                    or code == "json_validate_failed"
+                )
+            )
+            if (failed_json_generation or narration_schema_validation or visual_schema_validation) and json_retry_attempt < 1:
                 json_retry_attempt += 1
                 body["temperature"] = 0.2
                 if narration_schema_validation:
@@ -255,12 +264,40 @@ def call_openai_compatible(prompt, api_key, base_url, model=None, provider="groq
                         "16 words. The combined strings must contain 100 to 140 spoken words."
                     )
                     retry_prompt = (
-                        prompt + "\n\nRETRY: The previous narration repair failed schema validation. "
+                        prompt + "\\n\\nRETRY: The previous narration repair failed schema validation. "
                         f"Regenerate the entire scene_texts array from scratch with exactly "
                         f"{expected_scene_texts} short strings, one for each existing scene, "
                         "with 100-140 words total. Keep every string at 16 words or fewer. "
                         "Use ordinary text only; do not include quotation marks inside the "
                         "narration. Output one JSON object."
+                    )
+                elif visual_schema_validation:
+                    # Retry a missing visual/action field without strict-schema mode.
+                    # The caller still validates the exact shape before rendering.
+                    body["response_format"] = {"type": "json_object"}
+                    expected_scenes = "the same number as the input scenes"
+                    try:
+                        input_json = prompt.split("Input:\\n", 1)[1].split(
+                            "\\nReturn only JSON", 1
+                        )[0]
+                        input_payload = json.loads(input_json)
+                        expected_scenes = str(len(input_payload.get("scenes", [])))
+                    except (IndexError, TypeError, ValueError):
+                        pass
+                    retry_system = (
+                        "Return one JSON object with exactly three top-level keys: world, "
+                        "visual_style, scenes. scenes must be an array of exactly "
+                        f"{expected_scenes} objects. EVERY scene MUST contain BOTH non-empty "
+                        "string fields: visual and action. Never omit action. No extra keys, "
+                        "nulls, Markdown or commentary."
+                    )
+                    retry_prompt = (
+                        prompt + "\\n\\nRETRY: The previous visual response omitted a required "
+                        "scene field. Regenerate the complete visual_design object from scratch. "
+                        f"Return exactly {expected_scenes} scene objects in original order. "
+                        "For every scene, provide a distinct visual description AND a concrete "
+                        "visible action. Verify every scene has both fields before answering. "
+                        "Preserve the established world and style. Output JSON only."
                     )
                 else:
                     retry_system = (
