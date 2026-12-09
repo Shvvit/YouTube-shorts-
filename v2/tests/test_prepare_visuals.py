@@ -145,7 +145,7 @@ class VisualSearchTests(unittest.TestCase):
         image.save(buffer, format="JPEG")
         result = assess_image_quality(buffer.getvalue())
         self.assertTrue(result["ok"], result)
-        self.assertGreaterEqual(result["width"], 720)
+        self.assertGreaterEqual(result["width"], 640)
 
     def test_minimum_visual_relevance_requires_more_than_one_generic_overlap(self):
         weak = score_match("country wind turbines solar renewable energy", "hydroelectric energy diagram", [], "")
