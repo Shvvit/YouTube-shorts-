@@ -31,7 +31,7 @@ TOPICS = {
         "indicator": "AG.SRF.TOTL.K2",
         "year": "2024",
         "unit": "area",
-        "hook_default": "These countries are bigger than you think",
+        "hook_default": "These countries are unbelievably huge",
         "source_name": "World Bank API / FAO",
         "reason": "A universal geography ranking with directly comparable public data.",
     },
@@ -43,7 +43,7 @@ TOPICS = {
         "indicator": "SP.POP.TOTL",
         "year": "2024",
         "unit": "population",
-        "hook_default": "Nearly half the world lives in a few places",
+        "hook_default": "Billions live in just a few countries",
         "source_name": "World Bank API",
         "reason": "A broad-interest ranking based on official population estimates.",
     },
@@ -55,7 +55,7 @@ TOPICS = {
         "indicator": "NY.GDP.MKTP.CD",
         "year": "2024",
         "unit": "gdp",
-        "hook_default": "A handful of countries dominate the world economy",
+        "hook_default": "These economies dwarf the rest",
         "source_name": "World Bank API",
         "reason": "A broad-interest comparison using published GDP data.",
     },
@@ -152,9 +152,9 @@ def choose_topic(candidates: dict) -> tuple[str, str, str]:
         result = json.loads(response.json()["choices"][0]["message"]["content"])
         hook = str(result.get("hook") or topic["hook_default"]).strip()
         outro = str(result.get("outro") or default_outro).strip()
-        if not 2 <= len(hook.split()) <= 8:
+        if not 2 <= len(hook.split()) <= 6:
             hook = topic["hook_default"]
-        if not 2 <= len(outro.split()) <= 9:
+        if not 2 <= len(outro.split()) <= 5:
             outro = default_outro
         return topic_id, hook, outro
     except (requests.RequestException, ValueError, KeyError, IndexError, TypeError, RuntimeError) as exc:
@@ -237,6 +237,21 @@ def format_value(value: float, unit: str) -> str:
         return "USD " + f"{value / 1_000_000_000:.3g} billion GDP"
     raise ValueError(f"Unknown value unit: {unit}")
 
+def spoken_value(value: float, unit: str) -> str:
+    """Compact, TTS-friendly value wording; avoid symbols and long decimal strings."""
+    if unit == "area":
+        return f"{value / 1_000_000:.3g} million square kilometers"
+    if unit == "population":
+        if value >= 1_000_000_000:
+            return f"{value / 1_000_000_000:.3g} billion people"
+        return f"{value / 1_000_000:.3g} million people"
+    if unit == "gdp":
+        if value >= 1_000_000_000_000:
+            return f"{value / 1_000_000_000_000:.3g} trillion dollars"
+        return f"{value / 1_000_000_000:.3g} billion dollars"
+    raise ValueError(f"Unknown value unit: {unit}")
+
+
 def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year: str, trends: dict):
     topic = TOPICS[topic_id]
     scenes = [{
@@ -245,14 +260,7 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
         "highlight": hook.split()[-2:],
     }]
     sources = []
-    narration = [hook.rstrip(".!?") + "?"]
-    transitions = {
-        5: "Let's start at number five.",
-        4: "But the next one is even bigger.",
-        3: "Now we're getting into the giants.",
-        2: "And number two is almost in a league of its own.",
-        1: "And at number one, there's no contest.",
-    }
+    narration = [hook.rstrip(".!?") + "."]
     for rank, record in zip(range(5, 0, -1), reversed(ranked)):
         value_text = format_value(record["value"], topic["unit"])
         if topic["unit"] == "area":
@@ -266,12 +274,8 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
             "text": value_text, "seconds": 3.8 if rank > 1 else 4.4,
             "image_query": visual_query, "highlight": record["country"],
         })
-        if rank == 5:
-            narration.append(f"First up, {record['country']}. {value_text}.")
-        elif rank == 1:
-            narration.append(f"Number one is {record['country']}, at {value_text}. That's more than any other country on Earth.")
-        else:
-            narration.append(f"{transitions[rank]} {record['country']}, with {value_text}.")
+        rank_word = {5: "Five", 4: "Four", 3: "Three", 2: "Two", 1: "Number one"}[rank]
+        narration.append(f"{rank_word}: {record['country']}. {spoken_value(record['value'], topic['unit'])}.")
     for rank, record in enumerate(ranked, start=1):
         url = f"{WORLD_BANK}/country/{record['iso3']}/indicator/{topic['indicator']}?format=json&date={year}"
         sources.append({
