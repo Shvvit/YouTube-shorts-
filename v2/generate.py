@@ -311,7 +311,7 @@ def build_nasa_apod_output(item: dict, outro: str, trends: dict):
     visual_query = f"{title} space astronomy telescope"
     scenes = [
         {"type": "hook", "text": hook, "seconds": 3.0, "visual_subject": "NASA astronomy discovery",
-         "image_query": visual_query, "highlight": ["NASA", "extraordinary"]},
+         "image_query": visual_query, "highlight": ["NASA", "captured"]},
         {"type": "item", "rank": 1, "title": title, "text": excerpt, "seconds": 7.5,
          "visual_subject": title, "image_query": visual_query, "highlight": title.split()[:3]},
         {"type": "end", "text": outro, "seconds": 3.0, "visual_subject": "Deep space stars and galaxies",
@@ -333,7 +333,7 @@ def build_nasa_apod_output(item: dict, outro: str, trends: dict):
     }
     short = {"theme": "volt", "category": "science_space", "format": "surprising_fact",
         "visualProfile": "space_scale", "font": "Poppins", "progress": True, "handle": "@Shvvit",
-        "footer": "Source: NASA Astronomy Picture of the Day", "highlightStyle": "box",
+        "footer": "Source: NASA APOD", "highlightStyle": "box",
         "sfx": True, "scenes": scenes}
     return short, research, narration
 
