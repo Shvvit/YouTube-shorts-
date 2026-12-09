@@ -53,6 +53,32 @@ class VisualSearchTests(unittest.TestCase):
         )
         self.assertGreaterEqual(score, 4)
 
+    def test_quality_gate_rejects_nearly_black_image(self):
+        from io import BytesIO
+        from PIL import Image
+        from prepare_visuals import assess_image_quality
+
+        buffer = BytesIO()
+        Image.new("RGB", (900, 900), (2, 3, 5)).save(buffer, format="JPEG")
+        result = assess_image_quality(buffer.getvalue())
+        self.assertFalse(result["ok"])
+        self.assertLess(result["brightness"], 28)
+
+    def test_quality_gate_accepts_detailed_well_lit_image(self):
+        from io import BytesIO
+        from PIL import Image, ImageDraw
+        from prepare_visuals import assess_image_quality
+
+        image = Image.new("RGB", (1000, 1000), "skyblue")
+        draw = ImageDraw.Draw(image)
+        for x in range(0, 1000, 40):
+            draw.rectangle((x, 250, x + 20, 950), fill=(40 + (x % 150), 55, 75))
+        buffer = BytesIO()
+        image.save(buffer, format="JPEG")
+        result = assess_image_quality(buffer.getvalue())
+        self.assertTrue(result["ok"], result)
+        self.assertGreaterEqual(result["width"], 720)
+
 
 if __name__ == "__main__":
     unittest.main()
