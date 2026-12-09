@@ -59,6 +59,17 @@ TOPICS = {
         "source_name": "World Bank API",
         "reason": "A broad-interest comparison using published GDP data.",
     },
+    "earthquakes": {
+        "category": "science_space",
+        "format": "top_five_ranking",
+        "visual_profile": "scientific_diagram",
+        "title": "Strongest earthquakes recorded in the last 24 hours",
+        "provider": "usgs",
+        "unit": "magnitude",
+        "hook_default": "The ground shook in these places today",
+        "source_name": "USGS Earthquake Hazards Program",
+        "reason": "A live science ranking computed from the USGS earthquake GeoJSON feed; magnitude and event links come directly from USGS.",
+    },
 }
 
 def fetch_trends(geo: str, limit: int = 12) -> list[str]:
@@ -223,6 +234,120 @@ def rank_records(rows: list[dict], countries: dict[str, str], limit: int = 5) ->
     if len(values) < limit:
         raise RuntimeError(f"Only {len(values)} valid country records; need {limit}.")
     return values[:limit]
+
+def fetch_earthquake_rows() -> list[dict]:
+    """Fetch the official USGS all-day GeoJSON feed; no API key required."""
+    url = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson"
+    response = requests.get(url, headers={"User-Agent": "ShvvitScienceShorts/1.0"}, timeout=(15, 45))
+    response.raise_for_status()
+    payload = response.json()
+    if payload.get("type") != "FeatureCollection" or not isinstance(payload.get("features"), list):
+        raise RuntimeError("USGS returned an unexpected earthquake feed format.")
+    return payload["features"]
+
+
+def rank_earthquakes(features: list[dict], limit: int = 5) -> list[dict]:
+    events = []
+    seen = set()
+    for feature in features:
+        props = feature.get("properties") or {}
+        place = str(props.get("place") or "").strip()
+        url = str(props.get("url") or "").strip()
+        try:
+            magnitude = float(props.get("mag"))
+            timestamp = int(props.get("time"))
+        except (TypeError, ValueError):
+            continue
+        if not place or not url.startswith("https://earthquake.usgs.gov/") or magnitude < 0:
+            continue
+        event_id = str(feature.get("id") or url)
+        if event_id in seen:
+            continue
+        seen.add(event_id)
+        events.append({
+            "place": place,
+            "magnitude": magnitude,
+            "time": timestamp,
+            "url": url,
+            "depth_km": (feature.get("geometry") or {}).get("coordinates", [None, None, None])[2],
+        })
+    events.sort(key=lambda item: (-item["magnitude"], -item["time"], item["place"].casefold()))
+    if len(events) < limit:
+        raise RuntimeError(f"USGS returned only {len(events)} usable earthquake records; need {limit}.")
+    return events[:limit]
+
+
+def build_earthquake_output(hook: str, outro: str, ranked: list[dict], trends: dict):
+    """Build a verified, time-bounded science ranking without AI-generated measurements."""
+    top = ranked[0]
+    hook_text = f"These were the strongest earthquakes in the last 24 hours"
+    scenes = [{
+        "type": "hook", "text": hook_text, "seconds": 3.2,
+        "visual_subject": "Earthquake science and seismic activity",
+        "image_query": "earthquake seismic waves seismograph scientific visualization",
+        "highlight": ["strongest", "earthquakes"],
+    }]
+    narration = [hook_text + "."]
+    sources = []
+    leader = top["magnitude"]
+    for rank, event in zip(range(5, 0, -1), reversed(ranked)):
+        magnitude = event["magnitude"]
+        scenes.append({
+            "type": "item", "rank": rank, "title": event["place"],
+            "text": f"Magnitude {magnitude:.1f}", "seconds": 4.8 if rank > 1 else 5.2,
+            "visual_subject": f"Earthquake event: {event['place']}",
+            "image_query": "seismograph earthquake seismic waves tectonic fault",
+            "highlight": event["place"],
+            "comparison": {
+                "label": "MAGNITUDE VS TOP EVENT",
+                "valueLabel": f"{magnitude:.1f}",
+                "ratio": round(max(0.0, min(1.0, magnitude / leader)), 4),
+            },
+        })
+        narration.append({
+            5: f"At number five, {event['place']}, magnitude {magnitude:.1f}.",
+            4: f"Next, {event['place']}, magnitude {magnitude:.1f}.",
+            3: f"Third, {event['place']}, magnitude {magnitude:.1f}.",
+            2: f"Second, {event['place']}, magnitude {magnitude:.1f}.",
+            1: f"The strongest in this feed: {event['place']}, magnitude {magnitude:.1f}.",
+        }[rank])
+    for rank, event in enumerate(ranked, start=1):
+        sources.append({
+            "rank": rank,
+            "claim": f"{event['place']}: magnitude {event['magnitude']:.1f}",
+            "source_name": "USGS Earthquake Hazards Program",
+            "url": event["url"],
+            "timestamp_ms": event["time"],
+        })
+    scenes.append({
+        "type": "end", "text": outro, "seconds": 3.0,
+        "visual_subject": "Earthquake science and seismic activity",
+        "reuse_hook_visual": True,
+        "highlight": outro.split()[:2],
+    })
+    narration.append(outro.rstrip(".!?") + "!")
+    short = {
+        "theme": "volt", "category": "science_space",
+        "format": "top_five_ranking", "visualProfile": "scientific_diagram",
+        "font": "Poppins", "progress": True, "handle": "@Shvvit",
+        "footer": "Data: USGS Earthquake Hazards Program · past 24 hours",
+        "highlightStyle": "box", "sfx": True, "scenes": scenes,
+    }
+    research = {
+        "topic": "Strongest earthquakes recorded in the last 24 hours",
+        "category": "science_space", "format": "top_five_ranking",
+        "visual_profile": "scientific_diagram",
+        "reason": TOPICS["earthquakes"]["reason"],
+        "source_name": "USGS Earthquake Hazards Program",
+        "time_window": "past 24 hours", "sources": sources,
+        "trend_basis": "Google Trends is a weak topic signal only; all magnitudes and event links come from USGS.",
+        "trend_feed_available": trends["trend_feed_available"],
+        "trend_candidates_used": trends["trends"][:12],
+        "created_at_utc": datetime.now(timezone.utc).isoformat(),
+        "review_status": "DRAFT — verify live event list and time window before publication",
+    }
+    return short, research, " ".join(narration)
+
 
 def format_value(value: float, unit: str) -> str:
     if unit == "area":
@@ -446,16 +571,21 @@ def main():
     topic_id, hook, outro = choose_topic(candidates)
     print(f"Topic rotation: run={run_number or 'local'} attempt={run_attempt}; selected={topic_id}")
     topic = TOPICS[topic_id]
-    countries = fetch_country_metadata()
-    year = topic["year"]
-    rows = fetch_indicator_rows(topic["indicator"], year)
-    try:
-        ranked = rank_records(rows, countries)
-    except RuntimeError:
-        year = str(int(year) - 1)
+    if topic.get("provider") == "usgs":
+        ranked = rank_earthquakes(fetch_earthquake_rows())
+        year = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        short, research, narration = build_earthquake_output(hook, outro, ranked, candidates)
+    else:
+        countries = fetch_country_metadata()
+        year = topic["year"]
         rows = fetch_indicator_rows(topic["indicator"], year)
-        ranked = rank_records(rows, countries)
-    short, research, narration = build_output(topic_id, hook, outro, ranked, year, candidates)
+        try:
+            ranked = rank_records(rows, countries)
+        except RuntimeError:
+            year = str(int(year) - 1)
+            rows = fetch_indicator_rows(topic["indicator"], year)
+            ranked = rank_records(rows, countries)
+        short, research, narration = build_output(topic_id, hook, outro, ranked, year, candidates)
 
     out = ROOT / "out"
     review = ROOT / "research"
@@ -467,7 +597,7 @@ def main():
     lines = [
         f"# Draft research: {research['topic']}",
         "",
-        f"**Dataset:** World Bank indicator {research['indicator']}, year {year}",
+        f"**Dataset:** {research.get('source_name', 'World Bank API')} · {research.get('indicator', 'live source feed')} · {research.get('time_window', year)}",
         f"**Selection reason:** {research['reason']}",
         "",
         "## Ranked data and source links",
@@ -478,13 +608,13 @@ def main():
     (review / "review.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     description = [
         f"{research['topic']} ({year})", "",
-        "Data source: World Bank API / World Development Indicators.", "", "Sources:",
+        f"Data source: {research.get('source_name', 'World Bank API / World Development Indicators')}.", "", "Sources:",
     ] + [f"#{s['rank']} {s['claim']}: {s['url']}" for s in research["sources"]]
     description += ["", "#shorts #facts #ranking"]
     (review / "description.txt").write_text("\n".join(description) + "\n", encoding="utf-8")
 
     print(f"Draft created: {research['topic']} ({year})")
-    print(f"Data source: {research['source_name']} / {research['indicator']}")
+    print(f"Data source: {research['source_name']} / {research.get('indicator', research.get('time_window', 'source feed'))}")
     for source in research["sources"]:
         print(f"#{source['rank']}: {source['claim']}")
     print("Ranking is computed from source data, not generated by AI. Human review still required.")
