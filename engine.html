@@ -45,14 +45,14 @@ function fabricTex(){
   const cv=document.createElement('canvas');cv.width=cv.height=128;const c=cv.getContext('2d');
   c.fillStyle='#ffffff';c.fillRect(0,0,128,128);
   for(let x=0;x<128;x+=4){c.fillStyle='rgba(0,0,0,0.07)';c.fillRect(x,0,2,128);}
-  for(let i=0;i<500;i++){c.fillStyle='rgba(0,0,0,0.035)';c.fillRect(Math.random()*128,Math.random()*128,2,2);}
+  for(let i=0;i<500;i++){c.fillStyle='rgba(0,0,0,0.035)';c.fillRect((rnd?rnd():0.5)*128,(rnd?rnd():0.5)*128,2,2);}
   const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;texCache.set('fabric',t);return t;
 }
 function woodTex(rx,ry){
   const cv=document.createElement('canvas');cv.width=cv.height=256;const c=cv.getContext('2d');
   const base=['#b5733a','#a8672f','#c08045','#9f5f2c'];
   for(let i=0;i<8;i++){c.fillStyle=base[i%4];c.fillRect(0,i*32,256,32);
-    for(let k=0;k<14;k++){c.fillStyle='rgba(60,30,10,0.10)';c.fillRect(Math.random()*256,i*32+Math.random()*30,30+Math.random()*80,1.5);}
+    for(let k=0;k<14;k++){c.fillStyle='rgba(60,30,10,0.10)';c.fillRect((rnd?rnd():0.5)*256,i*32+(rnd?rnd():0.5)*30,30+(rnd?rnd():0.5)*80,1.5);}
     c.fillStyle='rgba(40,20,5,0.55)';c.fillRect(0,i*32,256,2);
     const j=(i*83)%256;c.fillRect(j,i*32,2,32);}
   const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;
@@ -392,8 +392,27 @@ function buildLocation(g,loc,time,r,context=''){
   if(/museum|library|office|mall|hotel|apartment|warehouse/.test(theme)){
     floor();walls('#c7d0d8',7);
     if(/library|museum/.test(theme)){
-      for(let x=-12;x<=12;x+=6){box(g,2.1,4.2,0.65,'#684a35',x,2.1,-5,{r:0.06,cast:true});
-        for(let y=0.7;y<3.8;y+=0.8)for(let k=0;k<4;k++)box(g,0.32,0.5,0.12,['#d85d5d','#4b85c7','#d7b24d','#4b9b75'][k],x-0.72+k*0.48,y,-4.62,{r:0.025});}
+      for(let x=-12;x<=12;x+=6){
+        if(/library/.test(theme)&&x===0)continue;
+        box(g,2.1,4.2,0.65,'#684a35',x,2.1,-5,{r:0.06,cast:true});
+        for(let y=0.7;y<3.8;y+=0.8)for(let k=0;k<4;k++)box(g,0.32,0.5,0.12,['#d85d5d','#4b85c7','#d7b24d','#4b9b75'][k],x-0.72+k*0.48,y,-4.62,{r:0.025});
+      }
+      if(/library/.test(theme)){
+        // A visible grand staircase breaks up the generic back-wall bookshelf layout.
+        for(let k=0;k<7;k++){
+          const x=-3.3+k*1.05, y=0.16+k*0.27;
+          box(g,1.18,0.32,2.2,'#9b7955',x,y,-5.75,{r:0.035,cast:true});
+          box(g,1.2,0.07,2.22,'#d2b17c',x,y+0.18,-5.72,{r:0.025});
+        }
+        for(const x of [-7.2,7.2]){
+          box(g,0.38,5.6,0.5,'#8a684b',x,2.8,-4.1,{r:0.06,cast:true});
+          box(g,0.48,0.18,0.62,'#d9b36f',x,5.55,-4.1,{r:0.04,emit:0.08});
+        }
+        for(const x of [-10,10]){
+          box(g,2.6,0.14,0.16,'#6e5038',x,4.1,-4.55,{r:0.03});
+          for(let k=0;k<3;k++)box(g,0.52,0.55,0.12,['#d8a54b','#3d7eb2','#a85a68'][k],x-0.7+k*0.7,4.45,-4.55,{r:0.025});
+        }
+      }
     } else if(/office/.test(theme)){
       for(let x=-9;x<=9;x+=6){box(g,3.8,0.18,1.8,'#8c684b',x,1.1,-4,{r:0.06,cast:true});box(g,1.5,1.1,0.12,'#273b50',x,2.0,-5,{r:0.05});box(g,1.3,0.85,0.06,'#55bde2',x,2.0,-4.9,{emit:0.5});}
     } else if(/hotel|apartment/.test(theme)){
@@ -639,6 +658,40 @@ function buildStoryVisual(sc){
     const hand1=box(storyGroup,0.09,1.15,0.06,'#26354c',x,y+0.48,z+0.34,{r:0.03});
     const hand2=box(storyGroup,0.07,0.78,0.06,'#d94f4f',x+0.31,y,z+0.35,{r:0.03});
     storyMotion.push(t=>{hand1.rotation.z=-t*0.7;hand2.rotation.z=-t*4.2;});
+  } else if(/tunnel|maze|underground|subterranean|secret passage/.test(words)){
+    // Distinct neon tunnel/maze set-piece, with moving guide lights for clear depth.
+    addBox(10,0.18,13,'#17243a',0,0.08,-5.6,{rough:0.7});
+    for(const side of [-1,1]){
+      addBox(0.34,4.2,13,'#263b5a',side*4.6,2.1,-5.6,{rough:0.45});
+      addBox(0.12,3.7,0.14,'#41d9ef',side*4.38,2.2,-5.6,{emit:1.0,rough:0.2});
+    }
+    for(const z of [-10,-7,-4,-1,2]){
+      addBox(9.1,0.14,0.18,'#536b89',0,3.95,z,{rough:0.35});
+      addBox(0.08,0.08,0.9,'#7c5de8',-4.25,3.65,z,{emit:1.2,rough:0.2});
+      addBox(0.08,0.08,0.9,'#32d5cf',4.25,3.65,z,{emit:1.2,rough:0.2});
+    }
+    for(const x of [-2.7,2.7]){
+      addBox(0.28,2.4,3.2,'#34445d',x,1.2,-5.1,{rough:0.55});
+      addBox(0.12,2.2,0.12,'#e4b84f',x,1.2,-3.45,{emit:0.35});
+    }
+    const guide=sph(storyGroup,0.42,0.42,0.42,'#7cf5ff',0,1.35,-1.8,{emit:1.8,rough:0.15});
+    storyMotion.push(t=>{guide.position.x=1.5*Math.sin(t*1.15);guide.position.y=1.25+0.25*Math.sin(t*2.2);guide.scale.setScalar(0.85+0.18*Math.sin(t*4));});
+  } else if(/graffiti|mural|neon art|spray paint|painted wall/.test(words)){
+    addBox(9.5,5.2,0.3,'#25364b',3.4,2.6,-4.7,{rough:0.85});
+    const mural=['#f04f83','#32d5cf','#f5c84b','#7c5de8','#f27a38'];
+    for(let k=0;k<5;k++){
+      addBox(0.28+k*0.08,2.4-(k%2)*0.45,0.12,mural[k],0.5+k*1.05,2.65+(k%2)*0.25,-4.48,{emit:0.45,rough:0.3,rot:[0,0,(k-2)*0.12]});
+      sph(storyGroup,0.32,0.32,0.12,mural[k],1.0+k*1.1,3.7,-4.42,{emit:0.65,rough:0.2});
+    }
+    const pulse=box(storyGroup,3.8,0.08,0.08,'#65efff',3.0,0.65,-4.4,{emit:1.2,rough:0.2});
+    storyMotion.push(t=>{pulse.scale.x=0.75+0.35*Math.sin(t*3);pulse.material=mat(t%2?'#65efff':'#f04f83',0.2,1.2);});
+  } else if(/library|bookshelf|book|reference|archive/.test(words)){
+    addBox(3.4,0.18,1.7,'#80583d',3.0,1.0,-4.2,{r:0.06});
+    addBox(1.05,0.14,0.82,'#294f8b',3.0,1.42,-4.2,{r:0.04,rough:0.35});
+    addBox(0.92,0.08,0.72,'#f1e4c7',3.0,1.54,-4.2,{r:0.02});
+    const book=box(storyGroup,0.92,0.12,0.72,'#9a3e52',3.0,1.66,-4.2,{r:0.04,rough:0.45,cast:true});
+    const clue=box(storyGroup,0.38,0.05,0.28,'#79efff',3.0,1.77,-4.2,{emit:1.3,rough:0.2});
+    storyMotion.push(t=>{book.position.y=1.66+0.12*Math.sin(t*2.3);book.rotation.z=0.08*Math.sin(t*1.4);clue.material=mat(t%2?'#79efff':'#f5c84b',0.2,1.2);});
   } else if(/door|portal|gate|entrance|exit|disappear|teleport/.test(words)){
     addBox(0.32,4.8,0.5,'#26364d',3.2,2.4,-4.4);
     addBox(0.32,4.8,0.5,'#26364d',5.35,2.4,-4.4);
