@@ -18,7 +18,6 @@ class DataFirstTests(unittest.TestCase):
             "USA": "United States",
             "CHN": "China",
             "BRA": "Brazil",
-            "AAA": "Aggregate Region",
         }
 
     def test_ranking_is_sorted_from_real_numeric_values(self):
