@@ -244,6 +244,12 @@
       "format": "top_five_ranking",
       "visual_profile": "data_comparison",
       "provider": "world_bank"
+    },
+    "nasa_apod": {
+      "category": "science_space",
+      "format": "surprising_fact",
+      "visual_profile": "space_scale",
+      "provider": "nasa_apod"
     }
   },
   "planned_categories_are_not_yet_selectable": true
