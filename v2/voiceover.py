@@ -40,23 +40,30 @@ def main() -> None:
     )
     video_seconds = probe_duration(VIDEO)
     voice_seconds = probe_duration(VOICE)
-    if voice_seconds > video_seconds - 0.25:
+    # Fit the complete narration to the rendered timeline instead of failing
+    # when Piper is a little slower than the video. Keep the speed change subtle.
+    target_voice_seconds = max(1.0, video_seconds - 0.35)
+    tempo = max(1.0, voice_seconds / target_voice_seconds)
+    if tempo > 1.15:
         raise SystemExit(
-            f"Voiceover ({voice_seconds:.2f}s) is longer than video ({video_seconds:.2f}s); "
-            "reduce Piper length_scale slightly or shorten narration."
+            f"Voiceover needs {tempo:.2f}x speed to fit {video_seconds:.2f}s video; "
+            "refusing an excessively fast narration. Shorten the script or extend the video."
         )
+    voice_filter = f"[0:a]volume=0.28[base];[1:a]atempo={tempo:.4f},volume=1.0[voice];"
+    voice_filter += "[base][voice]amix=inputs=2:duration=first:dropout_transition=2[mix]"
     subprocess.run(
         [
             "ffmpeg", "-y", "-i", str(VIDEO), "-i", str(VOICE),
-            "-filter_complex",
-            "[0:a]volume=0.28[base];[1:a]volume=1.0[voice];"
-            "[base][voice]amix=inputs=2:duration=first:dropout_transition=2[mix]",
+            "-filter_complex", voice_filter,
             "-map", "0:v:0", "-map", "[mix]", "-c:v", "copy", "-c:a", "aac",
             "-b:a", "192k", "-movflags", "+faststart", str(FINAL),
         ],
         check=True, timeout=180,
     )
-    print(f"Voiceover mixed: {voice_seconds:.2f}s voice / {video_seconds:.2f}s video")
+    print(
+        f"Voiceover mixed: {voice_seconds:.2f}s source / {video_seconds:.2f}s video "
+        f"/ atempo={tempo:.4f}"
+    )
     print(f"Final video: {FINAL} ({FINAL.stat().st_size:,} bytes)")
 
 
