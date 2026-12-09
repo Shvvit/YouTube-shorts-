@@ -3,24 +3,37 @@
 This is an isolated implementation under v2. It does not import the previous custom pipeline or renderer.
 
 ## What runs
-1. Reads Google Trends public RSS for US, UK and Canada (no API key).
-2. Uses the existing Groq secret to choose a broad-interest topic and create a five-item ranking with source URLs.
-3. Validates structure, countdown order, text lengths (six words max per list caption) and source HTTPS/domain allowlist.
-4. Uses the MIT Remotion Shorts Skill template at a pinned commit to create review sheets, a cover and an MP4.
-5. Saves the MP4 and research report as a GitHub Actions artifact.
+1. Reads Google Trends public RSS for US, UK and Canada as a weak topic signal (no API key).
+2. Groq chooses only from a whitelist of data-backed topics. It writes the hook and outro, never the ranking facts.
+3. The Python data adapter fetches the selected indicator from the official World Bank API, filters aggregate regions, and sorts country values numerically in code.
+4. The pipeline builds the five ranking entries and per-country source URLs directly from the returned dataset.
+5. The pinned MIT Remotion Shorts Skill creates review sheets, a cover and an MP4.
+6. GitHub Actions saves the MP4, data report and source links as an artifact.
+
+## Currently supported datasets
+- Largest countries by surface area — World Bank indicator AG.SRF.TOTL.K2.
+- Most populated countries — SP.POP.TOTL.
+- Largest economies by GDP — NY.GDP.MKTP.CD.
+
+The selected year is fixed across all countries in a ranking. If fewer than five valid country observations exist, the adapter tries the preceding year rather than mixing years country by country.
 
 ## Run
 Open Actions → Rankings & Facts — draft generator → Run workflow on branch rankings-facts-v1.
 
-Required repository secret: GROQ_SCRIPT_KEY (falls back to GROQ_TOPICS_KEY).
+Required repository secret: GROQ_SCRIPT_KEY (falls back to GROQ_TOPICS_KEY). If Groq is unavailable, the pipeline uses the safe surface-area dataset.
 
-Draft-only: never uploads or publishes. Inspect research/review.md and verify every claim before publishing.
+Draft-only: never uploads or publishes. Inspect research/review.md and research/description.txt before publishing.
 
 ## Cost and license
 - Google Trends RSS: no API key or recurring fee.
+- World Bank Indicators API: no API key; public data access. Cite the source links in every video description.
 - Groq: existing API secret; default model is the smaller GPT-OSS 20B. Use only the account's free quota; the code does not add a paid plan.
 - Remotion Shorts Skill: MIT code, pinned upstream revision. Remotion has separate licensing terms; intended for an individual creator. Check current terms before commercial/team-scale use.
 - No stock-video API, paid image API, or publishing service required.
 
-## Limits
-The source allowlist and schema checks do not prove a claim is true. Every output is labelled a draft requiring manual fact-checking. The first format is kinetic-text Top 5; voiceover and visual assets are later upgrades.
+## Safety and quality gates
+- The AI cannot provide ranking values or ordering.
+- Aggregate regions and missing data are excluded before sorting.
+- A ranking must have exactly five entries and a descending numeric order.
+- Renderer warnings stop the MP4 render; no force-render bypass is used.
+- Every output is a draft. Verify source links, methodology and year before publication.
