@@ -106,9 +106,9 @@ EDITORIAL_TOPICS = {
                 "title": "The water that refuses to touch a hot pan",
                 "hook": "This water floats above a hot surface",
                 "facts": [
-                    ("On a hot surface, water can skate instead of spreading.", "Leidenfrost effect water droplet hot metal pan"),
+                    ("On hot metal, water droplets can glide.", "Leidenfrost effect water droplet hot metal pan"),
                     ("A thin vapour layer forms beneath the droplet.", "Leidenfrost effect high speed water droplet vapor"),
-                    ("This phenomenon is called the Leidenfrost effect.", "Leidenfrost effect science demonstration close up"),
+                    ("This is the Leidenfrost effect.", "Leidenfrost effect science demonstration close up"),
                 ],
                 "source_name": "Encyclopaedia Britannica",
                 "url": "https://www.nature.com/articles/nature11418",
