@@ -158,9 +158,7 @@ def _get_world_bank_json(url: str):
         raise RuntimeError(f"Unexpected World Bank response from {url}")
     return payload
 
-def fetch_country_metadata() -> dict[str, str]:
-    url = f"{WORLD_BANK}/country?format=json&per_page=400"
-    _, countries = _get_world_bank_json(url)
+def country_name_map(countries: list[dict]) -> dict[str, str]:
     result = {}
     for country in countries:
         iso3 = country.get("id")
@@ -168,6 +166,12 @@ def fetch_country_metadata() -> dict[str, str]:
         name = country.get("name")
         if iso3 and name and region.get("id") not in (None, "", "NA"):
             result[iso3] = name
+    return result
+
+def fetch_country_metadata() -> dict[str, str]:
+    url = f"{WORLD_BANK}/country?format=json&per_page=400"
+    _, countries = _get_world_bank_json(url)
+    result = country_name_map(countries)
     if len(result) < 100:
         raise RuntimeError(f"World Bank country metadata unexpectedly small: {len(result)}")
     return result
