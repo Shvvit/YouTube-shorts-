@@ -154,9 +154,23 @@ class DataFirstTests(unittest.TestCase):
         )
         self.assertEqual(short["category"], "human_body")
         self.assertEqual(short["scenes"][1]["text"], "75.1 years")
-        brazil_scene = next(s for s in short["scenes"] if s["title"] == "Brazil")
+        brazil_scene = next(s for s in short["scenes"] if s.get("title") == "Brazil")
         self.assertIn("Brazil scenic landscape", brazil_scene["image_query"])
-        self.assertEqual(short["scenes"][0]["visual_anchor"], "Russia")
+        self.assertIn("Russia scenic landscape", short["scenes"][0]["image_query"])
+        longevity_ranked = [
+            {"iso3": "MCO", "country": "Monaco", "value": 86.4, "year": "2023"},
+            {"iso3": "SMR", "country": "San Marino", "value": 85.7, "year": "2023"},
+            {"iso3": "HKG", "country": "Hong Kong SAR, China", "value": 85.2, "year": "2023"},
+            {"iso3": "LIE", "country": "Liechtenstein", "value": 84.6, "year": "2023"},
+            {"iso3": "CHE", "country": "Switzerland", "value": 84.2, "year": "2023"},
+        ]
+        longevity_short, _, _ = build_output(
+            "life_expectancy", "old hook", "Follow for more.",
+            longevity_ranked, "2023", trends
+        )
+        monaco_scene = next(s for s in longevity_short["scenes"] if s.get("title") == "Monaco")
+        self.assertIn("Monaco Monte Carlo harbor coastline", monaco_scene["image_query"])
+        self.assertEqual(longevity_short["scenes"][0]["image_query"], "Monaco Monte Carlo harbor coastline aerial")
         self.assertIn("75.1 years", narration)
         self.assertEqual(research["sources"][0]["year"], "2023")
 
