@@ -1,4 +1,5 @@
 name: Rankings & Facts — draft generator
+# Topic providers include verified public datasets across multiple subject areas.
 
 on:
   workflow_dispatch:
