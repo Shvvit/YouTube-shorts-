@@ -21,8 +21,8 @@ EDITORIAL_TOPICS = {
                 "hook": "This frog can survive being frozen",
                 "facts": [
                     ("Its heart can stop during winter freezing.", "wood frog frozen winter snow forest"),
-                    ("Ice forms in much of its body, while glucose helps protect its cells.", "wood frog close up amphibian leaf litter"),
-                    ("When temperatures rise, it thaws and becomes active again.", "wood frog thawing spring pond"),
+                    ("Ice forms inside; glucose helps protect its cells.", "wood frog close up amphibian leaf litter"),
+                    ("It thaws when temperatures rise and becomes active again.", "wood frog thawing spring pond"),
                 ],
                 "source_name": "US National Park Service",
                 "url": "https://www.nps.gov/kova/learn/nature/wood-frog.htm",
@@ -31,9 +31,9 @@ EDITORIAL_TOPICS = {
                 "title": "The tiny animal that survives extreme conditions",
                 "hook": "This tiny animal can survive a vacuum",
                 "facts": [
-                    ("Tardigrades are microscopic animals found in water films and moss.", "tardigrade microscope moss water bear"),
-                    ("In a dry state called tun, some can tolerate extreme conditions, including space vacuum.", "tardigrade cryptobiosis microscope close up"),
-                    ("They are not indestructible: survival depends on species, conditions and exposure time.", "tardigrade microscope laboratory research"),
+                    ("Tardigrades are microscopic animals found in moss.", "tardigrade microscope moss water bear"),
+                    ("In a dry state, some tolerate extreme conditions, even space vacuum.", "tardigrade cryptobiosis microscope close up"),
+                    ("They are not indestructible; survival depends on conditions.", "tardigrade microscope laboratory research"),
                 ],
                 "source_name": "European Space Agency",
                 "url": "https://www.esa.int/media/tardigrade",
@@ -42,9 +42,9 @@ EDITORIAL_TOPICS = {
                 "title": "The shrimp with a shockwave punch",
                 "hook": "This shrimp hunts with a shockwave",
                 "facts": [
-                    ("A pistol shrimp snaps a specialised claw shut at extraordinary speed.", "pistol shrimp snapping claw coral reef"),
-                    ("The snap launches a fast water jet that creates a cavitation bubble.", "pistol shrimp underwater close up claw"),
-                    ("When the bubble collapses, it produces a loud snap and a brief flash of light.", "pistol shrimp underwater reef macro"),
+                    ("A pistol shrimp snaps its specialised claw at high speed.", "pistol shrimp snapping claw coral reef"),
+                    ("Its snap creates a fast jet and cavitation bubble.", "pistol shrimp underwater close up claw"),
+                    ("The collapsing bubble makes a loud snap and brief flash.", "pistol shrimp underwater reef macro"),
                 ],
                 "source_name": "Smithsonian Ocean",
                 "url": "https://www.nature.com/articles/35097152",
@@ -63,9 +63,9 @@ EDITORIAL_TOPICS = {
                 "title": "The ancient Greek machine that modelled the sky",
                 "hook": "The ancient Greeks built this computer",
                 "facts": [
-                    ("The Antikythera mechanism was recovered from an ancient shipwreck.", "Antikythera mechanism ancient Greek bronze gears museum"),
-                    ("Its interlocking gears modelled astronomical cycles and predicted eclipses.", "Antikythera mechanism gears x ray reconstruction"),
-                    ("Its complexity shows how sophisticated ancient Greek mechanical engineering could be.", "Antikythera mechanism museum reconstruction dial"),
+                    ("Divers recovered the Antikythera mechanism from an ancient shipwreck.", "Antikythera mechanism ancient Greek bronze gears museum"),
+                    ("Its gears modelled astronomical cycles and predicted eclipses.", "Antikythera mechanism gears x ray reconstruction"),
+                    ("Its design reveals sophisticated ancient Greek engineering.", "Antikythera mechanism museum reconstruction dial"),
                 ],
                 "source_name": "The British Museum",
                 "url": "https://www.asme.org/about-asme/engineering-history/landmarks/271-the-antikythera-mechanism",
@@ -74,9 +74,9 @@ EDITORIAL_TOPICS = {
                 "title": "The loom that helped inspire computer programming",
                 "hook": "A loom helped inspire modern computing",
                 "facts": [
-                    ("The Jacquard loom used punched cards to control woven patterns.", "Jacquard loom punched cards textile museum"),
-                    ("The cards encoded instructions that could be changed without rebuilding the mechanism.", "Jacquard punched cards close up weaving"),
-                    ("Charles Babbage and Ada Lovelace later drew on punched-card ideas in computing.", "Jacquard loom historical machine industrial museum"),
+                    ("The Jacquard loom used punched cards to control patterns.", "Jacquard loom punched cards textile museum"),
+                    ("The cards stored instructions for different woven patterns.", "Jacquard punched cards close up weaving"),
+                    ("Babbage later considered punched cards for his computing machines.", "Jacquard loom historical machine industrial museum"),
                 ],
                 "source_name": "Science Museum Group",
                 "url": "https://www.si.edu/spotlight/punch-cards/punch-cards-before-tabulating-machines",
@@ -85,9 +85,9 @@ EDITORIAL_TOPICS = {
                 "title": "The first powered flight",
                 "hook": "This 1903 machine changed the world",
                 "facts": [
-                    ("The Wright brothers' Flyer made its first powered flight in 1903.", "Wright Flyer 1903 Smithsonian aircraft"),
-                    ("It was a controlled, sustained flight in a powered, heavier-than-air aircraft.", "Wright brothers first flight Kitty Hawk historical photo"),
-                    ("That short flight helped launch the age of powered aviation.", "Wright Flyer museum aviation history"),
+                    ("The Wright Flyer first flew under power in 1903.", "Wright Flyer 1903 Smithsonian aircraft"),
+                    ("It completed controlled, sustained flight under engine power.", "Wright brothers first flight Kitty Hawk historical photo"),
+                    ("That brief flight helped launch modern aviation.", "Wright Flyer museum aviation history"),
                 ],
                 "source_name": "Smithsonian National Air and Space Museum",
                 "url": "https://airandspace.si.edu/collection-objects/1903-wrightflyer/nasm_A19610048000",
@@ -106,9 +106,9 @@ EDITORIAL_TOPICS = {
                 "title": "The water that refuses to touch a hot pan",
                 "hook": "This water floats above a hot surface",
                 "facts": [
-                    ("On a sufficiently hot surface, a water droplet can skate instead of spreading.", "Leidenfrost effect water droplet hot metal pan"),
-                    ("A thin layer of vapour forms beneath the droplet and partly insulates it.", "Leidenfrost effect high speed water droplet vapor"),
-                    ("This is called the Leidenfrost effect, named after Johann Leidenfrost.", "Leidenfrost effect science demonstration close up"),
+                    ("On a hot surface, water can skate instead of spreading.", "Leidenfrost effect water droplet hot metal pan"),
+                    ("A thin vapour layer forms beneath the droplet.", "Leidenfrost effect high speed water droplet vapor"),
+                    ("This phenomenon is called the Leidenfrost effect.", "Leidenfrost effect science demonstration close up"),
                 ],
                 "source_name": "Encyclopaedia Britannica",
                 "url": "https://www.nature.com/articles/nature11418",
@@ -118,8 +118,8 @@ EDITORIAL_TOPICS = {
                 "hook": "Why does this spinning top stay upright?",
                 "facts": [
                     ("A spinning top carries angular momentum.", "spinning top gyroscope physics experiment"),
-                    ("External torque changes the direction of that angular momentum, producing precession.", "gyroscope precession physics demonstration"),
-                    ("That is why a fast-spinning top can behave very differently from one at rest.", "spinning top slow motion close up"),
+                    ("External torque changes its direction, producing precession.", "gyroscope precession physics demonstration"),
+                    ("A fast-spinning top behaves differently from one at rest.", "spinning top slow motion close up"),
                 ],
                 "source_name": "OpenStax University Physics",
                 "url": "https://openstax.org/books/university-physics-volume-1/pages/11-4-precession-of-a-gyroscope",
@@ -128,9 +128,9 @@ EDITORIAL_TOPICS = {
                 "title": "The strange fluid that thickens when hit",
                 "hook": "This liquid gets harder when you hit it",
                 "facts": [
-                    ("A mixture of cornstarch and water is a non-Newtonian fluid.", "oobleck cornstarch water non Newtonian fluid hand"),
-                    ("Under a sudden force, its resistance to flow increases.", "oobleck non Newtonian fluid impact experiment"),
-                    ("Move slowly and it flows; strike it quickly and it can feel solid.", "oobleck running on non Newtonian fluid demonstration"),
+                    ("Cornstarch mixed with water forms a non-Newtonian fluid.", "oobleck cornstarch water non Newtonian fluid hand"),
+                    ("A sudden force makes it resist flowing.", "oobleck non Newtonian fluid impact experiment"),
+                    ("Move slowly: it flows. Strike quickly: it feels solid.", "oobleck running on non Newtonian fluid demonstration"),
                 ],
                 "source_name": "University of Illinois Physics",
                 "url": "https://van.physics.illinois.edu/ask/listing/1130",
@@ -154,7 +154,6 @@ def build_editorial_output(topic_id: str, run_number: int, outro: str, trends: d
         "seconds": 3.4,
         "visual_subject": story["title"],
         "image_query": facts[0][1],
-        "highlight": story["hook"].split()[-3:],
     }]
     narration = [story["hook"].rstrip(".!?") + "."]
     sources = []
@@ -167,7 +166,6 @@ def build_editorial_output(topic_id: str, run_number: int, outro: str, trends: d
             "seconds": 6.0,
             "visual_subject": fact,
             "image_query": image_query,
-            "highlight": fact.split()[:3],
         })
         narration.append(fact)
     scenes.append({
@@ -176,7 +174,6 @@ def build_editorial_output(topic_id: str, run_number: int, outro: str, trends: d
         "seconds": 3.0,
         "visual_subject": story["title"],
         "reuse_hook_visual": True,
-        "highlight": outro.split()[:2],
     })
     narration.append(outro.rstrip(".!?") + "!")
     sources.append({
@@ -193,7 +190,7 @@ def build_editorial_output(topic_id: str, run_number: int, outro: str, trends: d
         "font": "Poppins",
         "progress": True,
         "handle": "@Shvvit",
-        "footer": f"Source: {topic['source_name']}",
+        "footer": "Sources linked in description",
         "highlightStyle": "box",
         "sfx": True,
         "scenes": scenes,
