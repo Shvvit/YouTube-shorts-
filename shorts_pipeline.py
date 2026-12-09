@@ -342,10 +342,13 @@ def generate_visual_design(call_task, visual_prompt, visual_input, logger=print)
                     f"visual stage: batch {start_index + 1} expected {len(batch)} scenes, "
                     f"received {len(returned) if isinstance(returned, list) else 'invalid'}"
                 )
+            for offset, scene in enumerate(returned):
+                _require_text(scene, ["visual", "action"], f"visual scene {start_index + offset + 1}")
         except (RuntimeError, ValueError) as exc:
             truncated = "ucięta" in str(exc).lower() or "limit tokenów" in str(exc).lower()
             malformed_batch = "expected" in str(exc).lower() and "received" in str(exc).lower()
-            if len(batch) > 1 and (truncated or malformed_batch):
+            malformed_scene = "missing or empty" in str(exc).lower()
+            if len(batch) > 1 and (truncated or malformed_batch or malformed_scene):
                 midpoint = len(batch) // 2
                 logger(
                     f"Partia wizualna {start_index + 1}-{start_index + len(batch)} "
@@ -359,9 +362,7 @@ def generate_visual_design(call_task, visual_prompt, visual_input, logger=print)
         if world is None:
             world = result["world"].strip()
             visual_style = result["visual_style"].strip()
-        for offset, scene in enumerate(returned):
-            _require_text(scene, ["visual", "action"], f"visual scene {start_index + offset + 1}")
-            merged_scenes.append(scene)
+        merged_scenes.extend(returned)
 
     # Two bounded requests for the normal 10-scene story; larger stories are
     # handled in the same fixed-size batches without one oversized completion.
