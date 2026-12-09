@@ -30,6 +30,14 @@ class VisualSearchTests(unittest.TestCase):
         self.assertIn("data center server racks", internet)
         self.assertIn("submarine internet cable landing station", internet)
 
+    def test_earthquake_visuals_have_distinct_scientific_fallbacks(self):
+        variants = image_query_variants("seismograph earthquake seismic waves tectonic fault")
+        self.assertIn("earthquake damage collapsed buildings rubble", variants)
+        self.assertIn("tectonic fault line earthquake seismic waves", variants)
+        self.assertIn("seismograph earthquake monitoring instrument", variants)
+        for query in variants[1:]:
+            self.assertGreaterEqual(score_match(query, query, [], ""), MIN_RELEVANCE_SCORE)
+
     def test_regional_anchor_relaxes_to_country_only_for_fallback_queries(self):
         self.assertEqual(fallback_anchor("Siberia", 0), "Siberia")
         self.assertEqual(fallback_anchor("Siberia", 1), "Russia")

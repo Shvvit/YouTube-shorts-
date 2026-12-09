@@ -212,6 +212,11 @@ def image_query_variants(query: str, anchor: str = "") -> list[str]:
     # Topic-level aliases keep searches broad enough for Commons/Openverse while
     # retaining the country-specific first query as the preferred result.
     topic_aliases = [
+        (("earthquake", "seismic"), [
+            "earthquake damage collapsed buildings rubble",
+            "tectonic fault line earthquake seismic waves",
+            "seismograph earthquake monitoring instrument",
+        ]),
         (("electricity", "power lines"), ["electricity pylons power lines electrical grid", "power station electric grid rural electrification"]),
         (("air pollution",), ["air pollution smog haze industrial emissions", "city smog particulate matter pollution"]),
         (("life expectancy",), ["healthy ageing elderly people longevity", "older adults active healthy lifestyle"]),
@@ -393,6 +398,9 @@ def main() -> None:
                 raise SystemExit(f"Scene {index} is missing an image query.")
             continue
         cache_key = " ".join(query.casefold().split())
+        # Give each live earthquake event its own illustrative visual.
+        if short.get("category") == "science_space" and short.get("format") == "top_five_ranking" and scene.get("type") == "item":
+            cache_key += "|" + " ".join(str(scene.get("visual_subject") or scene.get("title") or "").casefold().split())
         cached = asset_cache.get(cache_key)
         if cached:
             scene["image"] = cached["image"]
