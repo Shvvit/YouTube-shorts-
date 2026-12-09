@@ -112,9 +112,9 @@ def _rate_limit_wait(response, message):
         value = next((v for k, v in headers.items() if k.lower() == key), None)
         seconds = _duration_seconds(value)
         if seconds is not None:
-            return seconds + 0.25
+            return seconds + 3.0
     match = re.search(r"try again in\s+([0-9.]+)s", message, re.IGNORECASE)
-    return float(match.group(1)) + 0.25 if match else 10.0
+    return float(match.group(1)) + 3.0 if match else 12.0
 
 
 def _response_content(response, model_id, logger):
@@ -146,7 +146,7 @@ def _response_content(response, model_id, logger):
 
 
 def call_openai_compatible(prompt, api_key, base_url, model=None, provider="groq",
-                           logger=print, post=None, sleep_fn=None, max_rate_retries=2,
+                           logger=print, post=None, sleep_fn=None, max_rate_retries=3,
                            schema=None, schema_name="short_script", max_completion_tokens=2200):
     """Call a compatible endpoint with strict JSON schema and bounded rate-limit retries."""
     if post is None:
