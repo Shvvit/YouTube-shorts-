@@ -118,13 +118,13 @@ def collect_topic_candidates() -> dict:
                 trends.append(term)
     return {
         "trends": trends[:24],
-        "available_topics": {key: value["title"] for key, value in TOPICS.items()},
+        "available_topics": {key: value["title"] for key, value in TOPICS.items() if value.get("enabled", True)},
         "trend_feed_available": bool(trends),
     }
 
 def select_topic_for_run(run_number: int | None, run_attempt: int = 1) -> str:
     """Rotate topics between independent Actions runs, including safe fallback runs."""
-    topic_ids = list(TOPICS)
+    topic_ids = [key for key, value in TOPICS.items() if value.get("enabled", True)]
     if not topic_ids:
         raise RuntimeError("No enabled topics are configured.")
     if run_number is None or run_number < 1:
@@ -137,7 +137,7 @@ def select_topic_for_run(run_number: int | None, run_attempt: int = 1) -> str:
 def choose_topic(candidates: dict) -> tuple[str, str, str]:
     """Select a run-specific whitelisted topic; AI may write copy, not override selection."""
     topic_id = candidates.get("rotation_topic_id") or FALLBACK_TOPIC
-    if topic_id not in TOPICS:
+    if topic_id not in TOPICS or not TOPICS[topic_id].get("enabled", True):
         topic_id = FALLBACK_TOPIC
     topic = TOPICS[topic_id]
     default_outro = "Which one surprised you? Follow for more."
@@ -649,7 +649,7 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
             visual_anchor = density_anchors.get(country, country)
         else:
             detail = topic.get("image_query", "science data visualization")
-            visual_anchor = ""
+            visual_anchor = country if topic_id == "child_mortality" else ""
         visual_query = f"{country} {detail}"
         ratio_value = (leader_value / record["value"]) if topic.get("ascending") and record["value"] > 0 else (record["value"] / leader_value if leader_value > 0 else 0.0)
         ratio = max(0.0, min(1.0, ratio_value))
