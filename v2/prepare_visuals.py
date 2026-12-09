@@ -228,6 +228,15 @@ def image_query_variants(query: str, anchor: str = "") -> list[str]:
     # Topic-level aliases keep searches broad enough for Commons/Openverse while
     # retaining the country-specific first query as the preferred result.
     topic_aliases = [
+        (("wood frog",), ["wood frog", "Rana sylvatica"]),
+        (("tardigrade",), ["tardigrade water bear", "water bear microscope"]),
+        (("pistol shrimp",), ["pistol shrimp", "snapping shrimp"]),
+        (("antikythera",), ["Antikythera mechanism", "Antikythera device gears"]),
+        (("jacquard",), ["Jacquard loom", "Jacquard weaving loom"]),
+        (("wright flyer",), ["Wright Flyer", "Wright brothers airplane"]),
+        (("leidenfrost",), ["Leidenfrost effect", "Leidenfrost droplet"]),
+        (("gyroscope",), ["gyroscope", "gyroscope precession"]),
+        (("oobleck",), ["oobleck", "non Newtonian fluid"]),
         (("earthquake", "seismic"), [
             "earthquake damage collapsed buildings rubble",
             "tectonic fault line earthquake seismic waves",
