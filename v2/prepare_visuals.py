@@ -21,7 +21,7 @@ ALLOWED = re.compile(r"(CC0|Public domain|CC BY|CC-BY|CC BY-SA|CC-BY-SA|PDM)", r
 
 
 def find_image(query: str) -> dict | None:
-    simplified = re.sub(r"\\b(dramatic|crowded|city|skyline|aerial|satellite|view|iconic|business|district)\\b", "", query, flags=re.I)
+    simplified = re.sub(r"\b(dramatic|crowded|city|skyline|aerial|satellite|view|iconic|business|district)\\b", "", query, flags=re.I)
     variants = [query, simplified.strip(), " ".join(query.split()[:2])]
     seen = set()
     for variant in variants:
