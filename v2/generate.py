@@ -1,34 +1,62 @@
 #!/usr/bin/env python3
-"""Google Trends + Groq ranking draft generator. Standard library only; never uploads."""
+"""Data-first rankings Short generator: Trends -> Groq topic choice -> World Bank facts -> Remotion JSON."""
 from __future__ import annotations
-import html, json, os, sys, urllib.error, urllib.parse, urllib.request
-import requests
+
+import html
+import json
+import os
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
+import requests
+
 ROOT = Path(__file__).resolve().parent
 MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
-FALLBACK_TOPICS = [
-    "largest countries by total area", "most visited countries in the world",
-    "largest animals on Earth", "tallest mountains in the world",
-    "most powerful natural phenomena", "most expensive everyday objects",
-    "biggest companies by market value", "fastest production cars",
-]
-ALLOWED_DOMAINS = {
-    "nasa.gov", "noaa.gov", "usgs.gov", "britannica.com", "worldbank.org",
-    "data.worldbank.org", "un.org", "ourworldindata.org", "nationalgeographic.com",
-    "who.int", "cdc.gov", "gov.uk", "science.org", "nature.com", "si.edu",
-    "guinnessworldrecords.com", "gc.ca", "canada.ca", "wmo.int",
+WORLD_BANK = "https://api.worldbank.org/v2"
+FALLBACK_TOPIC = "surface_area"
+
+TOPICS = {
+    "surface_area": {
+        "title": "Largest countries by total area",
+        "indicator": "AG.SRF.TOTL.K2",
+        "year": "2024",
+        "unit": "area",
+        "hook_default": "The world's five biggest countries",
+        "source_name": "World Bank API / FAO",
+        "reason": "A universal geography ranking with directly comparable public data.",
+    },
+    "population": {
+        "title": "Most populated countries",
+        "indicator": "SP.POP.TOTL",
+        "year": "2024",
+        "unit": "population",
+        "hook_default": "These countries hold most people",
+        "source_name": "World Bank API",
+        "reason": "A broad-interest ranking based on official population estimates.",
+    },
+    "gdp": {
+        "title": "Largest economies by GDP",
+        "indicator": "NY.GDP.MKTP.CD",
+        "year": "2024",
+        "unit": "gdp",
+        "hook_default": "The world's five biggest economies",
+        "source_name": "World Bank API",
+        "reason": "A broad-interest comparison using published GDP data.",
+    },
 }
 
 def fetch_trends(geo: str, limit: int = 12) -> list[str]:
     url = f"https://trends.google.com/trending/rss?geo={urllib.parse.quote(geo)}"
     req = urllib.request.Request(url, headers={"User-Agent": "RankingsFactsBot/1.0"})
     try:
-        with urllib.request.urlopen(req, timeout=12) as response:
+        with urllib.request.urlopen(req, timeout=10) as response:
             root = ET.fromstring(response.read(1_500_000))
         found = []
         for item in root.findall(".//item"):
@@ -47,84 +75,47 @@ def collect_topic_candidates() -> dict:
         for term in fetch_trends(geo):
             if term.casefold() not in {x.casefold() for x in trends}:
                 trends.append(term)
-    return {"trends": trends[:24], "evergreen_fallbacks": FALLBACK_TOPICS,
-            "trend_feed_available": bool(trends)}
+    return {
+        "trends": trends[:24],
+        "available_topics": {key: value["title"] for key, value in TOPICS.items()},
+        "trend_feed_available": bool(trends),
+    }
 
-def is_allowed_source(url: str) -> bool:
-    parsed = urlparse(url.strip())
-    if parsed.scheme != "https" or not parsed.hostname:
-        return False
-    host = parsed.hostname.lower().removeprefix("www.")
-    return any(host == d or host.endswith("." + d) for d in ALLOWED_DOMAINS)
-
-def validate_payload(payload):
-    if not isinstance(payload, dict) or not isinstance(payload.get("short"), dict) or not isinstance(payload.get("research"), dict):
-        raise ValueError("AI response must contain short and research JSON objects")
-    short, research = payload["short"], payload["research"]
-    scenes = short.get("scenes")
-    if not isinstance(scenes, list) or not 7 <= len(scenes) <= 9:
-        raise ValueError("Short must have 7–9 scenes")
-    if scenes[0].get("type") != "hook" or scenes[-1].get("type") != "end":
-        raise ValueError("First scene must be hook and last scene must be end")
-    items = [s for s in scenes if s.get("type") == "item"]
-    if [int(s.get("rank", -1)) for s in items] != [5, 4, 3, 2, 1]:
-        raise ValueError("Ranking must contain exactly five items, #5 through #1")
-    for n, item in enumerate(items, 1):
-        if not str(item.get("title", "")).strip() or len(str(item["title"])) > 68:
-            raise ValueError(f"Item {n} needs a title of at most 68 characters")
-        detail = str(item.get("text", "")).strip()
-        if not detail or len(detail.split()) > 6 or len(detail) > 46:
-            raise ValueError(f"Item {n} explanation must contain at most 6 short words (46 characters)")
-    sources = research.get("sources")
-    if not isinstance(sources, list) or len(sources) < 5:
-        raise ValueError("Research must contain at least five sources")
-    for source in sources:
-        if not isinstance(source, dict) or not source.get("claim") or not source.get("url"):
-            raise ValueError("Every source needs a claim and URL")
-        if not is_allowed_source(str(source["url"])):
-            raise ValueError(f"Unapproved or non-HTTPS source: {source.get('url')}")
-    if not str(research.get("topic", "")).strip():
-        raise ValueError("Research topic is missing")
-    short.setdefault("theme", "volt")
-    short.setdefault("font", "Poppins")
-    short.setdefault("highlightStyle", "box")
-    short.setdefault("progress", True)
-    short.setdefault("sfx", True)
-    short.setdefault("handle", "@Shvvit")
-    short.setdefault("footer", "Sources listed in the video description")
-    return short, research
-
-def groq_generate(candidates):
+def choose_topic(candidates: dict) -> tuple[str, str, str]:
+    """AI chooses only a whitelisted dataset; facts are fetched separately."""
     key = os.getenv("GROQ_SCRIPT_KEY") or os.getenv("GROQ_TOPICS_KEY")
     if not key:
-        raise RuntimeError("Missing GROQ_SCRIPT_KEY (or GROQ_TOPICS_KEY) repository secret")
-    context = {
-        "trend_candidates": candidates["trends"],
-        "evergreen_fallbacks": candidates["evergreen_fallbacks"],
-        "trend_feed_available": candidates["trend_feed_available"],
-        "audience": "broad English-speaking YouTube Shorts audience",
-        "instruction": (
-             "Choose ONE mainstream evergreen topic, preferably supported by trends; otherwise choose an evergreen fallback. Use trends only as signals for broad topic families, not as prompts to make a one-off news story. For example, a weather trend can inspire a ranking of extreme weather facts, not a local weather incident. "
-            "Avoid gossip, tragedy, politics, medical advice, dangerous stunts and unverified claims. Create a factual "
-            "Top 5 countdown. Return JSON only with keys short and research. short must have theme volt, font Poppins, "
-            "progress true, handle @Shvvit, footer, and scenes: one hook (<=10 words), exactly five item scenes "
-            "(rank 5,4,3,2,1; each title <=68 chars and text <=6 words (<=46 characters)), one end scene. research must contain "
-            "topic, reason, trend_basis, and sources: five objects each with rank, claim, source_name, url. "
-            "Use HTTPS URLs only from nasa.gov, noaa.gov, usgs.gov, britannica.com, worldbank.org, "
-            "data.worldbank.org, un.org, ourworldindata.org, nationalgeographic.com, who.int, cdc.gov, "
-            "gov.uk, science.org, nature.com, si.edu, guinnessworldrecords.com, gc.ca, canada.ca or wmo.int. Do not invent figures or citations."
-        )
-    }
+        print("WARN: no Groq key; using the safe World Bank surface-area dataset.")
+        return FALLBACK_TOPIC, TOPICS[FALLBACK_TOPIC]["hook_default"], "Which one surprised you? Follow for more."
     body = {
         "model": MODEL,
-        "temperature": 0.3,
-        "max_completion_tokens": 2200,
+        "temperature": 0.2,
+        "max_completion_tokens": 500,
         "response_format": {"type": "json_object"},
         "include_reasoning": False,
         "reasoning_effort": "low",
         "messages": [
-            {"role": "system", "content": "You are a cautious research editor. Never invent statistics, rankings or citations."},
-            {"role": "user", "content": json.dumps(context, ensure_ascii=False)},
+            {
+                "role": "system",
+                "content": (
+                    "Choose only one topic_id from the supplied data-backed options. "
+                    "Do not invent facts, values, rankings, countries or sources. "
+                    "Return JSON only with topic_id, hook and outro. Hook <=8 words; outro <=9 words."
+                ),
+            },
+            {
+                "role": "user",
+                "content": json.dumps({
+                    "trend_candidates": candidates["trends"],
+                    "available_topics": candidates["available_topics"],
+                    "instruction": (
+                        "Choose a topic with broad public appeal. Treat current trends only as weak signals; "
+                        "do not turn celebrity names, one-off news, tragedies or political events into the video. "
+                        "If trends are unrelated, choose the most broadly interesting evergreen option. "
+                        "Only select a topic_id that exists in available_topics."
+                    ),
+                }, ensure_ascii=False),
+            },
         ],
     }
     try:
@@ -132,45 +123,190 @@ def groq_generate(candidates):
             GROQ_URL,
             json=body,
             headers={"Authorization": f"Bearer {key}", "User-Agent": "OpenAI/Python Shvvit-Rankings/1.0"},
-            timeout=(15, 90),
+            timeout=(15, 60),
         )
-    except requests.RequestException as exc:
-        raise RuntimeError(f"Groq network request failed: {exc}") from exc
-    if response.status_code != 200:
-        detail = response.text[:1200]
-        if response.status_code == 403 and "1010" in detail:
-            raise RuntimeError("Groq edge security returned HTTP 403 (Cloudflare 1010). This is a network/IP block, not a script-format error; the workflow cannot reach Groq from this runner.")
-        raise RuntimeError(f"Groq HTTP {response.status_code}: {detail}")
-    try:
-        result = response.json()
-        content = result["choices"][0]["message"]["content"]
-        payload = json.loads(content)
-    except (ValueError, KeyError, IndexError, TypeError) as exc:
-        raise RuntimeError("Groq returned invalid or incomplete JSON") from exc
-    return validate_payload(payload)
+        if response.status_code != 200:
+            raise RuntimeError(f"Groq HTTP {response.status_code}: {response.text[:500]}")
+        result = json.loads(response.json()["choices"][0]["message"]["content"])
+        topic_id = result.get("topic_id")
+        if topic_id not in TOPICS:
+            raise ValueError(f"Groq selected unsupported topic_id: {topic_id!r}")
+        hook = str(result.get("hook") or TOPICS[topic_id]["hook_default"]).strip()
+        outro = str(result.get("outro") or "Which one surprised you? Follow for more.").strip()
+        if not 2 <= len(hook.split()) <= 8:
+            hook = TOPICS[topic_id]["hook_default"]
+        if not 2 <= len(outro.split()) <= 9:
+            outro = "Which one surprised you? Follow for more."
+        return topic_id, hook, outro
+    except (requests.RequestException, ValueError, KeyError, IndexError, TypeError, RuntimeError) as exc:
+        print(f"WARN: Groq topic selection unavailable ({exc}); using safe fallback.")
+        return FALLBACK_TOPIC, TOPICS[FALLBACK_TOPIC]["hook_default"], "Which one surprised you? Follow for more."
+
+def is_allowed_source(url: str) -> bool:
+    parsed = urlparse(url.strip())
+    return parsed.scheme == "https" and parsed.hostname == "api.worldbank.org"
+
+def _get_world_bank_json(url: str):
+    response = requests.get(
+        url,
+        headers={"User-Agent": "ShvvitRankingsBot/1.0", "Accept": "application/json"},
+        timeout=(15, 60),
+    )
+    response.raise_for_status()
+    payload = response.json()
+    if not isinstance(payload, list) or len(payload) < 2 or not isinstance(payload[1], list):
+        raise RuntimeError(f"Unexpected World Bank response from {url}")
+    return payload
+
+def fetch_country_metadata() -> dict[str, str]:
+    url = f"{WORLD_BANK}/country?format=json&per_page=400"
+    _, countries = _get_world_bank_json(url)
+    result = {}
+    for country in countries:
+        iso3 = country.get("id")
+        region = country.get("region") or {}
+        name = country.get("name")
+        if iso3 and name and region.get("id") not in (None, "", "NA"):
+            result[iso3] = name
+    if len(result) < 100:
+        raise RuntimeError(f"World Bank country metadata unexpectedly small: {len(result)}")
+    return result
+
+def fetch_indicator_rows(indicator: str, year: str) -> list[dict]:
+    url = f"{WORLD_BANK}/country/all/indicator/{indicator}?format=json&per_page=400&date={year}"
+    _, rows = _get_world_bank_json(url)
+    return rows
+
+def rank_records(rows: list[dict], countries: dict[str, str], limit: int = 5) -> list[dict]:
+    values = []
+    for row in rows:
+        code = str(row.get("countryiso3code") or "")
+        value = row.get("value")
+        if code not in countries or value is None:
+            continue
+        try:
+            numeric = float(value)
+        except (TypeError, ValueError):
+            continue
+        if numeric <= 0:
+            continue
+        values.append({
+            "iso3": code,
+            "country": countries[code],
+            "value": numeric,
+            "year": str(row.get("date") or ""),
+        })
+    values.sort(key=lambda item: (-item["value"], item["country"].casefold()))
+    if len(values) < limit:
+        raise RuntimeError(f"Only {len(values)} valid country records; need {limit}.")
+    return values[:limit]
+
+def format_value(value: float, unit: str) -> str:
+    if unit == "area":
+        return f"{value / 1_000_000:.4g} million km²"
+    if unit == "population":
+        if value >= 1_000_000_000:
+            return f"{value / 1_000_000_000:.3g} billion people"
+        return f"{value / 1_000_000:.3g} million people"
+    if unit == "gdp":
+        if value >= 1_000_000_000_000:
+            return "USD " + f"{value / 1_000_000_000_000:.3g} trillion GDP"
+        return "USD " + f"{value / 1_000_000_000:.3g} billion GDP"
+    raise ValueError(f"Unknown value unit: {unit}")
+
+def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year: str, trends: dict):
+    topic = TOPICS[topic_id]
+    scenes = [{"type": "hook", "text": hook}]
+    sources = []
+    for rank, record in zip(range(5, 0, -1), reversed(ranked)):
+        scenes.append({
+            "type": "item",
+            "rank": rank,
+            "title": record["country"],
+            "text": format_value(record["value"], topic["unit"]),
+        })
+    for rank, record in enumerate(ranked, start=1):
+        url = f"{WORLD_BANK}/country/{record['iso3']}/indicator/{topic['indicator']}?format=json&date={year}"
+        sources.append({
+            "rank": rank,
+            "claim": f"{record['country']}: {format_value(record['value'], topic['unit'])}",
+            "source_name": topic["source_name"],
+            "url": url,
+            "iso3": record["iso3"],
+            "year": year,
+            "raw_value": record["value"],
+        })
+    scenes.append({"type": "end", "text": outro})
+    short = {
+        "theme": "volt",
+        "font": "Poppins",
+        "progress": True,
+        "handle": "@Shvvit",
+        "footer": f"Data: World Bank, {year}",
+        "highlightStyle": "box",
+        "sfx": True,
+        "scenes": scenes,
+    }
+    research = {
+        "topic": topic["title"],
+        "reason": topic["reason"],
+        "trend_basis": "Google Trends used only as a weak topic signal; ranking values are from the World Bank API.",
+        "indicator": topic["indicator"],
+        "year": year,
+        "source_name": topic["source_name"],
+        "sources": sources,
+        "trend_feed_available": trends["trend_feed_available"],
+        "trend_candidates_used": trends["trends"][:12],
+        "created_at_utc": datetime.now(timezone.utc).isoformat(),
+        "review_status": "DRAFT — inspect sources and data year before publication",
+    }
+    return short, research
 
 def main():
     candidates = collect_topic_candidates()
-    short, research = groq_generate(candidates)
+    topic_id, hook, outro = choose_topic(candidates)
+    topic = TOPICS[topic_id]
+    countries = fetch_country_metadata()
+    year = topic["year"]
+    rows = fetch_indicator_rows(topic["indicator"], year)
+    try:
+        ranked = rank_records(rows, countries)
+    except RuntimeError:
+        year = str(int(year) - 1)
+        rows = fetch_indicator_rows(topic["indicator"], year)
+        ranked = rank_records(rows, countries)
+    short, research = build_output(topic_id, hook, outro, ranked, year, candidates)
+
     out = ROOT / "out"
     review = ROOT / "research"
     out.mkdir(exist_ok=True)
     review.mkdir(exist_ok=True)
     (ROOT / "short.json").write_text(json.dumps(short, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    research.update({
-        "trend_feed_available": candidates["trend_feed_available"],
-        "trend_candidates_used": candidates["trends"][:12],
-        "created_at_utc": datetime.now(timezone.utc).isoformat(),
-        "review_status": "DRAFT — verify every claim against its source before publication",
-    })
     (review / "research.json").write_text(json.dumps(research, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    lines = [f"# Draft research: {research['topic']}", "", f"Why selected: {research.get('reason', 'Not provided')}", "",
-             "## Sources to review manually", ""]
-    lines += [f"- #{s.get('rank', '?')} — {s['claim']} — [{s.get('source_name', 'Source')}]({s['url']})" for s in research["sources"]]
-    lines += ["", "> Draft only. Domain and schema checks do not prove factual accuracy. Verify every claim before publishing."]
+    lines = [
+        f"# Draft research: {research['topic']}",
+        "",
+        f"**Dataset:** World Bank indicator {research['indicator']}, year {year}",
+        f"**Selection reason:** {research['reason']}",
+        "",
+        "## Ranked data and source links",
+        "",
+    ]
+    lines += [f"- #{s['rank']} — {s['claim']} — [{s['source_name']}]({s['url']})" for s in research["sources"]]
+    lines += ["", "> Draft only. Values and order are fetched and sorted from the World Bank API. Check the source links and data year before publication."]
     (review / "review.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"Draft created: {research['topic']}; {len(short['scenes'])} scenes; {len(research['sources'])} sources.")
-    print("Human fact-check required. No upload is performed.")
+    description = [
+        f"{research['topic']} ({year})", "",
+        "Data source: World Bank API / World Development Indicators.", "", "Sources:",
+    ] + [f"#{s['rank']} {s['claim']}: {s['url']}" for s in research["sources"]]
+    description += ["", "#shorts #facts #ranking"]
+    (review / "description.txt").write_text("\n".join(description) + "\n", encoding="utf-8")
+
+    print(f"Draft created: {research['topic']} ({year})")
+    print(f"Data source: {research['source_name']} / {research['indicator']}")
+    for source in research["sources"]:
+        print(f"#{source['rank']}: {source['claim']}")
+    print("Ranking is computed from source data, not generated by AI. Human review still required.")
 
 if __name__ == "__main__":
     try:
