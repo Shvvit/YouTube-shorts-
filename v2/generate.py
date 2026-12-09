@@ -271,9 +271,21 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
         hook_text = f"{top['country']} has over {amount}"
 
     hook_visuals = {
-        "surface_area": f"{top['country']} vast wilderness satellite landscape aerial",
-        "population": f"{top['country']} largest city crowded megacity skyline aerial",
-        "gdp": "New York Manhattan Wall Street financial district skyline",
+        "surface_area": {
+            "Russia": "Siberia wilderness aerial",
+            "Canada": "Canadian Rockies lakes",
+            "China": "Tibetan plateau aerial",
+            "United States": "Alaska wilderness aerial",
+            "Brazil": "Amazon rainforest aerial",
+        }.get(top["country"], "vast wilderness aerial landscape"),
+        "population": {
+            "India": "Mumbai skyline",
+            "China": "Shanghai skyline",
+            "United States": "New York City skyline",
+            "Indonesia": "Jakarta skyline",
+            "Pakistan": "Karachi skyline",
+        }.get(top["country"], "megacity skyline aerial"),
+        "gdp": "New York Wall Street skyline",
     }
     scenes = [{
         "type": "hook", "text": hook_text, "seconds": 3.2,
@@ -288,26 +300,26 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
         value_text = format_value(record["value"], topic["unit"])
         country = record["country"]
         area_landmarks = {
-            "Brazil": "Amazon rainforest winding river aerial",
-            "Canada": "Canadian Rockies boreal forest lakes aerial",
-            "Russia": "Siberian taiga mountains vast wilderness aerial",
-            "China": "Tibetan plateau Himalaya mountains aerial",
-            "United States": "Alaska wilderness Grand Canyon aerial landscape",
+            "Brazil": "Amazon rainforest aerial",
+            "Canada": "Canadian Rockies lakes",
+            "Russia": "Siberia wilderness aerial",
+            "China": "Tibetan plateau mountains",
+            "United States": "Alaska wilderness aerial",
         }
         population_cities = {
-            "India": "Mumbai Delhi dense urban skyline crowded streets",
-            "China": "Shanghai Chongqing dense megacity skyline aerial",
-            "United States": "New York City skyline crowded Manhattan aerial",
-            "Indonesia": "Jakarta dense megacity traffic skyline aerial",
-            "Pakistan": "Karachi dense urban skyline crowded streets",
+            "India": "Mumbai skyline crowded streets",
+            "China": "Shanghai skyline aerial",
+            "United States": "New York City skyline",
+            "Indonesia": "Jakarta traffic skyline",
+            "Pakistan": "Karachi skyline crowded streets",
         }
         gdp_cities = {
-            "United States": "New York Manhattan Wall Street financial district skyline",
-            "China": "Shanghai Pudong financial district skyscrapers skyline",
-            "Germany": "Frankfurt banking district skyscrapers skyline",
-            "Japan": "Tokyo Marunouchi business district skyline",
-            "India": "Mumbai Bandra Kurla financial district skyline",
-            "United Kingdom": "London City financial district skyscrapers skyline",
+            "United States": "New York Wall Street skyline",
+            "China": "Shanghai Pudong skyline",
+            "Germany": "Frankfurt skyline",
+            "Japan": "Tokyo skyline",
+            "India": "Mumbai skyline",
+            "United Kingdom": "London skyline financial district",
         }
         if topic["unit"] == "area":
             detail = area_landmarks.get(country, "vast natural landscape forests mountains rivers aerial")
