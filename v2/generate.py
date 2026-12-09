@@ -329,6 +329,9 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
             },
         })
         value_spoken = spoken_value(record["value"], topic["unit"])
+        if rank != 5:
+            for repeated_unit in (" square kilometers", " people", " dollars"):
+                value_spoken = value_spoken.replace(repeated_unit, "")
         spoken_country = "the United States" if record["country"] == "United States" else record["country"]
         narration_line = {
             5: f"At number five, {spoken_country}: {value_spoken}.",
