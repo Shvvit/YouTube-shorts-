@@ -70,13 +70,22 @@ jobs:
         working-directory: v2/renderer
         run: node render.mjs ../short.json --out ../out --concurrency 2
 
-      - name: Install FFmpeg tools for MP4 verification
+      - name: Install FFmpeg and local Piper TTS
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ffmpeg
+          python -m pip install --disable-pip-version-check piper-tts
+          mkdir -p v2/models
+          curl --fail --location --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx?download=true" -o v2/models/en_US-lessac-medium.onnx
+          curl --fail --location --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx.json?download=true" -o v2/models/en_US-lessac-medium.onnx.json
           ffprobe -version
+          piper --help
 
-      - name: Verify MP4 metadata and streams
+      - name: Generate and mix voiceover
+        working-directory: v2
+        run: python voiceover.py
+
+      - name: Verify final MP4 metadata and streams
         working-directory: v2
         run: python verify_render.py
 
