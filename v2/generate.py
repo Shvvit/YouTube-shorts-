@@ -254,25 +254,61 @@ def spoken_value(value: float, unit: str) -> str:
 
 def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year: str, trends: dict):
     topic = TOPICS[topic_id]
+    hook_visuals = {
+        "surface_area": "Earth from space world map continents satellite view",
+        "population": "dense megacity skyline aerial crowded streets people",
+        "gdp": "global financial district skyscrapers stock exchange city skyline",
+    }
+    end_visuals = {
+        "surface_area": "vast natural landscape mountains forests aerial panorama",
+        "population": "night aerial view of a huge illuminated megacity",
+        "gdp": "night skyline of a major global financial center",
+    }
     scenes = [{
         "type": "hook", "text": hook, "seconds": 3.2,
-        "image_query": "planet Earth from space satellite view dramatic",
+        "visual_subject": topic["title"],
+        "image_query": hook_visuals[topic_id],
         "highlight": hook.split()[-2:],
     }]
     sources = []
     narration = [hook.rstrip(".!?") + "."]
     for rank, record in zip(range(5, 0, -1), reversed(ranked)):
         value_text = format_value(record["value"], topic["unit"])
+        country = record["country"]
+        area_landmarks = {
+            "Brazil": "Amazon rainforest winding river aerial",
+            "Canada": "Canadian Rockies boreal forest lakes aerial",
+            "Russia": "Siberian taiga mountains vast wilderness aerial",
+            "China": "Tibetan plateau Himalaya mountains aerial",
+            "United States": "Alaska wilderness Grand Canyon aerial landscape",
+        }
+        population_cities = {
+            "India": "Mumbai Delhi dense urban skyline crowded streets",
+            "China": "Shanghai Chongqing dense megacity skyline aerial",
+            "United States": "New York City skyline crowded Manhattan aerial",
+            "Indonesia": "Jakarta dense megacity traffic skyline aerial",
+            "Pakistan": "Karachi dense urban skyline crowded streets",
+        }
+        gdp_cities = {
+            "United States": "New York Manhattan Wall Street financial district skyline",
+            "China": "Shanghai Pudong financial district skyscrapers skyline",
+            "Germany": "Frankfurt banking district skyscrapers skyline",
+            "Japan": "Tokyo Marunouchi business district skyline",
+            "India": "Mumbai Bandra Kurla financial district skyline",
+            "United Kingdom": "London City financial district skyscrapers skyline",
+        }
         if topic["unit"] == "area":
-            visual_query = f"{record['country']} dramatic aerial landscape satellite view"
+            detail = area_landmarks.get(country, "vast natural landscape forests mountains rivers aerial")
         elif topic["unit"] == "population":
-            visual_query = f"{record['country']} crowded city skyline aerial view"
+            detail = population_cities.get(country, "largest city dense urban skyline crowded streets aerial")
         else:
-            visual_query = f"{record['country']} iconic city skyline business district aerial"
+            detail = gdp_cities.get(country, "major city financial district skyscrapers skyline")
+        visual_query = f"{country} {detail}"
         scenes.append({
-            "type": "item", "rank": rank, "title": record["country"],
+            "type": "item", "rank": rank, "title": country,
             "text": value_text, "seconds": 4.8 if rank > 1 else 5.2,
-            "image_query": visual_query, "highlight": record["country"],
+            "visual_subject": f"{country}: {topic['title']}",
+            "image_query": visual_query, "highlight": country,
         })
         rank_word = {5: "Five", 4: "Four", 3: "Three", 2: "Two", 1: "Number one"}[rank]
         narration.append(f"{rank_word}: {record['country']}. {spoken_value(record['value'], topic['unit'])}.")
@@ -287,7 +323,12 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
             "year": year,
             "raw_value": record["value"],
         })
-    scenes.append({"type": "end", "text": outro, "seconds": 3.0, "image_query": "Earth horizon from space cinematic", "highlight": outro.split()[:2]})
+    scenes.append({
+        "type": "end", "text": outro, "seconds": 3.0,
+        "visual_subject": topic["title"],
+        "image_query": end_visuals[topic_id],
+        "highlight": outro.split()[:2],
+    })
     narration.append(outro.rstrip(".!?") + "!")
     short = {
         "theme": "volt",
