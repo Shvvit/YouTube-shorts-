@@ -1,45 +1,84 @@
 import unittest
-from generate import collect_topic_candidates, is_allowed_source, validate_payload
 
-def payload():
-    return {
-        "short": {"scenes": [
-            {"type": "hook", "text": "Five places bigger than you think"},
-            *[{"type": "item", "rank": rank, "title": f"Place {rank}", "text": "A concise verified detail."} for rank in (5,4,3,2,1)],
-            {"type": "end", "text": "Which one surprised you?", "sub": "Follow for more comparisons"}
-        ]},
-        "research": {"topic": "Example ranking", "sources": [
-            {"rank": i, "claim": f"Claim {i}", "url": "https://www.britannica.com/", "source_name": "Britannica"}
-            for i in range(1,6)
-        ]}
-    }
+from generate import (
+    FALLBACK_TOPIC,
+    TOPICS,
+    build_output,
+    format_value,
+    is_allowed_source,
+    rank_records,
+)
 
-class ValidationTests(unittest.TestCase):
-    def test_valid_payload_gets_safe_defaults(self):
-        short, research = validate_payload(payload())
-        self.assertEqual(short["theme"], "volt")
-        self.assertTrue(short["progress"])
-        self.assertEqual(len(research["sources"]), 5)
 
-    def test_rejects_wrong_countdown(self):
-        data = payload()
-        data["short"]["scenes"][1]["rank"] = 4
-        with self.assertRaisesRegex(ValueError, "Ranking"):
-            validate_payload(data)
+class DataFirstTests(unittest.TestCase):
+    def setUp(self):
+        self.countries = {
+            "RUS": "Russia",
+            "CAN": "Canada",
+            "USA": "United States",
+            "CHN": "China",
+            "BRA": "Brazil",
+            "AAA": "Aggregate Region",
+        }
 
-    def test_rejects_unapproved_sources(self):
-        self.assertFalse(is_allowed_source("http://britannica.com/a"))
-        self.assertFalse(is_allowed_source("https://random-blog.example/a"))
-        self.assertTrue(is_allowed_source("https://www.britannica.com/place/example"))
+    def test_ranking_is_sorted_from_real_numeric_values(self):
+        rows = [
+            {"countryiso3code": "USA", "value": 9_833_517, "date": "2024"},
+            {"countryiso3code": "RUS", "value": 17_098_242, "date": "2024"},
+            {"countryiso3code": "BRA", "value": 8_515_767, "date": "2024"},
+            {"countryiso3code": "CAN", "value": 9_984_670, "date": "2024"},
+            {"countryiso3code": "CHN", "value": 9_596_961, "date": "2024"},
+            {"countryiso3code": "AAA", "value": 40_000_000, "date": "2024"},
+            {"countryiso3code": "MEX", "value": None, "date": "2024"},
+        ]
+        ranked = rank_records(rows, self.countries)
+        self.assertEqual(
+            [x["country"] for x in ranked],
+            ["Russia", "Canada", "United States", "China", "Brazil"],
+        )
 
-    def test_rejects_long_item_explanation(self):
-        data = payload()
-        data["short"]["scenes"][1]["text"] = "This explanation has far too many words and should be rejected because it is not concise enough."
-        with self.assertRaisesRegex(ValueError, "6 short words"):
-            validate_payload(data)
+    def test_aggregate_and_missing_values_are_excluded(self):
+        rows = [
+            {"countryiso3code": "AAA", "value": 99_000_000, "date": "2024"},
+            {"countryiso3code": "RUS", "value": 17_000_000, "date": "2024"},
+        ]
+        with self.assertRaisesRegex(RuntimeError, "valid country records"):
+            rank_records(rows, self.countries)
 
-    def test_fallback_topics_always_exist(self):
-        self.assertEqual(len(collect_topic_candidates()["evergreen_fallbacks"]), 8)
+    def test_value_formatting(self):
+        self.assertEqual(format_value(17_098_242, "area"), "17.1 million km²")
+        self.assertEqual(format_value(1_400_000_000, "population"), "1.4 billion people")
+        self.assertTrue(format_value(30_000_000_000_000, "gdp").startswith("USD 30 trillion"))
+
+    def test_build_output_keeps_ai_away_from_ranking_order(self):
+        ranked = [
+            {"iso3": "RUS", "country": "Russia", "value": 17_098_242, "year": "2024"},
+            {"iso3": "CAN", "country": "Canada", "value": 9_984_670, "year": "2024"},
+            {"iso3": "USA", "country": "United States", "value": 9_833_517, "year": "2024"},
+            {"iso3": "CHN", "country": "China", "value": 9_596_961, "year": "2024"},
+            {"iso3": "BRA", "country": "Brazil", "value": 8_515_767, "year": "2024"},
+        ]
+        trends = {"trend_feed_available": True, "trends": []}
+        short, research = build_output(
+            "surface_area", "The world's five biggest countries",
+            "Which one surprised you?", ranked, "2024", trends
+        )
+        items = [s for s in short["scenes"] if s["type"] == "item"]
+        self.assertEqual([s["rank"] for s in items], [5, 4, 3, 2, 1])
+        self.assertEqual(
+            [s["title"] for s in items],
+            ["Brazil", "China", "United States", "Canada", "Russia"],
+        )
+        self.assertEqual([s["rank"] for s in research["sources"]], [1, 2, 3, 4, 5])
+
+    def test_only_world_bank_sources_are_allowed(self):
+        self.assertTrue(is_allowed_source("https://api.worldbank.org/v2/country/RUS/indicator/AG.SRF.TOTL.K2"))
+        self.assertFalse(is_allowed_source("https://random-blog.example/fact"))
+        self.assertFalse(is_allowed_source("http://api.worldbank.org/v2/country/RUS"))
+
+    def test_fallback_topic_exists(self):
+        self.assertIn(FALLBACK_TOPIC, TOPICS)
+
 
 if __name__ == "__main__":
     unittest.main()
