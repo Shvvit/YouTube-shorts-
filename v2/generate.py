@@ -509,7 +509,8 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
             detail = topic.get("image_query", "science data visualization")
             visual_anchor = ""
         visual_query = f"{country} {detail}"
-        ratio = max(0.0, min(1.0, record["value"] / leader_value))
+        ratio_value = (leader_value / record["value"]) if topic.get("ascending") and record["value"] > 0 else (record["value"] / leader_value if leader_value > 0 else 0.0)
+        ratio = max(0.0, min(1.0, ratio_value))
         scenes.append({
             "type": "item", "rank": rank, "title": country,
             "text": value_text, "seconds": 4.8 if rank > 1 else 5.2,
