@@ -1,6 +1,6 @@
 import unittest
 
-from prepare_visuals import image_query_variants, score_match
+from prepare_visuals import fallback_anchor, image_query_variants, score_match
 
 
 class VisualSearchTests(unittest.TestCase):
@@ -26,6 +26,12 @@ class VisualSearchTests(unittest.TestCase):
         self.assertIn("electricity pylons power lines electrical grid", electricity)
         self.assertIn("air pollution smog haze industrial emissions", pollution)
         self.assertIn("wind turbines solar panels hydroelectric dam", renewables)
+
+    def test_regional_anchor_relaxes_to_country_only_for_fallback_queries(self):
+        self.assertEqual(fallback_anchor("Siberia", 0), "Siberia")
+        self.assertEqual(fallback_anchor("Siberia", 1), "Russia")
+        self.assertEqual(fallback_anchor("Rockies", 2), "Canada")
+        self.assertEqual(fallback_anchor("New York", 1), "New York")
 
     def test_anchor_rejects_a_different_city_even_if_topic_words_overlap(self):
         score = score_match(
