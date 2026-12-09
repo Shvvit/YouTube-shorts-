@@ -30,7 +30,7 @@
     {
       "id": "animals_nature",
       "label": "Animals and nature",
-      "status": "planned",
+      "status": "active",
       "visual_profiles": [
         "wildlife_showcase",
         "size_comparison",
@@ -50,7 +50,7 @@
     {
       "id": "technology_ai",
       "label": "Technology and AI",
-      "status": "planned",
+      "status": "active",
       "visual_profiles": [
         "product_showcase",
         "spec_comparison",
@@ -110,7 +110,7 @@
     {
       "id": "human_body",
       "label": "Human body and everyday science",
-      "status": "planned",
+      "status": "active",
       "visual_profiles": [
         "anatomy_diagram",
         "scientific_diagram",
@@ -125,6 +125,16 @@
         "timeline",
         "comparison_cards",
         "visual_montage"
+      ]
+    },
+    {
+      "id": "environment",
+      "label": "Environment and climate",
+      "status": "active",
+      "visual_profiles": [
+        "nature_explainer",
+        "scientific_diagram",
+        "animated_chart"
       ]
     }
   ],
@@ -162,6 +172,78 @@
       "format": "top_five_ranking",
       "visual_profile": "scientific_diagram",
       "provider": "usgs"
+    },
+    "life_expectancy": {
+      "category": "human_body",
+      "format": "top_five_ranking",
+      "visual_profile": "data_comparison",
+      "provider": "world_bank"
+    },
+    "co2_per_capita": {
+      "category": "environment",
+      "format": "top_five_ranking",
+      "visual_profile": "animated_chart",
+      "provider": "world_bank"
+    },
+    "internet_users": {
+      "category": "technology_ai",
+      "format": "top_five_ranking",
+      "visual_profile": "data_comparison",
+      "provider": "world_bank"
+    },
+    "renewable_energy": {
+      "category": "environment",
+      "format": "top_five_ranking",
+      "visual_profile": "animated_chart",
+      "provider": "world_bank"
+    },
+    "forest_area": {
+      "category": "animals_nature",
+      "format": "top_five_ranking",
+      "visual_profile": "nature_explainer",
+      "provider": "world_bank"
+    },
+    "urban_population": {
+      "category": "geography",
+      "format": "top_five_ranking",
+      "visual_profile": "animated_chart",
+      "provider": "world_bank"
+    },
+    "population_density": {
+      "category": "geography",
+      "format": "top_five_ranking",
+      "visual_profile": "geography_ranking",
+      "provider": "world_bank"
+    },
+    "unemployment": {
+      "category": "business_economy",
+      "format": "top_five_ranking",
+      "visual_profile": "animated_chart",
+      "provider": "world_bank"
+    },
+    "child_mortality": {
+      "category": "human_body",
+      "format": "top_five_ranking",
+      "visual_profile": "data_comparison",
+      "provider": "world_bank"
+    },
+    "electricity_access": {
+      "category": "technology_ai",
+      "format": "top_five_ranking",
+      "visual_profile": "animated_chart",
+      "provider": "world_bank"
+    },
+    "air_pollution": {
+      "category": "environment",
+      "format": "top_five_ranking",
+      "visual_profile": "scientific_diagram",
+      "provider": "world_bank"
+    },
+    "exports": {
+      "category": "business_economy",
+      "format": "top_five_ranking",
+      "visual_profile": "data_comparison",
+      "provider": "world_bank"
     }
   },
   "planned_categories_are_not_yet_selectable": true
