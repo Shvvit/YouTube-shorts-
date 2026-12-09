@@ -20,9 +20,37 @@ HEADERS = {"User-Agent": "ShvvitShorts/2.0 (educational video generator; contact
 ALLOWED = re.compile(r"(CC0|Public domain|CC BY|CC-BY|CC BY-SA|CC-BY-SA|PDM)", re.I)
 
 
+STOP_WORDS = {
+    "a", "an", "and", "of", "the", "from", "view", "aerial", "photo",
+    "photograph", "image", "dramatic", "cinematic", "beautiful", "large",
+    "huge", "major", "global", "iconic", "famous", "landscape",
+}
+
+
+def _tokens(value: str) -> set[str]:
+    return {word for word in re.findall(r"[a-z0-9]+", value.casefold()) if len(word) > 2 and word not in STOP_WORDS}
+
+
+def _relevant_score(query: str, title: str, description: str) -> int:
+    query_tokens = _tokens(query)
+    title_tokens = _tokens(title)
+    description_tokens = _tokens(description)
+    return 3 * len(query_tokens & title_tokens) + len(query_tokens & description_tokens)
+
+
 def find_image(query: str) -> dict | None:
-    simplified = re.sub(r"\b(dramatic|crowded|city|skyline|aerial|satellite|view|iconic|business|district)\\b", "", query, flags=re.I)
-    variants = [query, simplified.strip(), " ".join(query.split()[:2])]
+    simplified = re.sub(
+        r"\b(dramatic|crowded|city|skyline|aerial|satellite|view|iconic|business|district|dense|vast)\b",
+        " ", query, flags=re.I,
+    )
+    words = query.split()
+    subject = " ".join(words[:2])
+    variants = [
+        f"intitle:{subject} {' '.join(words[2:])}",
+        query,
+        simplified.strip(),
+        subject,
+    ]
     seen = set()
     for variant in variants:
         if not variant or variant.casefold() in seen:
@@ -31,11 +59,20 @@ def find_image(query: str) -> dict | None:
         params = {
             "action": "query", "format": "json", "generator": "search",
             "gsrsearch": f"filetype:bitmap {variant}", "gsrnamespace": 6,
-            "gsrlimit": 12, "prop": "imageinfo", "iiprop": "url|extmetadata",
-            "iiurlwidth": 1080,
+            "gsrlimit": 25, "prop": "imageinfo",
+            "iiprop": "url|extmetadata|size|mime", "iiurlwidth": 1080,
         }
-        response = requests.get(API, params=params, headers=HEADERS, timeout=(10, 30))
-        response.raise_for_status()
+        response = None
+        for attempt in range(3):
+            response = requests.get(API, params=params, headers=HEADERS, timeout=(10, 30))
+            if response.status_code != 429:
+                response.raise_for_status()
+                break
+            time.sleep(min(2 ** attempt, 4))
+        if response is None or response.status_code == 429:
+            if response is not None:
+                response.raise_for_status()
+            continue
         pages = response.json().get("query", {}).get("pages", {})
         candidates = []
         for page in pages.values():
@@ -45,18 +82,28 @@ def find_image(query: str) -> dict | None:
             clean_license = re.sub(r"<[^>]+>", "", license_name)
             if not ALLOWED.search(clean_license):
                 continue
+            if info.get("mime") not in ("image/jpeg", "image/png", "image/webp"):
+                continue
+            if min(int(info.get("width", 0)), int(info.get("height", 0))) < 480:
+                continue
+            title = page.get("title", "")
+            description = re.sub(
+                r"<[^>]+>", " ",
+                (meta.get("ImageDescription") or {}).get("value", ""),
+            )
+            score = _relevant_score(query, title, description)
             thumb = info.get("thumburl") or info.get("url")
-            if thumb:
+            if thumb and score >= 6:
                 candidates.append({
-                    "title": page.get("title", ""),
-                    "url": thumb,
-                    "page_url": "https://commons.wikimedia.org/wiki/" + quote(page.get("title", "").replace(" ", "_")),
+                    "title": title, "url": thumb, "score": score,
+                    "page_url": "https://commons.wikimedia.org/wiki/" + quote(title.replace(" ", "_")),
                     "license": clean_license,
                     "artist": re.sub(r"<[^>]+>", "", (meta.get("Artist") or {}).get("value", ""))[:300],
                     "credit": re.sub(r"<[^>]+>", "", (meta.get("Credit") or {}).get("value", ""))[:300],
                 })
         if candidates:
-            return candidates[0]
+            return max(candidates, key=lambda item: item["score"])
+        time.sleep(0.6)
     return None
 
 def main() -> None:
@@ -84,7 +131,8 @@ def main() -> None:
             (ASSETS / filename).write_bytes(response.content)
             scene["image"] = f"assets/{filename}"
             attributions.append({
-                "scene": index, "query": query, "file": filename,
+                "scene": index, "query": query, "visual_subject": scene.get("visual_subject", ""),
+                "relevance_score": item["score"], "file": filename,
                 "title": item["title"], "source": item["page_url"],
                 "license": item["license"], "artist": item["artist"], "credit": item["credit"],
             })
@@ -92,7 +140,7 @@ def main() -> None:
             print(f"Image {index}: {item['title']} ({item['license']})")
         except (requests.RequestException, ValueError, KeyError) as exc:
             print(f"WARN: image lookup failed for scene {index}: {exc}")
-        time.sleep(0.25)
+        time.sleep(0.8)
     SHORT.write_text(json.dumps(short, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (RESEARCH / "visual_assets.json").write_text(json.dumps(attributions, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Visual assets ready: {success}/{len(short.get('scenes', []))} scenes have licensed photos.")
