@@ -30,7 +30,7 @@ real dry-run comparison pass.
 | `animation.py` | Frame-rate-independent transform/gesture channels with overlap validation | v1 prototype |
 | `camera_motion.py` | Motivated smooth camera paths and explicit shot cuts | v1 prototype |
 | `visual_qa.py` | Frame metric checks for blur, exposure, framing, resolution and repeated frames | v1 prototype |\n| `video_qa.py` | Samples real MP4 frames with FFmpeg and measures sharpness, exposure, clipping and perceptual hashes | v1 prototype |
-| `subject_qa.py` | Validates per-second Three.js character framing and ray-tested visibility before accepting a render | v1 prototype |\n| `story_bridge.py` | Compiles validated story beats into a typed scene without inventing motion or assets | v1 prototype |\n| `composer.py` | Cross-validates scene, world, cast and animation/camera timelines as one bundle | v1 prototype |\n| `continuity.py` | Checks character identity, prop identity and explicit location transitions across scenes | v1 prototype |\n| `repair.py` | Applies only safe descriptive whitespace cleanup before strict contract validation | v1 prototype |
+| `subject_qa.py` | Validates character framing, ray-tested visibility and visible hand-to-prop contact in sampled Three.js frames | v1 prototype |\n| `story_bridge.py` | Compiles validated story beats into a typed scene without inventing motion or assets | v1 prototype |\n| `composer.py` | Cross-validates scene, world, cast and animation/camera timelines as one bundle | v1 prototype |\n| `continuity.py` | Checks character identity, prop identity and explicit location transitions across scenes | v1 prototype |\n| `repair.py` | Applies only safe descriptive whitespace cleanup before strict contract validation | v1 prototype |
 | `world/` | Environment graph, prop scale/placement, room/road/door constraints | planned |
 | `camera.py` | Deterministic 9:16 framing, safe-area checks, subject visibility and camera-path obstruction checks | v1 prototype |
 | `render/` | Existing Three.js renderer, Playwright capture and FFmpeg output | reuse, then adapt |
@@ -139,5 +139,12 @@ bounds and ray-tests head/torso points against the camera. `subject_qa.py`
 rejects samples where no character is on-screen and not occluded at the tested
 points. This is renderer geometry telemetry, not pixel segmentation or semantic
 object recognition; it does not verify hand-to-prop contact.
+
+Character expressions are inferred per actor from scene cues and can change at
+reveal/payoff beats. Portable phone/book/key/ball props attach to the hand rig;
+pickup and two-character handoff motions are evaluated from absolute scene time.
+The QA manifest also checks the held prop's visibility and distance from the
+expected palm anchor. This is a geometric contact check, not finger-level grasp
+simulation or semantic verification that the correct story object was chosen.
 object-mask source is required for reliable subject/framing QA. This adapter is
 an opt-in prototype and is not yet called by the production upload pipeline.
