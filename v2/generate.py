@@ -220,15 +220,19 @@ def format_value(value: float, unit: str) -> str:
 
 def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year: str, trends: dict):
     topic = TOPICS[topic_id]
-    scenes = [{"type": "hook", "text": hook}]
+    scenes = [{"type": "hook", "text": hook, "seconds": 3.2}]
     sources = []
+    narration = [hook.rstrip(".!?") + "."]
     for rank, record in zip(range(5, 0, -1), reversed(ranked)):
+        value_text = format_value(record["value"], topic["unit"])
         scenes.append({
             "type": "item",
             "rank": rank,
             "title": record["country"],
-            "text": format_value(record["value"], topic["unit"]),
+            "text": value_text,
+            "seconds": 3.6,
         })
+        narration.append(f"At number {rank}, {record['country']}, with {value_text}.")
     for rank, record in enumerate(ranked, start=1):
         url = f"{WORLD_BANK}/country/{record['iso3']}/indicator/{topic['indicator']}?format=json&date={year}"
         sources.append({
@@ -240,7 +244,8 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
             "year": year,
             "raw_value": record["value"],
         })
-    scenes.append({"type": "end", "text": outro})
+    scenes.append({"type": "end", "text": outro, "seconds": 3.0})
+    narration.append(outro.rstrip(".!?") + ".")
     short = {
         "theme": "volt",
         "font": "Poppins",
@@ -264,7 +269,7 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "review_status": "DRAFT — inspect sources and data year before publication",
     }
-    return short, research
+    return short, research, " ".join(narration)
 
 def main():
     candidates = collect_topic_candidates()
@@ -279,13 +284,14 @@ def main():
         year = str(int(year) - 1)
         rows = fetch_indicator_rows(topic["indicator"], year)
         ranked = rank_records(rows, countries)
-    short, research = build_output(topic_id, hook, outro, ranked, year, candidates)
+    short, research, narration = build_output(topic_id, hook, outro, ranked, year, candidates)
 
     out = ROOT / "out"
     review = ROOT / "research"
     out.mkdir(exist_ok=True)
     review.mkdir(exist_ok=True)
     (ROOT / "short.json").write_text(json.dumps(short, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (review / "narration.txt").write_text(narration + "\n", encoding="utf-8")
     (review / "research.json").write_text(json.dumps(research, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     lines = [
         f"# Draft research: {research['topic']}",
