@@ -19,7 +19,11 @@ class EditorialFactTests(unittest.TestCase):
                 self.assertTrue(research["sources"][0]["url"].startswith("https://"))
                 self.assertTrue(all(s.get("image_query") or s.get("reuse_hook_visual")
                                     for s in short["scenes"]))
-                self.assertGreaterEqual(sum(s["seconds"] for s in short["scenes"]), 24)
+                durations = [s["seconds"] for s in short["scenes"]]
+                self.assertGreaterEqual(sum(durations), 30)
+                self.assertEqual(len(set(durations)), len(durations),
+                                 "slide durations should vary with narration length")
+                self.assertTrue(all(value > 0 for value in durations))
                 self.assertGreaterEqual(len(narration.split()), 28)
 
     def test_story_rotation_changes_but_stays_in_category(self):
