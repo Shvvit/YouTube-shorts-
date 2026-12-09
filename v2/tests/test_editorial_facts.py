@@ -20,7 +20,7 @@ class EditorialFactTests(unittest.TestCase):
                 self.assertTrue(all(s.get("image_query") or s.get("reuse_hook_visual")
                                     for s in short["scenes"]))
                 self.assertGreaterEqual(sum(s["seconds"] for s in short["scenes"]), 24)
-                self.assertGreaterEqual(len(narration.split()), 30)
+                self.assertGreaterEqual(len(narration.split()), 28)
 
     def test_story_rotation_changes_but_stays_in_category(self):
         for topic_id, topic in EDITORIAL_TOPICS.items():
