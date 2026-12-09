@@ -122,7 +122,7 @@ class DataFirstTests(unittest.TestCase):
         self.assertIn(FALLBACK_TOPIC, TOPICS)
 
     def test_topic_rotation_changes_between_workflow_runs(self):
-        count = len(TOPICS)
+        count = sum(1 for topic in TOPICS.values() if topic.get("enabled", True))
         selected = [select_topic_for_run(40 + offset, 1) for offset in range(count)]
         next_topic = select_topic_for_run(40 + count, 1)
         self.assertEqual(len(set(selected)), count)
@@ -222,6 +222,10 @@ class DataFirstTests(unittest.TestCase):
         ]
         ranked = rank_records(rows, self.countries, ascending=True)
         self.assertEqual([x["value"] for x in ranked], [10, 20, 30, 40, 99])
+
+    def test_child_mortality_is_paused_until_accurate_visuals_exist(self):
+        self.assertFalse(TOPICS["child_mortality"].get("enabled", True))
+        self.assertNotIn("child_mortality", [select_topic_for_run(40 + i, 1) for i in range(len(TOPICS))])
 
     def test_topic_rotation_advances_on_rerun(self):
         first_attempt = select_topic_for_run(40, 1)
