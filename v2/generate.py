@@ -329,12 +329,13 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
             },
         })
         value_spoken = spoken_value(record["value"], topic["unit"])
+        spoken_country = "the United States" if record["country"] == "United States" else record["country"]
         narration_line = {
-            5: f"Starting at five, {record['country']} with {value_spoken}.",
-            4: f"Next is {record['country']}, at {value_spoken}.",
-            3: f"In third place, {record['country']} with {value_spoken}.",
-            2: f"Second is {record['country']}, at {value_spoken}.",
-            1: f"And at number one, {record['country']}, with {value_spoken}.",
+            5: f"At number five, {spoken_country}: {value_spoken}.",
+            4: f"Next, {spoken_country}, at {value_spoken}.",
+            3: f"Third place goes to {spoken_country}, at {value_spoken}.",
+            2: f"Second is {spoken_country}, at {value_spoken}.",
+            1: f"And the winner is {spoken_country}, at {value_spoken}.",
         }[rank]
         narration.append(narration_line)
     if topic["unit"] == "gdp" and top["value"] > second["value"] + third["value"]:
