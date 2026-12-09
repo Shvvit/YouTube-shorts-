@@ -766,7 +766,7 @@ def main():
     run_number = os.getenv("GITHUB_RUN_NUMBER")
     run_attempt = os.getenv("GITHUB_RUN_ATTEMPT", "1")
     override_file = ROOT / "next_topic.txt"
-    topic_override = override_file.read_text(encoding="utf-8").strip() if override_file.is_file() else ""
+    topic_override = os.getenv("EDITORIAL_TOPIC_OVERRIDE", "").strip() or (override_file.read_text(encoding="utf-8").strip() if override_file.is_file() else "")
     selected = resolve_topic_for_run(
         int(run_number) if run_number and run_number.isdigit() else None,
         int(run_attempt) if run_attempt.isdigit() else 1,
