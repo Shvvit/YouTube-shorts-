@@ -247,9 +247,9 @@ class LLMClientTests(unittest.TestCase):
         )
         post = Mock(side_effect=[invalid, success])
         prompt = (
-            'Direct the story.\\nInput:\\n'
+            'Direct the story.\nInput:\n'
             '{"topic":{"topic":"test"},"scenes":[{"text":"beat one"},{"text":"beat two"}]}'
-            '\\nReturn only JSON matching the visual schema.'
+            '\nReturn only JSON matching the visual schema.'
         )
         result = call_openai_compatible(
             prompt, "visual-key", "https://api.groq.com/openai/v1",
