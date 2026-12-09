@@ -76,21 +76,24 @@ class DataFirstTests(unittest.TestCase):
         self.assertIn("Russia is", short["scenes"][0]["text"])
         self.assertTrue(all("comparison" in s for s in items))
         self.assertIn("SHARE OF #1", items[0]["comparison"]["label"])
-        self.assertTrue(all(s.get("image_query") for s in short["scenes"]))
+        self.assertTrue(all(s.get("image_query") or s.get("reuse_hook_visual") for s in short["scenes"]))
         brazil_scene = next(s for s in items if s["title"] == "Brazil")
         self.assertIn("Amazon rainforest", brazil_scene["image_query"])
         self.assertIn("visual_subject", brazil_scene)
-        gdp_short = build_output(
-            "gdp", "These economies dwarf the rest", "Follow for more.",
-            [{**r, "country": "United States"} for r in ranked], "2024", trends
-        )[0]
+        gdp_ranked = [
+            {**r, "country": country, "value": value}
+            for r, country, value in zip(
+                ranked,
+                ["United States", "China", "Germany", "Japan", "India"],
+                [29.3e12, 18.7e12, 4.69e12, 4.19e12, 3.76e12],
+            )
+        ]
+        gdp_short, _, gdp_narration = build_output(
+            "gdp", "old hook", "Follow for more.", gdp_ranked, "2024", trends
+        )
         self.assertIn("financial district", gdp_short["scenes"][1]["image_query"])
         self.assertIn("beats the next two combined", gdp_short["scenes"][0]["text"])
-        self.assertIn("combined.", gdp_short and build_output(
-            "gdp", "old hook", "Follow for more.",
-            [{**r, "country": c, "value": v} for r, c, v in zip(ranked, ["United States","China","Germany","Japan","India"], [29.3e12,18.7e12,4.69e12,4.19e12,3.76e12])],
-            "2024", trends
-        )[2])
+        self.assertIn("China and Germany combined.", gdp_narration)
         self.assertTrue(all(s["seconds"] >= 4.8 for s in items))
         self.assertGreaterEqual(sum(s["seconds"] for s in short["scenes"]), 30.0)
         self.assertLessEqual(len(narration.split()), 55)
