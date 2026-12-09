@@ -70,6 +70,18 @@ TOPICS = {
         "source_name": "USGS Earthquake Hazards Program",
         "reason": "A live science ranking computed from the USGS earthquake GeoJSON feed; magnitude and event links come directly from USGS.",
     },
+    "life_expectancy": {"category":"human_body","format":"top_five_ranking","visual_profile":"data_comparison","title":"Countries with the highest life expectancy","indicator":"SP.DYN.LE00.IN","year":"2023","unit":"years","hook_default":"Where do people live the longest?","source_name":"World Bank API","reason":"Comparable national life expectancy estimates.","image_query":"elderly people active healthy longevity"},
+    "co2_per_capita": {"category":"environment","format":"top_five_ranking","visual_profile":"animated_chart","title":"Countries with the highest CO2 emissions per person","indicator":"EN.ATM.CO2E.PC","year":"2023","unit":"co2","hook_default":"Who emits the most carbon per person?","source_name":"World Bank API","reason":"Per-capita CO2 emissions from a comparable international dataset.","image_query":"industrial smokestacks city air pollution"},
+    "internet_users": {"category":"technology_ai","format":"top_five_ranking","visual_profile":"data_comparison","title":"Countries where the most people use the internet","indicator":"IT.NET.USER.ZS","year":"2023","unit":"percent","hook_default":"Which countries are almost fully online?","source_name":"World Bank API","reason":"Share of the population using the internet.","image_query":"global internet network digital connectivity"},
+    "renewable_energy": {"category":"environment","format":"top_five_ranking","visual_profile":"animated_chart","title":"Countries powered most by renewable energy","indicator":"EG.FEC.RNEW.ZS","year":"2023","unit":"percent","hook_default":"Who gets the most energy from renewables?","source_name":"World Bank API","reason":"Renewables as a share of total final energy consumption.","image_query":"wind turbines solar panels renewable energy"},
+    "forest_area": {"category":"animals_nature","format":"top_five_ranking","visual_profile":"nature_explainer","title":"Countries with the largest forest share","indicator":"AG.LND.FRST.ZS","year":"2023","unit":"percent","hook_default":"Which countries are covered by forests?","source_name":"World Bank API","reason":"Forest area as a share of national land area.","image_query":"vast tropical rainforest aerial canopy"},
+    "urban_population": {"category":"geography","format":"top_five_ranking","visual_profile":"animated_chart","title":"Countries with the highest urban population share","indicator":"SP.URB.TOTL.IN.ZS","year":"2023","unit":"percent","hook_default":"Where does almost everyone live in cities?","source_name":"World Bank API","reason":"Urban population as a share of total population.","image_query":"dense megacity skyline aerial"},
+    "population_density": {"category":"geography","format":"top_five_ranking","visual_profile":"geography_ranking","title":"Most densely populated countries","indicator":"EN.POP.DNST","year":"2023","unit":"density","hook_default":"Where are people packed closest together?","source_name":"World Bank API","reason":"People per square kilometre using World Bank estimates.","image_query":"extremely dense city aerial crowded buildings"},
+    "unemployment": {"category":"business_economy","format":"top_five_ranking","visual_profile":"animated_chart","title":"Countries with the highest unemployment rates","indicator":"SL.UEM.TOTL.ZS","year":"2023","unit":"percent","hook_default":"Where is finding a job hardest?","source_name":"World Bank API / ILO","reason":"Internationally comparable modelled unemployment rates.","image_query":"busy job center city workers"},
+    "child_mortality": {"category":"human_body","format":"top_five_ranking","visual_profile":"data_comparison","title":"Countries with the highest under-five mortality rates","indicator":"SH.DYN.MORT","year":"2023","unit":"mortality","hook_default":"The global child survival gap is huge","source_name":"World Bank API / UN IGME","reason":"Under-five mortality per 1,000 live births.","image_query":"public health pediatric care hospital"},
+    "electricity_access": {"category":"technology_ai","format":"top_five_ranking","visual_profile":"animated_chart","title":"Countries with the lowest access to electricity","indicator":"EG.ELC.ACCS.ZS","year":"2023","unit":"percent","hook_default":"Millions still live without electricity","source_name":"World Bank API","reason":"Share of population with access to electricity; lowest values ranked first.","image_query":"rural village electricity power lines at dusk","ascending":true},
+    "air_pollution": {"category":"environment","format":"top_five_ranking","visual_profile":"scientific_diagram","title":"Countries with the highest fine-particle air pollution","indicator":"EN.ATM.PM25.MC.M3","year":"2023","unit":"pm25","hook_default":"Which countries breathe the dirtiest air?","source_name":"World Bank API","reason":"Population-weighted annual mean PM2.5 concentration.","image_query":"smog air pollution city skyline haze"},
+    "exports": {"category":"business_economy","format":"top_five_ranking","visual_profile":"data_comparison","title":"World's largest exporters of goods and services","indicator":"NE.EXP.GNFS.CD","year":"2023","unit":"usd","hook_default":"These countries sell the most to the world","source_name":"World Bank API","reason":"Exports of goods and services in current US dollars.","image_query":"container port cargo ships global trade aerial"},
 }
 
 def fetch_trends(geo: str, limit: int = 12) -> list[str]:
@@ -356,10 +368,15 @@ def format_value(value: float, unit: str) -> str:
         if value >= 1_000_000_000:
             return f"{value / 1_000_000_000:.3g} billion people"
         return f"{value / 1_000_000:.3g} million people"
-    if unit == "gdp":
-        if value >= 1_000_000_000_000:
-            return "USD " + f"{value / 1_000_000_000_000:.3g} trillion GDP"
-        return "USD " + f"{value / 1_000_000_000:.3g} billion GDP"
+    if unit in ("gdp", "usd"):
+        if value >= 1_000_000_000_000: return "USD " + f"{value / 1_000_000_000_000:.3g} trillion"
+        return "USD " + f"{value / 1_000_000_000:.3g} billion"
+    if unit == "years": return f"{value:.1f} years"
+    if unit == "percent": return f"{value:.1f}%"
+    if unit == "co2": return f"{value:.2f} tonnes CO2 per person"
+    if unit == "density": return f"{value:,.1f} people per km²"
+    if unit == "mortality": return f"{value:.1f} deaths per 1,000 births"
+    if unit == "pm25": return f"{value:.1f} µg/m³"
     raise ValueError(f"Unknown value unit: {unit}")
 
 def spoken_value(value: float, unit: str) -> str:
@@ -370,10 +387,15 @@ def spoken_value(value: float, unit: str) -> str:
         if value >= 1_000_000_000:
             return f"{value / 1_000_000_000:.3g} billion people"
         return f"{value / 1_000_000:.3g} million people"
-    if unit == "gdp":
-        if value >= 1_000_000_000_000:
-            return f"{value / 1_000_000_000_000:.3g} trillion dollars"
+    if unit in ("gdp", "usd"):
+        if value >= 1_000_000_000_000: return f"{value / 1_000_000_000_000:.3g} trillion dollars"
         return f"{value / 1_000_000_000:.3g} billion dollars"
+    if unit == "years": return f"{value:.1f} years"
+    if unit == "percent": return f"{value:.1f} percent"
+    if unit == "co2": return f"{value:.2f} tonnes of carbon dioxide per person"
+    if unit == "density": return f"{value:.1f} people per square kilometer"
+    if unit == "mortality": return f"{value:.1f} deaths per one thousand births"
+    if unit == "pm25": return f"{value:.1f} micrograms per cubic meter"
     raise ValueError(f"Unknown value unit: {unit}")
 
 
@@ -424,11 +446,13 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
         },
         "gdp": {"United States": "New York"},
     }
+    hook_visual = hook_visuals.get(topic_id, topic.get("image_query", "science and data visualization"))
+    hook_anchor = hook_anchors.get(topic_id, {}).get(top["country"], "")
     scenes = [{
         "type": "hook", "text": hook_text, "seconds": 3.2,
         "visual_subject": topic["title"],
-        "visual_anchor": hook_anchors[topic_id].get(top["country"], ""),
-        "image_query": hook_visuals[topic_id],
+        "visual_anchor": hook_anchor,
+        "image_query": hook_visual,
         "highlight": hook_text.split()[-2:],
     }]
     sources = []
@@ -478,9 +502,12 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
         elif topic["unit"] == "population":
             detail = population_cities.get(country, "megacity skyline aerial")
             visual_anchor = population_anchors.get(country, "")
-        else:
+        elif topic["unit"] == "gdp":
             detail = gdp_cities.get(country, "financial city skyline")
             visual_anchor = gdp_anchors.get(country, "")
+        else:
+            detail = topic.get("image_query", "science data visualization")
+            visual_anchor = ""
         visual_query = f"{country} {detail}"
         ratio = max(0.0, min(1.0, record["value"] / leader_value))
         scenes.append({
@@ -581,10 +608,14 @@ def main():
         rows = fetch_indicator_rows(topic["indicator"], year)
         try:
             ranked = rank_records(rows, countries)
+            if topic.get("ascending"):
+                ranked = sorted(ranked, key=lambda item: (item["value"], item["country"].casefold()))
         except RuntimeError:
             year = str(int(year) - 1)
             rows = fetch_indicator_rows(topic["indicator"], year)
             ranked = rank_records(rows, countries)
+            if topic.get("ascending"):
+                ranked = sorted(ranked, key=lambda item: (item["value"], item["country"].casefold()))
         short, research, narration = build_output(topic_id, hook, outro, ranked, year, candidates)
 
     out = ROOT / "out"
