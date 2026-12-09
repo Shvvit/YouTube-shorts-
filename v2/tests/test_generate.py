@@ -10,6 +10,8 @@ from generate import (
     rank_records,
     rank_earthquakes,
     build_earthquake_output,
+    apod_caption_excerpt,
+    build_nasa_apod_output,
     select_topic_for_run,
 )
 
@@ -201,6 +203,25 @@ class DataFirstTests(unittest.TestCase):
     def test_local_execution_has_safe_fallback(self):
         self.assertEqual(select_topic_for_run(None), FALLBACK_TOPIC)
 
+    def test_apod_excerpt_is_clean_and_limited(self):
+        excerpt = apod_caption_excerpt("<p>Stars form inside dense clouds. This second sentence is longer.</p>", max_words=5)
+        self.assertEqual(excerpt, "Stars form inside dense clouds")
+        self.assertLessEqual(len(excerpt.split()), 5)
+
+    def test_nasa_apod_builds_non_ranking_short_with_source(self):
+        item = {"title": "The Pillars of Creation",
+            "explanation": "A striking view of star formation inside a cloud of gas and dust.",
+            "url": "https://science.nasa.gov/asset/hubble/pillars/",
+            "image_url": "https://science.nasa.gov/example.jpg", "date": "2026-12-09",
+            "copyright": "NASA, ESA"}
+        short, research, narration = build_nasa_apod_output(
+            item, "Follow for more.", {"trend_feed_available": True, "trends": []})
+        self.assertEqual(short["format"], "surprising_fact")
+        self.assertEqual(short["category"], "science_space")
+        self.assertEqual([s["type"] for s in short["scenes"]], ["hook", "item", "end"])
+        self.assertEqual(research["sources"][0]["url"], item["url"])
+        self.assertIn("Pillars of Creation", narration)
+        self.assertIn("NASA, ESA", research["image_credit"])
 
 if __name__ == "__main__":
     unittest.main()
