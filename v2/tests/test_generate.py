@@ -5,6 +5,7 @@ from generate import (
     TOPICS,
     build_output,
     format_value,
+    country_name_map,
     is_allowed_source,
     rank_records,
 )
@@ -74,6 +75,13 @@ class DataFirstTests(unittest.TestCase):
         self.assertTrue(is_allowed_source("https://api.worldbank.org/v2/country/RUS/indicator/AG.SRF.TOTL.K2"))
         self.assertFalse(is_allowed_source("https://random-blog.example/fact"))
         self.assertFalse(is_allowed_source("http://api.worldbank.org/v2/country/RUS"))
+
+    def test_country_metadata_excludes_aggregate_regions(self):
+        rows = [
+            {"id": "USA", "name": "United States", "region": {"id": "NAC"}},
+            {"id": "WLD", "name": "World", "region": {"id": "NA"}},
+        ]
+        self.assertEqual(country_name_map(rows), {"USA": "United States"})
 
     def test_fallback_topic_exists(self):
         self.assertIn(FALLBACK_TOPIC, TOPICS)
