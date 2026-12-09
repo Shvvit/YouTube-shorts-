@@ -218,12 +218,12 @@ def image_query_variants(query: str, anchor: str = "") -> list[str]:
             "seismograph earthquake monitoring instrument",
         ]),
         (("electricity", "power lines"), ["electricity pylons power lines electrical grid", "power station electric grid rural electrification"]),
+        (("smokestacks",), ["industrial smokestacks coal power plant", "factory smoke stacks industrial emissions", "coal fired power station chimneys"]),
         (("air pollution",), ["air pollution smog haze industrial emissions", "city smog particulate matter pollution"]),
         (("life expectancy",), ["healthy ageing elderly people longevity", "older adults active healthy lifestyle"]),
         (("longevity",), ["healthy ageing elderly people longevity", "older adults active healthy lifestyle"]),
         (("elderly",), ["healthy ageing elderly people longevity", "older adults active healthy lifestyle"]),
         (("co2 emissions",), ["carbon emissions smokestacks coal power plant", "industrial greenhouse gas emissions"]),
-        (("smokestacks",), ["industrial smokestacks coal power plant", "factory smoke stacks industrial emissions", "coal fired power station chimneys"]),
         (("internet",), ["data center server racks", "fiber optic internet cables", "submarine internet cable landing station", "internet exchange point network cables"]),
         (("renewable energy",), [
             "solar farm photovoltaic panels",
