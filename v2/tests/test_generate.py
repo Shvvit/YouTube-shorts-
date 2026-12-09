@@ -74,6 +74,14 @@ class DataFirstTests(unittest.TestCase):
         self.assertIn("Five: Brazil", narration)
         self.assertIn("Number one: Russia", narration)
         self.assertTrue(all(s.get("image_query") for s in short["scenes"]))
+        brazil_scene = next(s for s in items if s["title"] == "Brazil")
+        self.assertIn("Amazon rainforest", brazil_scene["image_query"])
+        self.assertIn("visual_subject", brazil_scene)
+        gdp_short = build_output(
+            "gdp", "These economies dwarf the rest", "Follow for more.",
+            [{**r, "country": "United States"} for r in ranked], "2024", trends
+        )[0]
+        self.assertIn("financial district", gdp_short["scenes"][1]["image_query"])
         self.assertTrue(all(s["seconds"] >= 4.8 for s in items))
         self.assertGreaterEqual(sum(s["seconds"] for s in short["scenes"]), 30.0)
         self.assertLessEqual(len(narration.split()), 55)
