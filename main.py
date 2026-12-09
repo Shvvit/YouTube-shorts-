@@ -844,6 +844,8 @@ def make_one(state):
         f"{visual_qa.report.source_width}x{visual_qa.report.source_height}); "
         f"widoczność postaci: {subject_qa.checked_samples if subject_qa else 'nie mierzono'} próbek."
     )
+    if subject_qa and subject_qa.warning_samples:
+        log(f"Character QA — ostrzeżenie: w {subject_qa.warning_samples} próbkach nie wszystkie postacie były widoczne.")
     log(f"Wideo gotowe: {out_path} ({total:.1f}s)")
     if DRY_RUN:
         # Keep topic history even for scheduled previews so the selector avoids repeats.
