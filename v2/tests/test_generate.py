@@ -91,7 +91,7 @@ class DataFirstTests(unittest.TestCase):
         gdp_short, _, gdp_narration = build_output(
             "gdp", "old hook", "Follow for more.", gdp_ranked, "2024", trends
         )
-        self.assertIn("financial district", gdp_short["scenes"][1]["image_query"])
+        self.assertIn("Mumbai skyline", gdp_short["scenes"][1]["image_query"])
         self.assertIn("beats the next two combined", gdp_short["scenes"][0]["text"])
         self.assertIn("China and Germany combined.", gdp_narration)
         self.assertTrue(all(s["seconds"] >= 4.8 for s in items))
