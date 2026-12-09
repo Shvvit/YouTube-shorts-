@@ -307,7 +307,7 @@ def build_nasa_apod_output(item: dict, outro: str, trends: dict):
     title = item["title"].strip()
     excerpt = apod_caption_excerpt(item["explanation"])
     date = item.get("date") or "latest NASA feature"
-    hook = "NASA captured something extraordinary"
+    hook = "Look what NASA captured today"
     visual_query = f"{title} space astronomy telescope"
     scenes = [
         {"type": "hook", "text": hook, "seconds": 3.0, "visual_subject": "NASA astronomy discovery",
