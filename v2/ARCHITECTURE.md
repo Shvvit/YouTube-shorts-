@@ -1,34 +1,42 @@
-# Rankings & Facts Shorts — v1
+# Rankings & Facts Shorts — architecture
 
-## Project rule
-This is a clean implementation track. Do not import or depend on the previous custom video engine, render pipeline, scene system, or validation modules. Existing branches and `main` remain untouched.
+## Product direction
+Create repeatable, broad-interest YouTube Shorts built around rankings, comparisons and surprising facts. Avoid random trivia, fictional story production and complex character animation.
 
-## Channel format
-- Rankings and top-N lists
-- Comparisons with clear measurable differences
-- Broad-interest, verifiable facts
-- No random topic selection and no complex fictional story production
+## Current pipeline
+1. Google Trends public RSS (US, GB, CA) supplies weak topic signals.
+2. Groq chooses one topic ID from a strict whitelist and writes only the hook/outro.
+3. World Bank Indicators API supplies the underlying numeric data.
+4. Python filters aggregate regions, excludes missing values and sorts records numerically.
+5. Python generates exactly five ranked scenes and item-level source URLs.
+6. The MIT Remotion Shorts Skill renders the MP4, review sheet, cut sheet and cover.
+7. GitHub Actions stores the draft and research as an artifact. No auto-upload or publishing.
 
-## Candidate components to evaluate (not yet integrated)
-- TrendScope AI (MIT): Google Trends RSS + YouTube topic discovery; verify country coverage and YouTube access reliability before adoption.
-- Remotion Shorts Skill (MIT skill): reusable vertical kinetic-text, stat, and top-N templates. Audit Remotion's separate license before use in automated production.
-- OpenReels (MIT): research/script/TTS/captions/assembly orchestration ideas. Exclude paid image/video/music providers; evaluate only reusable free/local parts.
-- ShortForge (AGPL-3.0): research provenance and Wikimedia Commons asset workflow are useful references; do not copy code unless we deliberately accept AGPL obligations.
+## Supported data topics
+- Largest countries by total area — AG.SRF.TOTL.K2.
+- Most populated countries — SP.POP.TOTL.
+- Largest economies by GDP — NY.GDP.MKTP.CD.
 
-## Non-negotiable constraints
-- $0 recurring cost; no trial-only services and no paid API dependencies.
-- Every factual claim must have a source URL and be checked before publication.
-- Every visual asset must have documented reuse rights and attribution requirements.
-- Never auto-publish without explicit approval.
-- Keep topic discovery, script, assets, voice, render, and quality checks modular.
-- Prefer proven upstream components; write only adapters and genuinely missing functionality.
+## Why AI does not write ranking facts
+An earlier test exposed a serious failure mode: the model could return plausible values and source links but sort the ranking incorrectly or choose entries that did not belong in the top five. Ranking order and values are now derived deterministically from the source dataset. AI only chooses a supported dataset and writes non-factual copy.
 
-## First implementation stages
-1. Compare topic-discovery tools and identify a reliable way to find broad-interest YouTube outliers.
-2. Select a single simple visual format for rankings/comparisons/facts.
-3. Build one end-to-end sample using free, licensed assets and a free/local voice.
-4. Measure factual accuracy, visual quality, render time, and total cost before scaling.
+## Open-source reuse
+- Remotion Shorts Skill: MIT-licensed template, pinned to upstream commit 6a09634c4f81cd011568543fac5960083714bfee.
+- Remotion: separate license terms apply; see upstream docs before team/commercial scale.
+- Groq: existing API account, no new paid service configured.
+- World Bank API: public, no API key.
+- Google Trends RSS: public feed, no API key.
 
-## Decision log
-- Start from the repository's `main` baseline only to create an isolated branch; do not reuse its old pipeline code.
-- Branch: `rankings-facts-v1`.
+## Quality gates
+- Unit tests cover ranking order, aggregate exclusion, formatting and scene generation.
+- AI output cannot change the data order.
+- Exactly five numeric observations are required.
+- The renderer stops on text-fit warnings; no force-render bypass.
+- Every run is draft-only and requires human source review.
+- Main and all previous experimental branches remain untouched.
+
+## Next upgrades after first stable render
+1. Add a voiceover component from a free/open-source TTS workflow.
+2. Add visual assets (flags/maps/charts) without paid stock APIs.
+3. Add more structured datasets and topic categories.
+4. Add performance feedback from YouTube analytics after the manual publishing workflow is approved.
