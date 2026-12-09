@@ -90,16 +90,33 @@ def collect_topic_candidates() -> dict:
         "trend_feed_available": bool(trends),
     }
 
+def select_topic_for_run(run_number: int | None, run_attempt: int = 1) -> str:
+    """Rotate topics between independent Actions runs, including safe fallback runs."""
+    topic_ids = list(TOPICS)
+    if not topic_ids:
+        raise RuntimeError("No enabled topics are configured.")
+    if run_number is None or run_number < 1:
+        return FALLBACK_TOPIC
+    attempt = max(1, int(run_attempt))
+    index = (int(run_number) + attempt - 2) % len(topic_ids)
+    return topic_ids[index]
+
+
 def choose_topic(candidates: dict) -> tuple[str, str, str]:
-    """AI chooses only a whitelisted dataset; facts are fetched separately."""
+    """Select a run-specific whitelisted topic; AI may write copy, not override selection."""
+    topic_id = candidates.get("rotation_topic_id") or FALLBACK_TOPIC
+    if topic_id not in TOPICS:
+        topic_id = FALLBACK_TOPIC
+    topic = TOPICS[topic_id]
+    default_outro = "Which one surprised you? Follow for more."
     key = os.getenv("GROQ_SCRIPT_KEY") or os.getenv("GROQ_TOPICS_KEY")
     if not key:
-        print("WARN: no Groq key; using the safe World Bank surface-area dataset.")
-        return FALLBACK_TOPIC, TOPICS[FALLBACK_TOPIC]["hook_default"], "Which one surprised you? Follow for more."
+        print(f"WARN: no Groq key; using rotated topic: {topic_id}.")
+        return topic_id, topic["hook_default"], default_outro
     body = {
         "model": MODEL,
-        "temperature": 0.2,
-        "max_completion_tokens": 500,
+        "temperature": 0.35,
+        "max_completion_tokens": 300,
         "response_format": {"type": "json_object"},
         "include_reasoning": False,
         "reasoning_effort": "low",
@@ -107,22 +124,18 @@ def choose_topic(candidates: dict) -> tuple[str, str, str]:
             {
                 "role": "system",
                 "content": (
-                    "Choose only one topic_id from the supplied data-backed options. "
-                    "Do not invent facts, values, rankings, countries or sources. "
-                    "Return JSON only with topic_id, hook and outro. Hook <=8 words; outro <=9 words."
+                    "Write a short hook and outro for the exact supplied topic. "
+                    "Do not change the topic, invent facts, values, rankings, countries or sources. "
+                    "Return JSON only with hook and outro. Hook <=8 words; outro <=9 words."
                 ),
             },
             {
                 "role": "user",
                 "content": json.dumps({
-                    "trend_candidates": candidates["trends"],
-                    "available_topics": candidates["available_topics"],
-                    "instruction": (
-                        "Choose a topic with broad public appeal. Treat current trends only as weak signals; "
-                        "do not turn celebrity names, one-off news, tragedies or political events into the video. "
-                        "If trends are unrelated, choose the most broadly interesting evergreen option. "
-                        "Only select a topic_id that exists in available_topics."
-                    ),
+                    "topic_id": topic_id,
+                    "topic_title": topic["title"],
+                    "trend_candidates": candidates.get("trends", [])[:12],
+                    "instruction": "Keep the copy accurate, intriguing and suitable for a YouTube Short.",
                 }, ensure_ascii=False),
             },
         ],
@@ -137,19 +150,16 @@ def choose_topic(candidates: dict) -> tuple[str, str, str]:
         if response.status_code != 200:
             raise RuntimeError(f"Groq HTTP {response.status_code}: {response.text[:500]}")
         result = json.loads(response.json()["choices"][0]["message"]["content"])
-        topic_id = result.get("topic_id")
-        if topic_id not in TOPICS:
-            raise ValueError(f"Groq selected unsupported topic_id: {topic_id!r}")
-        hook = str(result.get("hook") or TOPICS[topic_id]["hook_default"]).strip()
-        outro = str(result.get("outro") or "Which one surprised you? Follow for more.").strip()
+        hook = str(result.get("hook") or topic["hook_default"]).strip()
+        outro = str(result.get("outro") or default_outro).strip()
         if not 2 <= len(hook.split()) <= 8:
-            hook = TOPICS[topic_id]["hook_default"]
+            hook = topic["hook_default"]
         if not 2 <= len(outro.split()) <= 9:
-            outro = "Which one surprised you? Follow for more."
+            outro = default_outro
         return topic_id, hook, outro
     except (requests.RequestException, ValueError, KeyError, IndexError, TypeError, RuntimeError) as exc:
-        print(f"WARN: Groq topic selection unavailable ({exc}); using safe fallback.")
-        return FALLBACK_TOPIC, TOPICS[FALLBACK_TOPIC]["hook_default"], "Which one surprised you? Follow for more."
+        print(f"WARN: Groq copy generation unavailable ({exc}); keeping rotated topic {topic_id}.")
+        return topic_id, topic["hook_default"], default_outro
 
 def is_allowed_source(url: str) -> bool:
     parsed = urlparse(url.strip())
@@ -288,7 +298,15 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
 
 def main():
     candidates = collect_topic_candidates()
+    run_number = os.getenv("GITHUB_RUN_NUMBER")
+    run_attempt = os.getenv("GITHUB_RUN_ATTEMPT", "1")
+    selected = select_topic_for_run(
+        int(run_number) if run_number and run_number.isdigit() else None,
+        int(run_attempt) if run_attempt.isdigit() else 1,
+    )
+    candidates["rotation_topic_id"] = selected
     topic_id, hook, outro = choose_topic(candidates)
+    print(f"Topic rotation: run={run_number or 'local'} attempt={run_attempt}; selected={topic_id}")
     topic = TOPICS[topic_id]
     countries = fetch_country_metadata()
     year = topic["year"]
