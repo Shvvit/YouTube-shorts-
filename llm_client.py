@@ -277,8 +277,8 @@ def call_openai_compatible(prompt, api_key, base_url, model=None, provider="groq
                     body["response_format"] = {"type": "json_object"}
                     expected_scenes = "the same number as the input scenes"
                     try:
-                        input_json = prompt.split("Input:\\n", 1)[1].split(
-                            "\\nReturn only JSON", 1
+                        input_json = prompt.split("Input:\n", 1)[1].split(
+                            "\nReturn only JSON", 1
                         )[0]
                         input_payload = json.loads(input_json)
                         expected_scenes = str(len(input_payload.get("scenes", [])))
@@ -292,7 +292,7 @@ def call_openai_compatible(prompt, api_key, base_url, model=None, provider="groq
                         "nulls, Markdown or commentary."
                     )
                     retry_prompt = (
-                        prompt + "\\n\\nRETRY: The previous visual response omitted a required "
+                        prompt + "\n\nRETRY: The previous visual response omitted a required "
                         "scene field. Regenerate the complete visual_design object from scratch. "
                         f"Return exactly {expected_scenes} scene objects in original order. "
                         "For every scene, provide a distinct visual description AND a concrete "
