@@ -2,7 +2,7 @@ import json
 import unittest
 
 from shorts_pipeline import (
-    DRAFT_SCHEMA, TOPIC_SCHEMA, VISUAL_SCHEMA, REVIEW_SCHEMA, LENGTH_REPAIR_SCHEMA, generate_short, pad_slightly_short_narration,
+    DRAFT_SCHEMA, TOPIC_SCHEMA, VISUAL_SCHEMA, REVIEW_SCHEMA, LENGTH_REPAIR_SCHEMA, generate_short, generate_visual_design, pad_slightly_short_narration,
 )
 
 
@@ -139,6 +139,45 @@ class GroqPipelineTests(unittest.TestCase):
         self.assertEqual(len(result["scenes"]),10)
         self.assertEqual(result["scenes"][0]["location"],"underwater garden")
         self.assertEqual(len(responses),0)
+
+
+    def test_truncated_visual_batch_is_split_and_retried_in_order(self):
+        scenes = [
+            {"text": f"spoken beat {i}", "characters": [{"id": "maya"}], "props": []}
+            for i in range(5)
+        ]
+        visual_input = {"topic": {"topic": "test"}, "cast": [],
+                        "world_and_style_requirements": "consistent",
+                        "scenes": scenes}
+        calls = []
+
+        def fake_call(task, prompt, schema, name, tokens):
+            payload = json.loads(prompt.split("Input:\\n", 1)[1].split(
+                "\\nReturn only JSON", 1
+            )[0])
+            count = len(payload["scenes"])
+            calls.append((count, tokens))
+            if len(calls) == 1:
+                raise RuntimeError("Odpowiedź ucięta przez limit tokenów.")
+            offset = sum(size for size, _ in calls[1:-1])
+            return json.dumps({
+                "world": "One consistent test world",
+                "visual_style": "Roblox cinematic",
+                "scenes": [
+                    {"visual": f"Distinct landmark and set details for beat {offset + i}.",
+                     "action": f"Actor performs visible beat {offset + i}."}
+                    for i in range(count)
+                ],
+            })
+
+        result = generate_visual_design(
+            fake_call, "Direct the story.\\nInput:\\n{}\\nReturn only JSON matching the visual schema.",
+            visual_input, logger=lambda *_: None,
+        )
+        self.assertEqual(calls, [(5, 1250), (2, 800), (3, 950)])
+        self.assertEqual(len(result["scenes"]), 5)
+        self.assertEqual(result["scenes"][0]["visual"], "Distinct landmark and set details for beat 0.")
+        self.assertEqual(result["scenes"][-1]["visual"], "Distinct landmark and set details for beat 2.")
 
     def test_pipeline_calls_four_dedicated_tasks_and_merges_visuals(self):
         topic={"topic":"The impossible underwater garden","premise":"A hidden door opens beneath a staircase.",
