@@ -61,7 +61,14 @@ class VisualSearchTests(unittest.TestCase):
         self.assertIn("tropical rainforest canopy", image_query_variants("vast tropical rainforest aerial canopy"))
         self.assertIn("megacity skyline dense city buildings", image_query_variants("dense megacity skyline aerial"))
         self.assertIn("crowded city apartment buildings aerial", image_query_variants("extremely dense city aerial crowded buildings"))
-        self.assertIn("job seekers employment office", image_query_variants("busy job center city workers"))
+        job_searches = image_query_variants("busy job center city workers")
+        self.assertIn("job seekers employment office", job_searches)
+        self.assertIn("job interview office", job_searches)
+        self.assertIn("job fair recruitment event", job_searches)
+        self.assertGreaterEqual(
+            score_match("job interview office", "Job interview in an office", [], ""),
+            MIN_RELEVANCE_SCORE,
+        )
         self.assertIn("pediatric hospital care", image_query_variants("public health pediatric care hospital"))
         self.assertIn("container port cargo ships", image_query_variants("container port cargo ships global trade aerial"))
 
