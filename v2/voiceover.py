@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+
+import soundfile as sf
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -16,6 +18,8 @@ NARRATION = RESEARCH / "narration.txt"
 VIDEO = OUT / "short.mp4"
 VOICE = OUT / "voiceover.wav"
 FINAL = OUT / "short_final.mp4"
+KOKORO_MODEL = ROOT / "models" / "kokoro-v1.0.int8.onnx"
+KOKORO_VOICES = ROOT / "models" / "voices-v1.0.bin"
 
 
 def probe_duration(path: Path) -> float:
@@ -34,10 +38,27 @@ def main() -> None:
     if len(text.split()) < 15:
         raise SystemExit("Narration is unexpectedly short; refusing to create a silent/empty voice track.")
 
-    subprocess.run(
-        ["piper", "--model", str(MODEL), "--config", str(CONFIG), "--output_file", str(VOICE), "--sentence_silence", "0.12", "--noise_scale", "0.72", "--noise_w", "0.85"],
-        input=text, text=True, check=True, timeout=180,
-    )
+    # Prefer Kokoro's more expressive neural voice when its verified model is
+    # available; retain Piper as a deterministic, free fallback.
+    if KOKORO_MODEL.is_file() and KOKORO_VOICES.is_file():
+        from kokoro_onnx import Kokoro
+
+        tts = Kokoro(str(KOKORO_MODEL), str(KOKORO_VOICES))
+        samples, sample_rate = tts.create(
+            text, voice="am_michael", speed=0.98, lang="en-us"
+        )
+        if len(samples) == 0 or sample_rate <= 0:
+            raise RuntimeError("Kokoro returned empty narration audio.")
+        sf.write(VOICE, samples, sample_rate, subtype="PCM_16")
+        voice_engine = "Kokoro am_michael"
+    else:
+        subprocess.run(
+            ["piper", "--model", str(MODEL), "--config", str(CONFIG),
+             "--output_file", str(VOICE), "--sentence_silence", "0.20",
+             "--noise_scale", "0.68", "--noise_w", "0.80"],
+            input=text, text=True, check=True, timeout=180,
+        )
+        voice_engine = "Piper Amy fallback"
     video_seconds = probe_duration(VIDEO)
     voice_seconds = probe_duration(VOICE)
     # Fit the complete narration to the rendered timeline instead of failing
@@ -61,8 +82,8 @@ def main() -> None:
         check=True, timeout=180,
     )
     print(
-        f"Voiceover mixed: {voice_seconds:.2f}s source / {video_seconds:.2f}s video "
-        f"/ atempo={tempo:.4f}"
+        f"Voiceover mixed: {voice_engine}; {voice_seconds:.2f}s source / "
+        f"{video_seconds:.2f}s video / atempo={tempo:.4f}"
     )
     print(f"Final video: {FINAL} ({FINAL.stat().st_size:,} bytes)")
 
