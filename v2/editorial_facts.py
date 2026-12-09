@@ -22,7 +22,7 @@ EDITORIAL_TOPICS = {
                 "facts": [
                     ("Its heart can stop during winter freezing.", "wood frog frozen winter snow forest"),
                     ("Ice forms inside; glucose helps protect its cells.", "wood frog close up amphibian leaf litter"),
-                    ("It thaws when temperatures rise and becomes active again.", "wood frog thawing spring pond"),
+                    ("It thaws as temperatures rise.", "wood frog thawing spring pond"),
                 ],
                 "source_name": "US National Park Service",
                 "url": "https://www.nps.gov/kova/learn/nature/wood-frog.htm",
@@ -65,7 +65,7 @@ EDITORIAL_TOPICS = {
                 "facts": [
                     ("Divers found it in an ancient shipwreck.", "Antikythera mechanism ancient Greek bronze gears museum"),
                     ("Its gears tracked stars and predicted eclipses.", "Antikythera mechanism gears x ray reconstruction"),
-                    ("It reveals remarkable ancient Greek engineering.", "Antikythera mechanism museum reconstruction dial"),
+                    ("A remarkable feat of ancient engineering.", "Antikythera mechanism museum reconstruction dial"),
                 ],
                 "source_name": "The British Museum",
                 "url": "https://www.asme.org/about-asme/engineering-history/landmarks/271-the-antikythera-mechanism",
@@ -148,10 +148,27 @@ def build_editorial_output(topic_id: str, run_number: int, outro: str, trends: d
     stories = topic["stories"]
     story = stories[(max(1, int(run_number)) - 1) % len(stories)]
     facts = story["facts"]
+    # Allocate screen time per slide from its spoken-word load. Every scene
+    # gets a visual-reading buffer; short scripts are paced to at least 30s.
+    narration_lines = [story["hook"].rstrip(".!?") + "."]
+    narration_lines.extend(fact for fact, _ in facts)
+    narration_lines.append(outro.rstrip(".!?") + "!")
+    scene_kinds = ["hook", "item", "item", "item", "end"]
+    raw_durations = []
+    for line, kind in zip(narration_lines, scene_kinds):
+        words = len(line.split())
+        buffer = {"hook": 2.4, "item": 2.8, "end": 2.0}[kind]
+        raw_durations.append(buffer + words / 2.6)
+    raw_total = sum(raw_durations)
+    target_total = max(30.0, raw_total)
+    duration_scale = target_total / raw_total
+    scene_durations = [round(value * duration_scale, 2) for value in raw_durations]
+    # Correct rounding drift on the final card so the timeline totals exactly.
+    scene_durations[-1] = round(target_total - sum(scene_durations[:-1]), 2)
     scenes = [{
         "type": "hook",
         "text": story["hook"],
-        "seconds": 3.4,
+        "seconds": scene_durations[0],
         "visual_subject": story["title"],
         "image_query": facts[0][1],
     }]
@@ -163,7 +180,7 @@ def build_editorial_output(topic_id: str, run_number: int, outro: str, trends: d
             "rank": index,
             "title": story["title"] if index == 1 else f"Fact {index}",
             "text": fact,
-            "seconds": 6.0,
+            "seconds": scene_durations[index],
             "visual_subject": fact,
             "image_query": image_query,
         })
@@ -171,7 +188,7 @@ def build_editorial_output(topic_id: str, run_number: int, outro: str, trends: d
     scenes.append({
         "type": "end",
         "text": outro,
-        "seconds": 3.0,
+        "seconds": scene_durations[-1],
         "visual_subject": story["title"],
         "reuse_hook_visual": True,
     })
