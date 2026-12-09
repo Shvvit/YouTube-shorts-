@@ -57,8 +57,10 @@ class ReferenceStyleContractTests(unittest.TestCase):
         source = (ROOT / "shorts_pipeline.py").read_text(encoding="utf-8")
         self.assertIn("numbered shot list", source)
         self.assertIn("same physical event as the narration", source)
-        self.assertIn("Audit EVERY scene in order against its own narration", source)
-        self.assertIn("missing key objects", source)
+        self.assertIn("Check each scene", source)
+        self.assertIn("story-to-visual mismatches", source)
+        self.assertIn("wrong actors", source)
+        self.assertIn("missing story-critical objects", source)
 
     def test_camera_tracks_scene_subject_and_keeps_vertical_framing_stable(self):
         source = (ROOT / "engine.html").read_text(encoding="utf-8")
