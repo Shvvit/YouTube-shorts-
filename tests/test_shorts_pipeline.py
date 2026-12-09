@@ -120,7 +120,7 @@ class GroqPipelineTests(unittest.TestCase):
                            "action":f"Maya reaches toward the glowing object number {i+1}.",
                            "location":"underwater garden","time":"night"}
                           for i in range(10)]}
-        responses=[topic,draft,visuals,{"approved":False,"issues":["Scene 3 action does not match narration."]},repair]
+        responses=[topic,draft,{**visuals,"scenes":visuals["scenes"][:5]},{**visuals,"scenes":visuals["scenes"][5:]},{"approved":False,"issues":["Scene 3 action does not match narration."]},repair]
         calls=[]
         original_text=[scene["text"] for scene in draft["scenes"]]
         original_cast=draft["cast"]
@@ -152,7 +152,7 @@ class GroqPipelineTests(unittest.TestCase):
                             "action":f"Maya takes action {i+1} and changes the scene outcome.",
                             "location":"underwater garden" if i%2==0 else "basement portal","time":"night","camera":"wide" if i%2==0 else "close"}
                            for i in range(10)]}
-        responses=[topic,draft,visuals,{"approved":True,"issues":[]}]
+        responses=[topic,draft,{**visuals,"scenes":visuals["scenes"][:5]},{**visuals,"scenes":visuals["scenes"][5:]},{"approved":True,"issues":[]}]
         calls=[]
         def fake_call(task,prompt,schema,name,tokens):
             calls.append((task,name,tokens))
@@ -162,9 +162,11 @@ class GroqPipelineTests(unittest.TestCase):
             if check_word_count and not 100<=sum(len(x["text"].split()) for x in data["scenes"])<=140:
                 raise ValueError("bad narration length")
         result=generate_short([], "en", fake_call, validate, logger=lambda *_:None)
-        self.assertEqual([x[0] for x in calls],["topics","script","visuals","review"])
+        self.assertEqual([x[0] for x in calls],["topics","script","visuals","visuals","review"])
         self.assertGreaterEqual(calls[1][2], 3000)
         self.assertEqual(calls[-1][2], 900)
+        visual_calls = [call for call in calls if call[0] == "visuals"]
+        self.assertEqual([call[2] for call in visual_calls], [1250, 1250])
         self.assertGreaterEqual(len(result["tags"]), 5)
         self.assertLessEqual(len(result["tags"]), 8)
         self.assertIn("fantasy mystery", result["tags"])
