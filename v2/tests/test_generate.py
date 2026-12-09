@@ -35,7 +35,7 @@ class ValidationTests(unittest.TestCase):
     def test_rejects_long_item_explanation(self):
         data = payload()
         data["short"]["scenes"][1]["text"] = "This explanation has far too many words and should be rejected because it is not concise enough."
-        with self.assertRaisesRegex(ValueError, "13 words"):
+        with self.assertRaisesRegex(ValueError, "6 short words"):
             validate_payload(data)
 
     def test_fallback_topics_always_exist(self):
