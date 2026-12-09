@@ -550,7 +550,15 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
     sources = []
     narration = [hook_text.rstrip(".!?") + "."]
     leader_value = top["value"]
-    for rank, record in zip(range(5, 0, -1), reversed(ranked)):
+    ascending = bool(topic.get("ascending"))
+    rank_words = {1: "first", 2: "second", 3: "third", 4: "fourth", 5: "fifth"}
+    for record in reversed(ranked):
+        better_count = sum(
+            1 for other in ranked
+            if (other["value"] < record["value"] if ascending else other["value"] > record["value"])
+        )
+        rank = better_count + 1
+        tie_count = sum(1 for other in ranked if other["value"] == record["value"])
         value_text = format_value(record["value"], topic["unit"])
         country = record["country"]
         area_landmarks = {
@@ -635,13 +643,16 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
             for repeated_unit in (" square kilometers", " people", " dollars", " years", " percent", " tonnes of carbon dioxide per person", " people per square kilometer", " deaths per one thousand births", " micrograms per cubic meter"):
                 value_spoken = value_spoken.replace(repeated_unit, "")
         spoken_country = "the United States" if record["country"] == "United States" else record["country"]
-        narration_line = {
-            5: f"At number five, {spoken_country}: {value_spoken}.",
-            4: f"Next, {spoken_country}, at {value_spoken}.",
-            3: f"Third place goes to {spoken_country}, at {value_spoken}.",
-            2: f"Second is {spoken_country}, at {value_spoken}.",
-            1: f"And the winner is {spoken_country}, at {value_spoken}.",
-        }[rank]
+        if tie_count > 1:
+            narration_line = (
+                f"{spoken_country} is tied for {rank_words[rank]} place, at {value_spoken}."
+            )
+        elif rank == 5:
+            narration_line = f"At number five, {spoken_country}: {value_spoken}."
+        elif rank == 1:
+            narration_line = f"And the winner is {spoken_country}, at {value_spoken}."
+        else:
+            narration_line = f"{rank_words[rank].capitalize()} place goes to {spoken_country}, at {value_spoken}."
         narration.append(narration_line)
     if topic["unit"] == "gdp" and top["value"] > second["value"] + third["value"]:
         narration.append(f"That's more than {second['country']} and {third['country']} combined.")

@@ -174,6 +174,26 @@ class DataFirstTests(unittest.TestCase):
         self.assertIn("75.1 years", narration)
         self.assertEqual(research["sources"][0]["year"], "2023")
 
+    def test_tied_values_share_rank_and_narration_never_invents_a_single_winner(self):
+        ranked = [
+            {"iso3": "BHR", "country": "Bahrain", "value": 100.0, "year": "2023"},
+            {"iso3": "SAU", "country": "Saudi Arabia", "value": 100.0, "year": "2023"},
+            {"iso3": "ARE", "country": "United Arab Emirates", "value": 100.0, "year": "2023"},
+            {"iso3": "KWT", "country": "Kuwait", "value": 99.7, "year": "2023"},
+            {"iso3": "LUX", "country": "Luxembourg", "value": 99.3, "year": "2023"},
+        ]
+        short, _, narration = build_output(
+            "internet_users", "old hook", "Follow for more.", ranked, "2023",
+            {"trend_feed_available": True, "trends": []}
+        )
+        items = [scene for scene in short["scenes"] if scene["type"] == "item"]
+        self.assertEqual([scene["rank"] for scene in items], [5, 4, 1, 1, 1])
+        self.assertIn("Bahrain is tied for first place", narration)
+        self.assertIn("Saudi Arabia is tied for first place", narration)
+        self.assertIn("United Arab Emirates is tied for first place", narration)
+        self.assertNotIn("winner is Bahrain", narration)
+        self.assertNotIn("Second is Saudi Arabia", narration)
+
     def test_ascending_topic_ranking_selects_lowest_values(self):
         rows = [
             {"countryiso3code": "USA", "value": 99, "date": "2023"},
