@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fetch freely licensed Wikimedia Commons photos for each scene and wire them into Remotion."""
+"""Fetch accurately matched, openly licensed images and add animated comparison bars."""
 from __future__ import annotations
 
 import json
@@ -15,147 +15,275 @@ ROOT = Path(__file__).resolve().parent
 SHORT = ROOT / "short.json"
 RESEARCH = ROOT / "research"
 ASSETS = ROOT / "assets"
-API = "https://commons.wikimedia.org/w/api.php"
-HEADERS = {"User-Agent": "ShvvitShorts/2.0 (educational video generator; contact: project repository)"}
-ALLOWED = re.compile(r"(CC0|Public domain|CC BY|CC-BY|CC BY-SA|CC-BY-SA|PDM)", re.I)
-
-
+OPENVERSE_API = "https://api.openverse.org/v1/images/"
+COMMONS_API = "https://commons.wikimedia.org/w/api.php"
+HEADERS = {
+    "User-Agent": "ShvvitShorts/2.1 (free educational video generator; https://github.com/Shvvit/YouTube-shorts-)",
+    "Accept": "application/json",
+}
+ALLOWED_LICENSES = {"by", "by-sa", "cc0", "pdm"}
 STOP_WORDS = {
     "a", "an", "and", "of", "the", "from", "view", "aerial", "photo",
     "photograph", "image", "dramatic", "cinematic", "beautiful", "large",
-    "huge", "major", "global", "iconic", "famous", "landscape",
+    "huge", "major", "global", "iconic", "famous", "landscape", "city",
+    "skyline", "district", "business", "financial", "urban", "night",
 }
 
 
-def _tokens(value: str) -> set[str]:
-    return {word for word in re.findall(r"[a-z0-9]+", value.casefold()) if len(word) > 2 and word not in STOP_WORDS}
+def tokens(value: str) -> set[str]:
+    return {
+        word for word in re.findall(r"[a-z0-9]+", value.casefold())
+        if len(word) > 2 and word not in STOP_WORDS
+    }
 
 
-def _relevant_score(query: str, title: str, description: str) -> int:
-    query_tokens = _tokens(query)
-    title_tokens = _tokens(title)
-    description_tokens = _tokens(description)
-    return 3 * len(query_tokens & title_tokens) + len(query_tokens & description_tokens)
+def score_match(query: str, title: str, tags: list[str], description: str = "") -> int:
+    wanted = tokens(query)
+    title_tokens = tokens(title)
+    tag_tokens = tokens(" ".join(tags))
+    description_tokens = tokens(description)
+    return 4 * len(wanted & title_tokens) + 2 * len(wanted & tag_tokens) + len(wanted & description_tokens)
+
+
+def get_json_with_backoff(url: str, params: dict, attempts: int = 4) -> dict:
+    for attempt in range(attempts):
+        response = requests.get(url, params=params, headers=HEADERS, timeout=(12, 35))
+        if response.status_code == 429:
+            retry_after = response.headers.get("Retry-After", "")
+            try:
+                delay = min(30, max(3, int(retry_after)))
+            except ValueError:
+                delay = min(30, 3 * (2 ** attempt))
+            print(f"Rate limited by {url}; retrying in {delay}s.")
+            time.sleep(delay)
+            continue
+        response.raise_for_status()
+        return response.json()
+    raise requests.HTTPError(f"Rate limit persisted after {attempts} attempts: {url}")
+
+
+def find_openverse_image(query: str) -> dict | None:
+    params = {
+        "q": query,
+        "license_type": "commercial",
+        "license": "by,by-sa,cc0,pdm",
+        "extension": "jpg,png,webp",
+        "size": "large",
+        "page_size": 20,
+    }
+    payload = get_json_with_backoff(OPENVERSE_API, params)
+    candidates = []
+    for item in payload.get("results", []):
+        license_name = str(item.get("license", "")).casefold()
+        if license_name not in ALLOWED_LICENSES:
+            continue
+        if min(int(item.get("width") or 0), int(item.get("height") or 0)) < 720:
+            continue
+        title = str(item.get("title") or "")
+        tags = [str(tag.get("name", "")) for tag in item.get("tags", []) if isinstance(tag, dict)]
+        description = str(item.get("attribution") or "")
+        match_score = score_match(query, title, tags, description)
+        image_url = item.get("url")
+        if image_url and match_score >= 4:
+            candidates.append({
+                "provider": "Openverse",
+                "title": title,
+                "url": image_url,
+                "page_url": item.get("foreign_landing_url") or item.get("detail_url") or "",
+                "license": f"{license_name} {item.get('license_version') or ''}".strip(),
+                "license_url": item.get("license_url") or "",
+                "artist": str(item.get("creator") or "Unknown creator"),
+                "credit": str(item.get("attribution") or ""),
+                "score": match_score,
+                "filetype": str(item.get("filetype") or "jpg").casefold(),
+            })
+    if not candidates:
+        return None
+    return max(candidates, key=lambda item: item["score"])
+
+
+def find_commons_image(query: str) -> dict | None:
+    params = {
+        "action": "query", "format": "json", "generator": "search",
+        "gsrsearch": f"filetype:bitmap {query}", "gsrnamespace": 6,
+        "gsrlimit": 15, "prop": "imageinfo",
+        "iiprop": "url|extmetadata|size|mime", "iiurlwidth": 1080,
+    }
+    payload = get_json_with_backoff(COMMONS_API, params, attempts=2)
+    candidates = []
+    pages = payload.get("query", {}).get("pages", {})
+    for page in pages.values():
+        info = (page.get("imageinfo") or [{}])[0]
+        meta = info.get("extmetadata") or {}
+        license_name = re.sub(r"<[^>]+>", "", (meta.get("LicenseShortName") or {}).get("value", ""))
+        if not re.search(r"(CC0|Public domain|CC BY|CC-BY|CC BY-SA|CC-BY-SA|PDM)", license_name, re.I):
+            continue
+        if info.get("mime") not in ("image/jpeg", "image/png", "image/webp"):
+            continue
+        if min(int(info.get("width") or 0), int(info.get("height") or 0)) < 720:
+            continue
+        title = page.get("title", "")
+        description = re.sub(r"<[^>]+>", " ", (meta.get("ImageDescription") or {}).get("value", ""))
+        tags = [str(x) for x in (page.get("categories") or [])]
+        match_score = score_match(query, title, tags, description)
+        thumb = info.get("thumburl") or info.get("url")
+        if thumb and match_score >= 4:
+            candidates.append({
+                "provider": "Wikimedia Commons",
+                "title": title,
+                "url": thumb,
+                "page_url": "https://commons.wikimedia.org/wiki/" + quote(title.replace(" ", "_")),
+                "license": license_name,
+                "license_url": "",
+                "artist": re.sub(r"<[^>]+>", "", (meta.get("Artist") or {}).get("value", ""))[:300],
+                "credit": re.sub(r"<[^>]+>", "", (meta.get("Credit") or {}).get("value", ""))[:300],
+                "score": match_score,
+                "filetype": "jpg" if info.get("mime") == "image/jpeg" else "png",
+            })
+    return max(candidates, key=lambda item: item["score"]) if candidates else None
 
 
 def find_image(query: str) -> dict | None:
-    simplified = re.sub(
-        r"\b(dramatic|crowded|city|skyline|aerial|satellite|view|iconic|business|district|dense|vast)\b",
-        " ", query, flags=re.I,
+    try:
+        item = find_openverse_image(query)
+        if item:
+            return item
+        print(f"WARN: Openverse found no strong match for: {query}; trying Commons.")
+    except (requests.RequestException, ValueError, KeyError) as exc:
+        print(f"WARN: Openverse lookup failed for '{query}': {exc}; trying Commons.")
+    try:
+        return find_commons_image(query)
+    except (requests.RequestException, ValueError, KeyError) as exc:
+        print(f"WARN: Commons lookup failed for '{query}': {exc}")
+        return None
+
+
+def download_image(item: dict, index: int) -> str:
+    response = requests.get(item["url"], headers=HEADERS, timeout=(12, 60))
+    response.raise_for_status()
+    content_type = response.headers.get("Content-Type", "").split(";")[0].casefold()
+    extensions = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
+    extension = extensions.get(content_type)
+    if not extension or len(response.content) < 12_000:
+        raise ValueError(f"Downloaded asset is not a usable large image ({content_type}, {len(response.content)} bytes).")
+    filename = f"scene-{index:02d}.{extension}"
+    (ASSETS / filename).write_bytes(response.content)
+    return filename
+
+
+def patch_renderer() -> None:
+    source = ROOT / "renderer" / "src" / "Short.tsx"
+    types = ROOT / "renderer" / "src" / "types.ts"
+    if not source.is_file() or not types.is_file():
+        raise SystemExit("Remotion Short.tsx or types.ts missing; refusing an unverified renderer patch.")
+
+    type_code = types.read_text(encoding="utf-8")
+    comparison_type = '  comparison?: { label: string; valueLabel: string; ratio: number };'
+    if comparison_type not in type_code:
+        marker = '  /** Override the computed on-screen time. */\n  seconds?: number;'
+        if marker not in type_code:
+            raise SystemExit("Could not safely locate Scene.seconds in upstream types.ts.")
+        type_code = type_code.replace(marker, marker + "\n  /** Optional data comparison bar shown below an item value. */\n" + comparison_type, 1)
+        types.write_text(type_code, encoding="utf-8")
+
+    code = source.read_text(encoding="utf-8")
+    code = code.replace("opacity: 0.66", "opacity: 0.40", 1)
+    code = code.replace(
+        "const scale = interpolate(frame, [0, Math.max(1, frames)], [1.08, 1.0], CLAMP);",
+        "const scale = interpolate(frame, [0, Math.max(1, frames)], [1.14, 1.02], CLAMP);",
+        1,
     )
-    words = query.split()
-    subject = " ".join(words[:2])
-    variants = [
-        f"intitle:{subject} {' '.join(words[2:])}",
-        query,
-        simplified.strip(),
-        subject,
-    ]
-    seen = set()
-    for variant in variants:
-        if not variant or variant.casefold() in seen:
-            continue
-        seen.add(variant.casefold())
-        params = {
-            "action": "query", "format": "json", "generator": "search",
-            "gsrsearch": f"filetype:bitmap {variant}", "gsrnamespace": 6,
-            "gsrlimit": 25, "prop": "imageinfo",
-            "iiprop": "url|extmetadata|size|mime", "iiurlwidth": 1080,
-        }
-        response = None
-        for attempt in range(3):
-            response = requests.get(API, params=params, headers=HEADERS, timeout=(10, 30))
-            if response.status_code != 429:
-                response.raise_for_status()
-                break
-            time.sleep(min(2 ** attempt, 4))
-        if response is None or response.status_code == 429:
-            if response is not None:
-                response.raise_for_status()
-            continue
-        pages = response.json().get("query", {}).get("pages", {})
-        candidates = []
-        for page in pages.values():
-            info = (page.get("imageinfo") or [{}])[0]
-            meta = info.get("extmetadata") or {}
-            license_name = (meta.get("LicenseShortName") or {}).get("value", "")
-            clean_license = re.sub(r"<[^>]+>", "", license_name)
-            if not ALLOWED.search(clean_license):
-                continue
-            if info.get("mime") not in ("image/jpeg", "image/png", "image/webp"):
-                continue
-            if min(int(info.get("width", 0)), int(info.get("height", 0))) < 480:
-                continue
-            title = page.get("title", "")
-            description = re.sub(
-                r"<[^>]+>", " ",
-                (meta.get("ImageDescription") or {}).get("value", ""),
-            )
-            score = _relevant_score(query, title, description)
-            thumb = info.get("thumburl") or info.get("url")
-            if thumb and score >= 6:
-                candidates.append({
-                    "title": title, "url": thumb, "score": score,
-                    "page_url": "https://commons.wikimedia.org/wiki/" + quote(title.replace(" ", "_")),
-                    "license": clean_license,
-                    "artist": re.sub(r"<[^>]+>", "", (meta.get("Artist") or {}).get("value", ""))[:300],
-                    "credit": re.sub(r"<[^>]+>", "", (meta.get("Credit") or {}).get("value", ""))[:300],
-                })
-        if candidates:
-            return max(candidates, key=lambda item: item["score"])
-        time.sleep(0.6)
-    return None
+    body_block = '''          {l.blocks.body ? (
+            <div style={{ marginTop: 32 }}>
+              <Words block={l.blocks.body} theme={theme} start={tm.textStart + 6} stagger={1} align="left" small opacity={0.85} />
+            </div>
+          ) : null}'''
+    comparison_block = '''          {l.blocks.body ? (
+            <div style={{ marginTop: 32 }}>
+              <Words block={l.blocks.body} theme={theme} start={tm.textStart + 6} stagger={1} align="left" small opacity={0.85} />
+            </div>
+          ) : null}
+          {scene.comparison ? (
+            <div style={{ marginTop: 42, width: "100%", maxWidth: 620 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14, fontFamily: SMALL.family, fontSize: 30, fontWeight: 700, color: theme.fg, letterSpacing: "0.02em" }}>
+                <span>{scene.comparison.label}</span>
+                <span style={{ color: theme.accent }}>{scene.comparison.valueLabel}</span>
+              </div>
+              <div style={{ width: "100%", height: 18, background: "rgba(255,255,255,0.22)", borderRadius: 999, overflow: "hidden" }}>
+                <div style={{ height: "100%", width: (interpolate(frame, [0, 20], [0, Math.max(0, Math.min(1, scene.comparison.ratio)) * 100], CLAMP)).toFixed(2) + "%", background: theme.accent, borderRadius: 999 }} />
+              </div>
+            </div>
+          ) : null}'''
+    if comparison_block not in code:
+        if body_block not in code:
+            raise SystemExit("Could not safely locate item body block in upstream Short.tsx.")
+        code = code.replace(body_block, comparison_block, 1)
+    if "scene.comparison.label" not in code or "opacity: 0.40" not in code or "[1.14, 1.02]" not in code:
+        raise SystemExit("Renderer enhancement verification failed; refusing to render with a partial patch.")
+    source.write_text(code, encoding="utf-8")
+    print("Renderer enhanced: brighter moving photos and animated data comparison bars.")
+
 
 def main() -> None:
     if not SHORT.is_file():
         raise SystemExit("short.json missing; generate.py must run first.")
     short = json.loads(SHORT.read_text(encoding="utf-8"))
+    scenes = short.get("scenes", [])
     ASSETS.mkdir(parents=True, exist_ok=True)
     RESEARCH.mkdir(parents=True, exist_ok=True)
     attributions = []
-    success = 0
-    for index, scene in enumerate(short.get("scenes", []), start=1):
+    assigned = 0
+    hook_asset = None
+
+    for index, scene in enumerate(scenes, start=1):
+        if scene.get("reuse_hook_visual"):
+            if hook_asset:
+                scene["image"] = hook_asset
+                assigned += 1
+                attributions.append({
+                    "scene": index, "reused": True, "file": hook_asset,
+                    "visual_subject": scene.get("visual_subject", ""),
+                    "note": "Reuses the matching opening hero image for a clean loop.",
+                })
+            else:
+                print(f"WARN: no hook visual available to reuse for scene {index}.")
+            continue
+
         query = scene.pop("image_query", None)
         if not query:
+            if scene.get("type") == "item":
+                raise SystemExit(f"Scene {index} is missing an image query.")
+            continue
+        item = find_image(query)
+        if not item:
+            print(f"ERROR: no strongly matched licensed image for scene {index}: {query}")
             continue
         try:
-            item = find_image(query)
-            if not item:
-                print(f"WARN: no freely licensed Commons image for scene {index}: {query}")
-                continue
-            response = requests.get(item["url"], headers=HEADERS, timeout=(10, 45))
-            response.raise_for_status()
-            if not response.headers.get("Content-Type", "").startswith("image/") or len(response.content) < 12_000:
-                raise ValueError("Commons thumbnail was not a valid image or was too small.")
-            filename = f"scene-{index:02d}.jpg"
-            (ASSETS / filename).write_bytes(response.content)
+            filename = download_image(item, index)
             scene["image"] = f"assets/{filename}"
+            if scene.get("type") == "hook":
+                hook_asset = scene["image"]
             attributions.append({
                 "scene": index, "query": query, "visual_subject": scene.get("visual_subject", ""),
-                "relevance_score": item["score"], "file": filename,
-                "title": item["title"], "source": item["page_url"],
-                "license": item["license"], "artist": item["artist"], "credit": item["credit"],
+                "relevance_score": item["score"], "provider": item["provider"],
+                "file": filename, "title": item["title"], "source": item["page_url"],
+                "license": item["license"], "license_url": item["license_url"],
+                "artist": item["artist"], "credit": item["credit"],
             })
-            success += 1
-            print(f"Image {index}: {item['title']} ({item['license']})")
+            assigned += 1
+            print(f"Image {index}: {item['title']} ({item['license']}; match {item['score']})")
         except (requests.RequestException, ValueError, KeyError) as exc:
-            print(f"WARN: image lookup failed for scene {index}: {exc}")
-        time.sleep(0.8)
+            print(f"ERROR: image download failed for scene {index}: {exc}")
+        time.sleep(1.0)
+
     SHORT.write_text(json.dumps(short, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (RESEARCH / "visual_assets.json").write_text(json.dumps(attributions, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"Visual assets ready: {success}/{len(short.get('scenes', []))} scenes have licensed photos.")
-    # The upstream template darkens photos for readability. Ease that overlay so the
-    # imagery is visible on a phone while preserving strong text contrast.
-    source = ROOT / "renderer" / "src" / "Short.tsx"
-    if source.is_file():
-        code = source.read_text(encoding="utf-8")
-        if "opacity: 0.66" in code:
-            code = code.replace("opacity: 0.66", "opacity: 0.46", 1)
-            source.write_text(code, encoding="utf-8")
-        elif "opacity: 0.46" not in code:
-            raise SystemExit("Could not safely locate the upstream image overlay; refusing an unverified visual patch.")
-    else:
-        raise SystemExit("Remotion Short.tsx missing; cannot apply visual contrast patch.")
+    print(f"Visual assets ready: {assigned}/{len(scenes)} scenes have licensed photos.")
+    if assigned != len(scenes):
+        raise SystemExit(
+            f"Refusing to render a short with blank or unrelated scenes: {assigned}/{len(scenes)} scenes have verified visual assets."
+        )
+    patch_renderer()
 
 
 if __name__ == "__main__":
