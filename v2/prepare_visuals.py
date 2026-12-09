@@ -37,11 +37,16 @@ def tokens(value: str) -> set[str]:
     }
 
 
-def score_match(query: str, title: str, tags: list[str], description: str = "") -> int:
+def score_match(query: str, title: str, tags: list[str], description: str = "", anchor: str = "") -> int:
     wanted = tokens(query)
     title_tokens = tokens(title)
     tag_tokens = tokens(" ".join(tags))
     description_tokens = tokens(description)
+    available = title_tokens | tag_tokens | description_tokens
+    anchor_tokens = tokens(anchor)
+    # Country-name overlap alone is not enough: the actual city or landmark must match.
+    if anchor_tokens and not (anchor_tokens & available):
+        return 0
     return 4 * len(wanted & title_tokens) + 2 * len(wanted & tag_tokens) + len(wanted & description_tokens)
 
 
@@ -62,7 +67,7 @@ def get_json_with_backoff(url: str, params: dict, attempts: int = 4) -> dict:
     raise requests.HTTPError(f"Rate limit persisted after {attempts} attempts: {url}")
 
 
-def find_openverse_image(query: str) -> dict | None:
+def find_openverse_image(query: str, anchor: str = "") -> dict | None:
     params = {
         "q": query,
         "license_type": "commercial",
@@ -82,7 +87,7 @@ def find_openverse_image(query: str) -> dict | None:
         title = str(item.get("title") or "")
         tags = [str(tag.get("name", "")) for tag in item.get("tags", []) if isinstance(tag, dict)]
         description = str(item.get("attribution") or "")
-        match_score = score_match(query, title, tags, description)
+        match_score = score_match(query, title, tags, description, anchor)
         image_url = item.get("url")
         if image_url and match_score >= 4:
             candidates.append({
@@ -102,7 +107,7 @@ def find_openverse_image(query: str) -> dict | None:
     return max(candidates, key=lambda item: item["score"])
 
 
-def find_commons_image(query: str) -> dict | None:
+def find_commons_image(query: str, anchor: str = "") -> dict | None:
     params = {
         "action": "query", "format": "json", "generator": "search",
         "gsrsearch": f"filetype:bitmap {query}", "gsrnamespace": 6,
@@ -125,7 +130,7 @@ def find_commons_image(query: str) -> dict | None:
         title = page.get("title", "")
         description = re.sub(r"<[^>]+>", " ", (meta.get("ImageDescription") or {}).get("value", ""))
         tags = [str(x) for x in (page.get("categories") or [])]
-        match_score = score_match(query, title, tags, description)
+        match_score = score_match(query, title, tags, description, anchor)
         thumb = info.get("thumburl") or info.get("url")
         if thumb and match_score >= 4:
             candidates.append({
@@ -143,16 +148,16 @@ def find_commons_image(query: str) -> dict | None:
     return max(candidates, key=lambda item: item["score"]) if candidates else None
 
 
-def find_image(query: str) -> dict | None:
+def find_image(query: str, anchor: str = "") -> dict | None:
     try:
-        item = find_openverse_image(query)
+        item = find_openverse_image(query, anchor)
         if item:
             return item
         print(f"WARN: Openverse found no strong match for: {query}; trying Commons.")
     except (requests.RequestException, ValueError, KeyError) as exc:
         print(f"WARN: Openverse lookup failed for '{query}': {exc}; trying Commons.")
     try:
-        return find_commons_image(query)
+        return find_commons_image(query, anchor)
     except (requests.RequestException, ValueError, KeyError) as exc:
         print(f"WARN: Commons lookup failed for '{query}': {exc}")
         return None
@@ -272,7 +277,8 @@ def main() -> None:
             })
             print(f"Image {index}: reusing verified match for {query}")
             continue
-        item = find_image(query)
+        anchor = str(scene.get("visual_anchor") or "")
+        item = find_image(query, anchor)
         if not item:
             print(f"ERROR: no strongly matched licensed image for scene {index}: {query}")
             continue
@@ -284,7 +290,7 @@ def main() -> None:
                 hook_asset = scene["image"]
             attributions.append({
                 "scene": index, "query": query, "visual_subject": scene.get("visual_subject", ""),
-                "relevance_score": item["score"], "provider": item["provider"],
+                "visual_anchor": anchor, "relevance_score": item["score"], "provider": item["provider"],
                 "file": filename, "title": item["title"], "source": item["page_url"],
                 "license": item["license"], "license_url": item["license_url"],
                 "artist": item["artist"], "credit": item["credit"],
