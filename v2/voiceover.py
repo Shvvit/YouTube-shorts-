@@ -35,7 +35,7 @@ def main() -> None:
         raise SystemExit("Narration is unexpectedly short; refusing to create a silent/empty voice track.")
 
     subprocess.run(
-        ["piper", "--model", str(MODEL), "--config", str(CONFIG), "--output_file", str(VOICE), "--sentence_silence", "0.28", "--noise_scale", "0.72", "--noise_w", "0.85"],
+        ["piper", "--model", str(MODEL), "--config", str(CONFIG), "--output_file", str(VOICE), "--sentence_silence", "0.12", "--noise_scale", "0.72", "--noise_w", "0.85"],
         input=text, text=True, check=True, timeout=180,
     )
     video_seconds = probe_duration(VIDEO)
