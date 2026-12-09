@@ -70,6 +70,10 @@ jobs:
         working-directory: v2/renderer
         run: node render.mjs ../short.json --out ../out --concurrency 2
 
+      - name: Verify MP4 metadata and streams
+        working-directory: v2
+        run: python verify_render.py
+
       - name: Upload draft and research for inspection
         if: always()
         uses: actions/upload-artifact@v4
