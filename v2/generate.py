@@ -223,7 +223,7 @@ def fetch_indicator_rows(indicator: str, year: str) -> list[dict]:
     _, rows = _get_world_bank_json(url)
     return rows
 
-def rank_records(rows: list[dict], countries: dict[str, str], limit: int = 5) -> list[dict]:
+def rank_records(rows: list[dict], countries: dict[str, str], limit: int = 5, ascending: bool = False) -> list[dict]:
     values = []
     for row in rows:
         code = str(row.get("countryiso3code") or "")
@@ -242,7 +242,7 @@ def rank_records(rows: list[dict], countries: dict[str, str], limit: int = 5) ->
             "value": numeric,
             "year": str(row.get("date") or ""),
         })
-    values.sort(key=lambda item: (-item["value"], item["country"].casefold()))
+    values.sort(key=lambda item: ((item["value"] if ascending else -item["value"]), item["country"].casefold()))
     if len(values) < limit:
         raise RuntimeError(f"Only {len(values)} valid country records; need {limit}.")
     return values[:limit]
@@ -524,7 +524,7 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
         })
         value_spoken = spoken_value(record["value"], topic["unit"])
         if rank != 5:
-            for repeated_unit in (" square kilometers", " people", " dollars"):
+            for repeated_unit in (" square kilometers", " people", " dollars", " years", " percent", " tonnes of carbon dioxide per person", " people per square kilometer", " deaths per one thousand births", " micrograms per cubic meter"):
                 value_spoken = value_spoken.replace(repeated_unit, "")
         spoken_country = "the United States" if record["country"] == "United States" else record["country"]
         narration_line = {
@@ -607,15 +607,11 @@ def main():
         year = topic["year"]
         rows = fetch_indicator_rows(topic["indicator"], year)
         try:
-            ranked = rank_records(rows, countries)
-            if topic.get("ascending"):
-                ranked = sorted(ranked, key=lambda item: (item["value"], item["country"].casefold()))
+            ranked = rank_records(rows, countries, ascending=bool(topic.get("ascending")))
         except RuntimeError:
             year = str(int(year) - 1)
             rows = fetch_indicator_rows(topic["indicator"], year)
-            ranked = rank_records(rows, countries)
-            if topic.get("ascending"):
-                ranked = sorted(ranked, key=lambda item: (item["value"], item["country"].casefold()))
+            ranked = rank_records(rows, countries, ascending=bool(topic.get("ascending")))
         short, research, narration = build_output(topic_id, hook, outro, ranked, year, candidates)
 
     out = ROOT / "out"
