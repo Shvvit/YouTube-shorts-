@@ -148,19 +148,45 @@ def find_commons_image(query: str, anchor: str = "") -> dict | None:
     return max(candidates, key=lambda item: item["score"]) if candidates else None
 
 
+def image_query_variants(query: str, anchor: str = "") -> list[str]:
+    """Small, explicit aliases for names that are indexed differently across open-media catalogs."""
+    variants = [query]
+    folded = query.casefold()
+    if "russian federation" in folded:
+        variants.append(re.sub(r"russian federation", "Russia", query, flags=re.I))
+    if anchor.casefold() == "siberia":
+        variants.extend(["Siberia Russia taiga forest aerial", "Siberian wilderness Russia landscape"])
+    elif anchor.casefold() == "amazon":
+        variants.append("Amazon rainforest Brazil aerial")
+    elif anchor.casefold() == "rockies":
+        variants.append("Canadian Rockies mountain lakes aerial")
+    elif anchor.casefold() == "tibet":
+        variants.append("Tibet China plateau mountains aerial")
+    elif anchor.casefold() == "alaska":
+        variants.append("Alaska USA wilderness aerial")
+    # Keep order and avoid duplicate requests.
+    return list(dict.fromkeys(" ".join(item.split()) for item in variants if item.strip()))
+
+
 def find_image(query: str, anchor: str = "") -> dict | None:
-    try:
-        item = find_openverse_image(query, anchor)
-        if item:
-            return item
-        print(f"WARN: Openverse found no strong match for: {query}; trying Commons.")
-    except (requests.RequestException, ValueError, KeyError) as exc:
-        print(f"WARN: Openverse lookup failed for '{query}': {exc}; trying Commons.")
-    try:
-        return find_commons_image(query, anchor)
-    except (requests.RequestException, ValueError, KeyError) as exc:
-        print(f"WARN: Commons lookup failed for '{query}': {exc}")
-        return None
+    variants = image_query_variants(query, anchor)
+    for index, variant in enumerate(variants):
+        if index:
+            print(f"INFO: retrying visual search with grounded alias: {variant}")
+        try:
+            item = find_openverse_image(variant, anchor)
+            if item:
+                return item
+            print(f"WARN: Openverse found no strong match for: {variant}; trying Commons.")
+        except (requests.RequestException, ValueError, KeyError) as exc:
+            print(f"WARN: Openverse lookup failed for '{variant}': {exc}; trying Commons.")
+        try:
+            item = find_commons_image(variant, anchor)
+            if item:
+                return item
+        except (requests.RequestException, ValueError, KeyError) as exc:
+            print(f"WARN: Commons lookup failed for '{variant}': {exc}")
+    return None
 
 
 def download_image(item: dict, index: int) -> str:
