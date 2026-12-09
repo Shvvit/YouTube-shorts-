@@ -220,7 +220,10 @@ def image_query_variants(query: str, anchor: str = "") -> list[str]:
         (("electricity", "power lines"), ["electricity pylons power lines electrical grid", "power station electric grid rural electrification"]),
         (("air pollution",), ["air pollution smog haze industrial emissions", "city smog particulate matter pollution"]),
         (("life expectancy",), ["healthy ageing elderly people longevity", "older adults active healthy lifestyle"]),
+        (("longevity",), ["healthy ageing elderly people longevity", "older adults active healthy lifestyle"]),
+        (("elderly",), ["healthy ageing elderly people longevity", "older adults active healthy lifestyle"]),
         (("co2 emissions",), ["carbon emissions smokestacks coal power plant", "industrial greenhouse gas emissions"]),
+        (("smokestacks",), ["industrial smokestacks coal power plant", "factory smoke stacks industrial emissions", "coal fired power station chimneys"]),
         (("internet",), ["data center server racks", "fiber optic internet cables", "submarine internet cable landing station", "internet exchange point network cables"]),
         (("renewable energy",), [
             "solar farm photovoltaic panels",
@@ -231,11 +234,17 @@ def image_query_variants(query: str, anchor: str = "") -> list[str]:
             "wind farm solar power biomass energy use",
         ]),
         (("forest share",), ["tropical rainforest forest canopy aerial", "dense forest aerial woodland"]),
+        (("rainforest",), ["tropical rainforest canopy", "rainforest aerial forest canopy", "tropical forest aerial landscape", "dense tropical forest canopy"]),
         (("urban population",), ["megacity dense skyline aerial", "urban city buildings aerial panorama"]),
+        (("megacity",), ["megacity skyline dense city buildings", "high-rise city skyline aerial", "dense urban skyline panorama"]),
         (("population density",), ["crowded city high density apartment buildings", "dense urban housing aerial"]),
+        (("extremely dense",), ["crowded city apartment buildings aerial", "high-density residential towers", "dense urban housing aerial"]),
         (("unemployment",), ["job seekers employment office workers", "people searching for jobs career center"]),
+        (("job center",), ["job seekers employment office", "career center job search workers", "employment office waiting room"]),
         (("under-five mortality",), ["children healthcare pediatric hospital", "pediatric care child health clinic"]),
+        (("pediatric",), ["pediatric hospital care", "child health clinic pediatric care", "children healthcare hospital"]),
         (("exporters",), ["container port shipping cargo logistics", "cargo ships shipping containers global trade"]),
+        (("container port",), ["container port cargo ships", "shipping containers cargo port", "freight container terminal global trade"]),
     ]
     for needles, aliases in topic_aliases:
         if all(term in folded for term in needles):

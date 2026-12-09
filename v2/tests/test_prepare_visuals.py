@@ -51,6 +51,16 @@ class VisualSearchTests(unittest.TestCase):
         internet = image_query_variants("Luxembourg global internet network digital connectivity")
         self.assertIn("data center server racks", internet)
         self.assertIn("submarine internet cable landing station", internet)
+        # Match aliases against the actual image_query values used by TOPICS,
+        # not only their display titles.
+        self.assertIn("healthy ageing elderly people longevity", image_query_variants("elderly people active healthy longevity"))
+        self.assertIn("industrial smokestacks coal power plant", image_query_variants("industrial smokestacks city air pollution"))
+        self.assertIn("tropical rainforest canopy", image_query_variants("vast tropical rainforest aerial canopy"))
+        self.assertIn("megacity skyline dense city buildings", image_query_variants("dense megacity skyline aerial"))
+        self.assertIn("crowded city apartment buildings aerial", image_query_variants("extremely dense city aerial crowded buildings"))
+        self.assertIn("job seekers employment office", image_query_variants("busy job center city workers"))
+        self.assertIn("pediatric hospital care", image_query_variants("public health pediatric care hospital"))
+        self.assertIn("container port cargo ships", image_query_variants("container port cargo ships global trade aerial"))
 
     def test_earthquake_visuals_have_distinct_scientific_fallbacks(self):
         variants = image_query_variants("seismograph earthquake seismic waves tectonic fault")
