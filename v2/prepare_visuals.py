@@ -234,6 +234,7 @@ def main() -> None:
     attributions = []
     assigned = 0
     hook_asset = None
+    asset_cache: dict[str, dict] = {}
 
     for index, scene in enumerate(scenes, start=1):
         if scene.get("reuse_hook_visual"):
@@ -254,6 +255,23 @@ def main() -> None:
             if scene.get("type") == "item":
                 raise SystemExit(f"Scene {index} is missing an image query.")
             continue
+        cache_key = " ".join(query.casefold().split())
+        cached = asset_cache.get(cache_key)
+        if cached:
+            scene["image"] = cached["image"]
+            assigned += 1
+            if scene.get("type") == "hook":
+                hook_asset = scene["image"]
+            attributions.append({
+                "scene": index, "query": query, "reused": True,
+                "visual_subject": scene.get("visual_subject", ""),
+                "file": cached["filename"], "source": cached["item"]["page_url"],
+                "title": cached["item"]["title"], "license": cached["item"]["license"],
+                "artist": cached["item"]["artist"], "provider": cached["item"]["provider"],
+                "note": "Reuses a verified image for the same visual query.",
+            })
+            print(f"Image {index}: reusing verified match for {query}")
+            continue
         item = find_image(query)
         if not item:
             print(f"ERROR: no strongly matched licensed image for scene {index}: {query}")
@@ -261,6 +279,7 @@ def main() -> None:
         try:
             filename = download_image(item, index)
             scene["image"] = f"assets/{filename}"
+            asset_cache[cache_key] = {"image": scene["image"], "filename": filename, "item": item}
             if scene.get("type") == "hook":
                 hook_asset = scene["image"]
             attributions.append({
