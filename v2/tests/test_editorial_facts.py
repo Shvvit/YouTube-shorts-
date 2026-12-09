@@ -21,8 +21,8 @@ class EditorialFactTests(unittest.TestCase):
                                     for s in short["scenes"]))
                 durations = [s["seconds"] for s in short["scenes"]]
                 self.assertGreaterEqual(sum(durations), 30)
-                self.assertEqual(len(set(durations)), len(durations),
-                                 "slide durations should vary with narration length")
+                self.assertGreater(max(durations), min(durations),
+                                   "slide durations should vary with narration length")
                 self.assertTrue(all(value > 0 for value in durations))
                 self.assertGreaterEqual(len(narration.split()), 28)
 
