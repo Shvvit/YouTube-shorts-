@@ -26,6 +26,12 @@ class VisualSearchTests(unittest.TestCase):
         self.assertIn("electricity pylons power lines electrical grid", electricity)
         self.assertIn("air pollution smog haze industrial emissions", pollution)
         self.assertIn("renewable energy biomass hydroelectric dam", renewables)
+        longevity = image_query_variants("Monaco Monte Carlo harbor coastline aerial", "Monaco")
+        self.assertIn("Monte Carlo Monaco harbor coastline aerial", longevity)
+        self.assertGreaterEqual(
+            score_match("Monaco Monte Carlo harbor coastline aerial", "Monaco Monte Carlo harbor coastline", [], "", "Monaco"),
+            MIN_RELEVANCE_SCORE,
+        )
         internet = image_query_variants("Luxembourg global internet network digital connectivity")
         self.assertIn("data center server racks", internet)
         self.assertIn("submarine internet cable landing station", internet)

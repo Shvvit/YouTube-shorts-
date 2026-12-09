@@ -154,7 +154,9 @@ class DataFirstTests(unittest.TestCase):
         )
         self.assertEqual(short["category"], "human_body")
         self.assertEqual(short["scenes"][1]["text"], "75.1 years")
-        self.assertIn("longevity", short["scenes"][1]["image_query"])
+        brazil_scene = next(s for s in short["scenes"] if s["title"] == "Brazil")
+        self.assertIn("Brazil scenic landscape", brazil_scene["image_query"])
+        self.assertEqual(short["scenes"][0]["visual_anchor"], "Russia")
         self.assertIn("75.1 years", narration)
         self.assertEqual(research["sources"][0]["year"], "2023")
 
