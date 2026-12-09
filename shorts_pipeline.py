@@ -323,7 +323,7 @@ def generate_visual_design(call_task, visual_prompt, visual_input, logger=print)
                 f"Canonical world: {world}. Canonical visual style: {visual_style}."
             )
         prompt = (
-            prefix + "Input:\\n"
+            prefix + "Input:\n"
             + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
             + "\nReturn only JSON matching the visual schema."
         )
