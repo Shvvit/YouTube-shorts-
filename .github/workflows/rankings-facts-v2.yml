@@ -70,6 +70,12 @@ jobs:
         working-directory: v2/renderer
         run: node render.mjs ../short.json --out ../out --concurrency 2
 
+      - name: Install FFmpeg tools for MP4 verification
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          ffprobe -version
+
       - name: Verify MP4 metadata and streams
         working-directory: v2
         run: python verify_render.py
