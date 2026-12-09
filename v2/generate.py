@@ -254,24 +254,36 @@ def spoken_value(value: float, unit: str) -> str:
 
 def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year: str, trends: dict):
     topic = TOPICS[topic_id]
+    top = ranked[0]
+    second = ranked[1]
+    third = ranked[2]
+
+    # Derive the opening claim from the same verified data used for the ranking.
+    # This avoids generic AI hooks and guarantees that the curiosity gap is factual.
+    hook_text = hook
+    if topic["unit"] == "gdp" and top["value"] > second["value"] + third["value"]:
+        hook_text = "America beats the next two combined" if top["country"] == "United States" else f"{top['country']} beats the next two combined"
+    elif topic["unit"] == "area" and second["value"] > 0:
+        difference = round((top["value"] / second["value"] - 1) * 100)
+        hook_text = f"{top['country']} is {difference}% bigger than {second['country']}"
+    elif topic["unit"] == "population":
+        amount = spoken_value(top["value"], "population")
+        hook_text = f"{top['country']} has over {amount}"
+
     hook_visuals = {
-        "surface_area": "Earth from space world map continents satellite view",
-        "population": "dense megacity skyline aerial crowded streets people",
-        "gdp": "global financial district skyscrapers stock exchange city skyline",
-    }
-    end_visuals = {
-        "surface_area": "vast natural landscape mountains forests aerial panorama",
-        "population": "night aerial view of a huge illuminated megacity",
-        "gdp": "night skyline of a major global financial center",
+        "surface_area": f"{top['country']} vast wilderness satellite landscape aerial",
+        "population": f"{top['country']} largest city crowded megacity skyline aerial",
+        "gdp": "New York Manhattan Wall Street financial district skyline",
     }
     scenes = [{
-        "type": "hook", "text": hook, "seconds": 3.2,
+        "type": "hook", "text": hook_text, "seconds": 3.2,
         "visual_subject": topic["title"],
         "image_query": hook_visuals[topic_id],
-        "highlight": hook.split()[-2:],
+        "highlight": hook_text.split()[-2:],
     }]
     sources = []
-    narration = [hook.rstrip(".!?") + "."]
+    narration = [hook_text.rstrip(".!?") + "."]
+    leader_value = top["value"]
     for rank, record in zip(range(5, 0, -1), reversed(ranked)):
         value_text = format_value(record["value"], topic["unit"])
         country = record["country"]
@@ -304,14 +316,22 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
         else:
             detail = gdp_cities.get(country, "major city financial district skyscrapers skyline")
         visual_query = f"{country} {detail}"
+        ratio = max(0.0, min(1.0, record["value"] / leader_value))
         scenes.append({
             "type": "item", "rank": rank, "title": country,
             "text": value_text, "seconds": 4.8 if rank > 1 else 5.2,
             "visual_subject": f"{country}: {topic['title']}",
             "image_query": visual_query, "highlight": country,
+            "comparison": {
+                "label": "SHARE OF #1",
+                "valueLabel": f"{round(ratio * 100)}%",
+                "ratio": round(ratio, 4),
+            },
         })
         rank_word = {5: "Five", 4: "Four", 3: "Three", 2: "Two", 1: "Number one"}[rank]
         narration.append(f"{rank_word}: {record['country']}. {spoken_value(record['value'], topic['unit'])}.")
+    if topic["unit"] == "gdp" and top["value"] > second["value"] + third["value"]:
+        narration.append(f"That's more than {second['country']} and {third['country']} combined.")
     for rank, record in enumerate(ranked, start=1):
         url = f"{WORLD_BANK}/country/{record['iso3']}/indicator/{topic['indicator']}?format=json&date={year}"
         sources.append({
@@ -326,7 +346,7 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
     scenes.append({
         "type": "end", "text": outro, "seconds": 3.0,
         "visual_subject": topic["title"],
-        "image_query": end_visuals[topic_id],
+        "reuse_hook_visual": True,
         "highlight": outro.split()[:2],
     })
     narration.append(outro.rstrip(".!?") + "!")
