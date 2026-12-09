@@ -24,7 +24,7 @@ class ValidationTests(unittest.TestCase):
     def test_rejects_wrong_countdown(self):
         data = payload()
         data["short"]["scenes"][1]["rank"] = 4
-        with self.assertRaisesRegex(ValueError, "rank"):
+        with self.assertRaisesRegex(ValueError, "Ranking"):
             validate_payload(data)
 
     def test_rejects_unapproved_sources(self):
