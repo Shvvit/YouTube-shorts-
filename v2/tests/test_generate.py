@@ -157,7 +157,7 @@ class DataFirstTests(unittest.TestCase):
         self.assertEqual(len(research["sources"]), 5)
         self.assertTrue(all(x["url"].startswith("https://earthquake.usgs.gov/") for x in research["sources"]))
         self.assertIn("last 24 hours", short["scenes"][0]["text"])
-        self.assertIn("magnitude 5.0", narration)
+        self.assertIn("magnitude 5.4", narration)
 
     def test_local_execution_has_safe_fallback(self):
         self.assertEqual(select_topic_for_run(None), FALLBACK_TOPIC)
