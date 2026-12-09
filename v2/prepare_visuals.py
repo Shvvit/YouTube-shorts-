@@ -14,41 +14,50 @@ import requests
 ROOT = Path(__file__).resolve().parent
 SHORT = ROOT / "short.json"
 RESEARCH = ROOT / "research"
-ASSETS = ROOT / "renderer" / "public" / "assets"
+ASSETS = ROOT / "assets"
 API = "https://commons.wikimedia.org/w/api.php"
 HEADERS = {"User-Agent": "ShvvitShorts/2.0 (educational video generator; contact: project repository)"}
 ALLOWED = re.compile(r"(CC0|Public domain|CC BY|CC-BY|CC BY-SA|CC-BY-SA|PDM)", re.I)
 
 
 def find_image(query: str) -> dict | None:
-    params = {
-        "action": "query", "format": "json", "generator": "search",
-        "gsrsearch": f"filetype:bitmap {query}", "gsrnamespace": 6,
-        "gsrlimit": 8, "prop": "imageinfo", "iiprop": "url|extmetadata",
-        "iiurlwidth": 1080,
-    }
-    response = requests.get(API, params=params, headers=HEADERS, timeout=(10, 30))
-    response.raise_for_status()
-    pages = response.json().get("query", {}).get("pages", {})
-    candidates = []
-    for page in pages.values():
-        info = (page.get("imageinfo") or [{}])[0]
-        meta = info.get("extmetadata") or {}
-        license_name = (meta.get("LicenseShortName") or {}).get("value", "")
-        if not ALLOWED.search(re.sub(r"<[^>]+>", "", license_name)):
+    simplified = re.sub(r"\\b(dramatic|crowded|city|skyline|aerial|satellite|view|iconic|business|district)\\b", "", query, flags=re.I)
+    variants = [query, simplified.strip(), " ".join(query.split()[:2])]
+    seen = set()
+    for variant in variants:
+        if not variant or variant.casefold() in seen:
             continue
-        thumb = info.get("thumburl") or info.get("url")
-        if thumb:
-            candidates.append({
-                "title": page.get("title", ""),
-                "url": thumb,
-                "page_url": "https://commons.wikimedia.org/wiki/" + quote(page.get("title", "").replace(" ", "_")),
-                "license": re.sub(r"<[^>]+>", "", license_name),
-                "artist": re.sub(r"<[^>]+>", "", (meta.get("Artist") or {}).get("value", ""))[:300],
-                "credit": re.sub(r"<[^>]+>", "", (meta.get("Credit") or {}).get("value", ""))[:300],
-            })
-    return candidates[0] if candidates else None
-
+        seen.add(variant.casefold())
+        params = {
+            "action": "query", "format": "json", "generator": "search",
+            "gsrsearch": f"filetype:bitmap {variant}", "gsrnamespace": 6,
+            "gsrlimit": 12, "prop": "imageinfo", "iiprop": "url|extmetadata",
+            "iiurlwidth": 1080,
+        }
+        response = requests.get(API, params=params, headers=HEADERS, timeout=(10, 30))
+        response.raise_for_status()
+        pages = response.json().get("query", {}).get("pages", {})
+        candidates = []
+        for page in pages.values():
+            info = (page.get("imageinfo") or [{}])[0]
+            meta = info.get("extmetadata") or {}
+            license_name = (meta.get("LicenseShortName") or {}).get("value", "")
+            clean_license = re.sub(r"<[^>]+>", "", license_name)
+            if not ALLOWED.search(clean_license):
+                continue
+            thumb = info.get("thumburl") or info.get("url")
+            if thumb:
+                candidates.append({
+                    "title": page.get("title", ""),
+                    "url": thumb,
+                    "page_url": "https://commons.wikimedia.org/wiki/" + quote(page.get("title", "").replace(" ", "_")),
+                    "license": clean_license,
+                    "artist": re.sub(r"<[^>]+>", "", (meta.get("Artist") or {}).get("value", ""))[:300],
+                    "credit": re.sub(r"<[^>]+>", "", (meta.get("Credit") or {}).get("value", ""))[:300],
+                })
+        if candidates:
+            return candidates[0]
+    return None
 
 def main() -> None:
     if not SHORT.is_file():
