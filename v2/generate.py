@@ -21,7 +21,7 @@ ALLOWED_DOMAINS = {
     "nasa.gov", "noaa.gov", "usgs.gov", "britannica.com", "worldbank.org",
     "data.worldbank.org", "un.org", "ourworldindata.org", "nationalgeographic.com",
     "who.int", "cdc.gov", "gov.uk", "science.org", "nature.com", "si.edu",
-    "guinnessworldrecords.com", "gc.ca", "canada.ca",
+    "guinnessworldrecords.com", "gc.ca", "canada.ca", "wmo.int",
 }
 
 def fetch_trends(geo: str, limit: int = 12) -> list[str]:
@@ -104,7 +104,7 @@ def groq_generate(candidates):
         "trend_feed_available": candidates["trend_feed_available"],
         "audience": "broad English-speaking YouTube Shorts audience",
         "instruction": (
-            "Choose ONE mainstream topic, preferably supported by trends; otherwise choose an evergreen fallback. "
+             "Choose ONE mainstream evergreen topic, preferably supported by trends; otherwise choose an evergreen fallback. Use trends only as signals for broad topic families, not as prompts to make a one-off news story. For example, a weather trend can inspire a ranking of extreme weather facts, not a local weather incident. "
             "Avoid gossip, tragedy, politics, medical advice, dangerous stunts and unverified claims. Create a factual "
             "Top 5 countdown. Return JSON only with keys short and research. short must have theme volt, font Poppins, "
             "progress true, handle @Shvvit, footer, and scenes: one hook (<=10 words), exactly five item scenes "
@@ -112,7 +112,7 @@ def groq_generate(candidates):
             "topic, reason, trend_basis, and sources: five objects each with rank, claim, source_name, url. "
             "Use HTTPS URLs only from nasa.gov, noaa.gov, usgs.gov, britannica.com, worldbank.org, "
             "data.worldbank.org, un.org, ourworldindata.org, nationalgeographic.com, who.int, cdc.gov, "
-            "gov.uk, science.org, nature.com, si.edu, guinnessworldrecords.com, gc.ca or canada.ca. Do not invent figures or citations."
+            "gov.uk, science.org, nature.com, si.edu, guinnessworldrecords.com, gc.ca, canada.ca or wmo.int. Do not invent figures or citations."
         )
     }
     body = {
