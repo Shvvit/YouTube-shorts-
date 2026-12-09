@@ -21,7 +21,7 @@ ALLOWED_DOMAINS = {
     "nasa.gov", "noaa.gov", "usgs.gov", "britannica.com", "worldbank.org",
     "data.worldbank.org", "un.org", "ourworldindata.org", "nationalgeographic.com",
     "who.int", "cdc.gov", "gov.uk", "science.org", "nature.com", "si.edu",
-    "guinnessworldrecords.com",
+    "guinnessworldrecords.com", "gc.ca", "canada.ca",
 }
 
 def fetch_trends(geo: str, limit: int = 12) -> list[str]:
@@ -112,7 +112,7 @@ def groq_generate(candidates):
             "topic, reason, trend_basis, and sources: five objects each with rank, claim, source_name, url. "
             "Use HTTPS URLs only from nasa.gov, noaa.gov, usgs.gov, britannica.com, worldbank.org, "
             "data.worldbank.org, un.org, ourworldindata.org, nationalgeographic.com, who.int, cdc.gov, "
-            "gov.uk, science.org, nature.com, si.edu or guinnessworldrecords.com. Do not invent figures or citations."
+            "gov.uk, science.org, nature.com, si.edu, guinnessworldrecords.com, gc.ca or canada.ca. Do not invent figures or citations."
         )
     }
     body = {
