@@ -213,7 +213,7 @@ def image_query_variants(query: str, anchor: str = "") -> list[str]:
         (("air pollution",), ["air pollution smog haze industrial emissions", "city smog particulate matter pollution"]),
         (("life expectancy",), ["healthy ageing elderly people longevity", "older adults active healthy lifestyle"]),
         (("co2 emissions",), ["carbon emissions smokestacks coal power plant", "industrial greenhouse gas emissions"]),
-        (("internet",), ["internet data center fiber optic cables", "global digital connectivity network cables"]),
+        (("internet",), ["data center server racks", "fiber optic internet cables", "submarine internet cable landing station", "internet exchange point network cables"]),
         (("renewable energy",), ["wind turbines solar panels hydroelectric dam", "renewable energy wind farm solar power"]),
         (("forest share",), ["tropical rainforest forest canopy aerial", "dense forest aerial woodland"]),
         (("urban population",), ["megacity dense skyline aerial", "urban city buildings aerial panorama"]),
