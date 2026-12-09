@@ -205,7 +205,7 @@ class DataFirstTests(unittest.TestCase):
 
     def test_apod_excerpt_is_clean_and_limited(self):
         excerpt = apod_caption_excerpt("<p>Stars form inside dense clouds. This second sentence is longer.</p>", max_words=5)
-        self.assertEqual(excerpt, "Stars form inside dense clouds")
+        self.assertEqual(excerpt, "Stars form inside dense clouds.")
         self.assertLessEqual(len(excerpt.split()), 5)
 
     def test_nasa_apod_builds_non_ranking_short_with_source(self):
