@@ -255,7 +255,7 @@ def spoken_value(value: float, unit: str) -> str:
 def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year: str, trends: dict):
     topic = TOPICS[topic_id]
     scenes = [{
-        "type": "hook", "text": hook, "seconds": 2.8,
+        "type": "hook", "text": hook, "seconds": 3.2,
         "image_query": "planet Earth from space satellite view dramatic",
         "highlight": hook.split()[-2:],
     }]
@@ -271,7 +271,7 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
             visual_query = f"{record['country']} iconic city skyline business district aerial"
         scenes.append({
             "type": "item", "rank": rank, "title": record["country"],
-            "text": value_text, "seconds": 3.8 if rank > 1 else 4.4,
+            "text": value_text, "seconds": 4.8 if rank > 1 else 5.2,
             "image_query": visual_query, "highlight": record["country"],
         })
         rank_word = {5: "Five", 4: "Four", 3: "Three", 2: "Two", 1: "Number one"}[rank]
@@ -287,7 +287,7 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
             "year": year,
             "raw_value": record["value"],
         })
-    scenes.append({"type": "end", "text": outro, "seconds": 2.6, "image_query": "Earth horizon from space cinematic", "highlight": outro.split()[:2]})
+    scenes.append({"type": "end", "text": outro, "seconds": 3.0, "image_query": "Earth horizon from space cinematic", "highlight": outro.split()[:2]})
     narration.append(outro.rstrip(".!?") + "!")
     short = {
         "theme": "volt",
