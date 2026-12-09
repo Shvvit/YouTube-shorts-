@@ -711,11 +711,11 @@ def main():
         f"**Dataset:** {research.get('source_name', 'World Bank API')} · {research.get('indicator', 'live source feed')} · {research.get('time_window', year)}",
         f"**Selection reason:** {research['reason']}",
         "",
-        "## Ranked data and source links",
+        "## Facts and source links",
         "",
     ]
     lines += [f"- #{s['rank']} — {s['claim']} — [{s['source_name']}]({s['url']})" for s in research["sources"]]
-    lines += ["", "> Draft only. Values and order are fetched and sorted from the World Bank API. Check the source links and data year before publication."]
+    lines += ["", "> Draft only. Verify each claim, source page, date and visual credit before publication."]
     (review / "review.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     description = [
         f"{research['topic']} ({year})", "",
