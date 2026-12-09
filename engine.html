@@ -1015,7 +1015,7 @@ window.__getQAFrame=function(t){
     const distance=handAnchor.distanceTo(objectCenter);
     const projected=objectCenter.clone().project(camera);
     const inFrame=projected.z>=-1&&projected.z<=1&&Math.abs(projected.x)<=1&&Math.abs(projected.y)<=1;
-    const visible=inFrame&&pointVisible(objectCenter,ch.root);
+    const visible=inFrame&&pointVisible(objectCenter,ch.heldProp);
     return {actorIndex:chars.indexOf(ch),armIndex,visible,inFrame,distance:Number(distance.toFixed(4))};
   });
   return {
