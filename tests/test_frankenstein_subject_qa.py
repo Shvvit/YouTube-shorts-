@@ -74,6 +74,34 @@ class SubjectVisibilityTests(unittest.TestCase):
         with self.assertRaisesRegex(SubjectVisibilityError, "schema"):
             validate_character_visibility_manifest(data)
 
+    def test_accepts_visible_prop_in_contact_with_hand(self):
+        data = manifest()
+        for item in data["samples"]:
+            item["interactions"] = [
+                {"actorIndex": 0, "armIndex": 1, "visible": True,
+                 "inFrame": True, "distance": 0.04}
+            ]
+        report = validate_character_visibility_manifest(data)
+        self.assertEqual(report.checked_interactions, 3)
+
+    def test_rejects_prop_outside_frame(self):
+        data = manifest()
+        data["samples"][1]["interactions"] = [
+            {"actorIndex": 0, "armIndex": 1, "visible": False,
+             "inFrame": False, "distance": 0.04}
+        ]
+        with self.assertRaisesRegex(SubjectVisibilityError, "not visible"):
+            validate_character_visibility_manifest(data)
+
+    def test_rejects_broken_hand_to_prop_contact(self):
+        data = manifest()
+        data["samples"][1]["interactions"] = [
+            {"actorIndex": 0, "armIndex": 1, "visible": True,
+             "inFrame": True, "distance": 0.8}
+        ]
+        with self.assertRaisesRegex(SubjectVisibilityError, "contact is broken"):
+            validate_character_visibility_manifest(data)
+
 
 if __name__ == "__main__":
     unittest.main()
