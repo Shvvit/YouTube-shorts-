@@ -221,6 +221,19 @@ class GroqPipelineTests(unittest.TestCase):
         self.assertEqual(len(result["scenes"]), 2)
         self.assertTrue(all(scene.get("action") for scene in result["scenes"]))
 
+    def test_local_physical_staging_repair_anchors_door_and_clock(self):
+        from shorts_pipeline import repair_physical_staging_locally, visual_quality_issues
+        data = {"scenes": [
+            {"visual": "Maya stands near the old wooden basement door beneath a dusty staircase and lanterns.",
+             "action": "Maya reaches toward the door."},
+            {"visual": "Leo watches a clock above the classroom shelves beside the tall window.",
+             "action": "Leo points toward the clock."},
+        ]}
+        repair_physical_staging_locally(data)
+        self.assertIn("door set into a wall with visible frame and hinges", data["scenes"][0]["visual"])
+        self.assertIn("small wall-mounted clock", data["scenes"][1]["visual"])
+        self.assertFalse(visual_quality_issues(data))
+
     def test_pipeline_calls_four_dedicated_tasks_and_merges_visuals(self):
         topic={"topic":"The impossible underwater garden","premise":"A hidden door opens beneath a staircase.",
                "hook":"What if a basement door opened into an ocean?","genre":"fantasy mystery",
