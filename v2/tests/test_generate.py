@@ -71,10 +71,11 @@ class DataFirstTests(unittest.TestCase):
             ["Brazil", "China", "United States", "Canada", "Russia"],
         )
         self.assertEqual([s["rank"] for s in research["sources"]], [1, 2, 3, 4, 5])
-        self.assertIn("First up, Brazil", narration)
-        self.assertIn("Number one is Russia", narration)
+        self.assertIn("Five: Brazil", narration)
+        self.assertIn("Number one: Russia", narration)
         self.assertTrue(all(s.get("image_query") for s in short["scenes"]))
         self.assertTrue(all(s["seconds"] >= 3.8 for s in items))
+        self.assertLessEqual(len(narration.split()), 55)
         self.assertEqual(short["category"], "geography")
         self.assertEqual(short["format"], "top_five_ranking")
         self.assertEqual(short["visualProfile"], "geography_ranking")
