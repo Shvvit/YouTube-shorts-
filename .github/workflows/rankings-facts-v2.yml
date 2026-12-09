@@ -66,6 +66,10 @@ jobs:
           npm --prefix renderer ci --no-audit --no-fund
           cd renderer && npx remotion browser ensure
 
+      - name: Prepare licensed scene visuals
+        working-directory: v2
+        run: python prepare_visuals.py
+
       - name: Render draft MP4 and review sheets
         working-directory: v2/renderer
         run: node render.mjs ../short.json --out ../out --concurrency 2
@@ -76,8 +80,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends ffmpeg
           python -m pip install --disable-pip-version-check piper-tts
           mkdir -p v2/models
-          curl --fail --location --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx?download=true" -o v2/models/en_US-lessac-medium.onnx
-          curl --fail --location --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx.json?download=true" -o v2/models/en_US-lessac-medium.onnx.json
+          curl --fail --location --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/amy/medium/en_US-amy-medium.onnx?download=true" -o v2/models/en_US-amy-medium.onnx
+          curl --fail --location --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/amy/medium/en_US-amy-medium.onnx.json?download=true" -o v2/models/en_US-amy-medium.onnx.json
           ffprobe -version
           piper --help
 
