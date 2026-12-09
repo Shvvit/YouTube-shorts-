@@ -194,6 +194,27 @@ class DataFirstTests(unittest.TestCase):
         self.assertNotIn("winner is Bahrain", narration)
         self.assertNotIn("Second is Saudi Arabia", narration)
 
+    def test_export_rankings_use_country_matched_ports(self):
+        ranked = [
+            {"iso3":"CHN","country":"China","value":3.54e12,"year":"2023"},
+            {"iso3":"USA","country":"United States","value":3.07e12,"year":"2023"},
+            {"iso3":"DEU","country":"Germany","value":1.96e12,"year":"2023"},
+            {"iso3":"GBR","country":"United Kingdom","value":1.09e12,"year":"2023"},
+            {"iso3":"FRA","country":"France","value":1.05e12,"year":"2023"},
+        ]
+        short, _, _ = build_output(
+            "exports", "old hook", "Follow for more.", ranked, "2023",
+            {"trend_feed_available":True,"trends":[]}
+        )
+        items = [s for s in short["scenes"] if s["type"] == "item"]
+        anchors = {s["title"]: s["visual_anchor"] for s in items}
+        self.assertEqual(anchors["China"], "Shanghai")
+        self.assertEqual(anchors["Germany"], "Hamburg")
+        self.assertEqual(anchors["France"], "Marseille")
+        self.assertEqual(anchors["United Kingdom"], "Felixstowe")
+        self.assertEqual(anchors["United States"], "Los Angeles")
+        self.assertIn("Shanghai China container port", next(s for s in items if s["title"] == "China")["image_query"])
+
     def test_population_density_uses_country_specific_city_visuals(self):
         ranked = [
             {"iso3": "MAC", "country": "Macao SAR, China", "value": 21000.0, "year": "2023"},
