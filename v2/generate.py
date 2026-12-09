@@ -273,11 +273,12 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
     hook_visuals = {
         "surface_area": {
             "Russia": "Siberia wilderness aerial",
+            "Russian Federation": "Siberia wilderness aerial",
             "Canada": "Canadian Rockies lakes",
-            "China": "Tibetan plateau aerial",
+            "China": "Tibet plateau aerial",
             "United States": "Alaska wilderness aerial",
             "Brazil": "Amazon rainforest aerial",
-        }.get(top["country"], "vast wilderness aerial landscape"),
+        }.get(top["country"], "wilderness aerial landscape"),
         "population": {
             "India": "Mumbai skyline",
             "China": "Shanghai skyline",
@@ -287,9 +288,21 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
         }.get(top["country"], "megacity skyline aerial"),
         "gdp": "New York Wall Street skyline",
     }
+    hook_anchors = {
+        "surface_area": {
+            "Russia": "Siberia", "Russian Federation": "Siberia", "Canada": "Rockies",
+            "China": "Tibet", "United States": "Alaska", "Brazil": "Amazon",
+        },
+        "population": {
+            "India": "Mumbai", "China": "Shanghai", "United States": "New York",
+            "Indonesia": "Jakarta", "Pakistan": "Karachi",
+        },
+        "gdp": {"United States": "New York"},
+    }
     scenes = [{
         "type": "hook", "text": hook_text, "seconds": 3.2,
         "visual_subject": topic["title"],
+        "visual_anchor": hook_anchors[topic_id].get(top["country"], ""),
         "image_query": hook_visuals[topic_id],
         "highlight": hook_text.split()[-2:],
     }]
@@ -303,7 +316,8 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
             "Brazil": "Amazon rainforest aerial",
             "Canada": "Canadian Rockies lakes",
             "Russia": "Siberia wilderness aerial",
-            "China": "Tibetan plateau mountains",
+            "Russian Federation": "Siberia wilderness aerial",
+            "China": "Tibet plateau mountains",
             "United States": "Alaska wilderness aerial",
         }
         population_cities = {
@@ -321,18 +335,34 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
             "India": "Mumbai skyline",
             "United Kingdom": "London skyline financial district",
         }
+        area_anchors = {
+            "Brazil": "Amazon", "Canada": "Rockies", "Russia": "Siberia",
+            "Russian Federation": "Siberia", "China": "Tibet", "United States": "Alaska",
+        }
+        population_anchors = {
+            "India": "Mumbai", "China": "Shanghai", "United States": "New York",
+            "Indonesia": "Jakarta", "Pakistan": "Karachi",
+        }
+        gdp_anchors = {
+            "United States": "New York", "China": "Shanghai", "Germany": "Frankfurt",
+            "Japan": "Tokyo", "India": "Mumbai", "United Kingdom": "London",
+        }
         if topic["unit"] == "area":
-            detail = area_landmarks.get(country, "vast natural landscape forests mountains rivers aerial")
+            detail = area_landmarks.get(country, "wilderness aerial landscape")
+            visual_anchor = area_anchors.get(country, "")
         elif topic["unit"] == "population":
-            detail = population_cities.get(country, "largest city dense urban skyline crowded streets aerial")
+            detail = population_cities.get(country, "megacity skyline aerial")
+            visual_anchor = population_anchors.get(country, "")
         else:
-            detail = gdp_cities.get(country, "major city financial district skyscrapers skyline")
+            detail = gdp_cities.get(country, "financial city skyline")
+            visual_anchor = gdp_anchors.get(country, "")
         visual_query = f"{country} {detail}"
         ratio = max(0.0, min(1.0, record["value"] / leader_value))
         scenes.append({
             "type": "item", "rank": rank, "title": country,
             "text": value_text, "seconds": 4.8 if rank > 1 else 5.2,
             "visual_subject": f"{country}: {topic['title']}",
+            "visual_anchor": visual_anchor,
             "image_query": visual_query, "highlight": country,
             "comparison": {
                 "label": "SHARE OF #1",
