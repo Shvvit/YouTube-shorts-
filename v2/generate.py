@@ -139,6 +139,15 @@ def select_topic_for_run(run_number: int | None, run_attempt: int = 1) -> str:
     return topic_ids[index]
 
 
+def resolve_topic_for_run(run_number: int | None, run_attempt: int = 1, override: str = "") -> str:
+    """Honor a validated one-run editorial override; otherwise rotate normally."""
+    if override:
+        if override not in TOPICS or not TOPICS[override].get("enabled", True):
+            raise ValueError(f"Unknown or disabled topic override: {override}")
+        return override
+    return select_topic_for_run(run_number, run_attempt)
+
+
 def choose_topic(candidates: dict) -> tuple[str, str, str]:
     """Select a run-specific whitelisted topic; AI may write copy, not override selection."""
     topic_id = candidates.get("rotation_topic_id") or FALLBACK_TOPIC
@@ -756,9 +765,12 @@ def main():
     candidates = collect_topic_candidates()
     run_number = os.getenv("GITHUB_RUN_NUMBER")
     run_attempt = os.getenv("GITHUB_RUN_ATTEMPT", "1")
-    selected = select_topic_for_run(
+    override_file = ROOT / "next_topic.txt"
+    topic_override = override_file.read_text(encoding="utf-8").strip() if override_file.is_file() else ""
+    selected = resolve_topic_for_run(
         int(run_number) if run_number and run_number.isdigit() else None,
         int(run_attempt) if run_attempt.isdigit() else 1,
+        topic_override,
     )
     candidates["rotation_topic_id"] = selected
     topic_id, hook, outro = choose_topic(candidates)

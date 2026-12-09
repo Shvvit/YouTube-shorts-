@@ -25,7 +25,7 @@ EDITORIAL_TOPICS = {
                     ("When temperatures rise, it thaws and becomes active again.", "wood frog thawing spring pond"),
                 ],
                 "source_name": "US National Park Service",
-                "url": "https://www.nps.gov/articles/000/wood-frog.htm",
+                "url": "https://www.nps.gov/kova/learn/nature/wood-frog.htm",
             },
             {
                 "title": "The tiny animal that survives extreme conditions",
@@ -36,7 +36,7 @@ EDITORIAL_TOPICS = {
                     ("They are not indestructible: survival depends on species, conditions and exposure time.", "tardigrade microscope laboratory research"),
                 ],
                 "source_name": "European Space Agency",
-                "url": "https://www.esa.int/Science_Exploration/Human_and_Robotic_Exploration/Research/Tardigrades_in_space",
+                "url": "https://www.esa.int/media/tardigrade",
             },
             {
                 "title": "The shrimp with a shockwave punch",
@@ -47,7 +47,7 @@ EDITORIAL_TOPICS = {
                     ("When the bubble collapses, it produces a loud snap and a brief flash of light.", "pistol shrimp underwater reef macro"),
                 ],
                 "source_name": "Smithsonian Ocean",
-                "url": "https://ocean.si.edu/ocean-life/invertebrates/pistol-shrimp",
+                "url": "https://www.nature.com/articles/35097152",
             },
         ],
     },
@@ -68,7 +68,7 @@ EDITORIAL_TOPICS = {
                     ("Its complexity shows how sophisticated ancient Greek mechanical engineering could be.", "Antikythera mechanism museum reconstruction dial"),
                 ],
                 "source_name": "The British Museum",
-                "url": "https://www.britishmuseum.org/collection/galleries/greek-roman-world",
+                "url": "https://www.asme.org/about-asme/engineering-history/landmarks/271-the-antikythera-mechanism",
             },
             {
                 "title": "The loom that helped inspire computer programming",
@@ -79,7 +79,7 @@ EDITORIAL_TOPICS = {
                     ("Charles Babbage and Ada Lovelace later drew on punched-card ideas in computing.", "Jacquard loom historical machine industrial museum"),
                 ],
                 "source_name": "Science Museum Group",
-                "url": "https://www.sciencemuseum.org.uk/objects-and-stories",
+                "url": "https://www.si.edu/spotlight/punch-cards/punch-cards-before-tabulating-machines",
             },
             {
                 "title": "The first powered flight",
@@ -90,7 +90,7 @@ EDITORIAL_TOPICS = {
                     ("That short flight helped launch the age of powered aviation.", "Wright Flyer museum aviation history"),
                 ],
                 "source_name": "Smithsonian National Air and Space Museum",
-                "url": "https://airandspace.si.edu/explore/stories/first-flight",
+                "url": "https://airandspace.si.edu/collection-objects/1903-wrightflyer/nasm_A19610048000",
             },
         ],
     },
@@ -111,7 +111,7 @@ EDITORIAL_TOPICS = {
                     ("This is called the Leidenfrost effect, named after Johann Leidenfrost.", "Leidenfrost effect science demonstration close up"),
                 ],
                 "source_name": "Encyclopaedia Britannica",
-                "url": "https://www.britannica.com/science/Leidenfrost-effect",
+                "url": "https://www.nature.com/articles/nature11418",
             },
             {
                 "title": "Why a spinning top refuses to fall",

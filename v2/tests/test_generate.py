@@ -13,6 +13,7 @@ from generate import (
     apod_caption_excerpt,
     build_nasa_apod_output,
     select_topic_for_run,
+    resolve_topic_for_run,
 )
 
 
@@ -120,6 +121,13 @@ class DataFirstTests(unittest.TestCase):
 
     def test_fallback_topic_exists(self):
         self.assertIn(FALLBACK_TOPIC, TOPICS)
+
+    def test_explicit_topic_override_is_validated_and_precedes_rotation(self):
+        self.assertEqual(resolve_topic_for_run(146, 1, "animal_survival"), "animal_survival")
+        with self.assertRaisesRegex(ValueError, "Unknown or disabled"):
+            resolve_topic_for_run(146, 1, "not_a_topic")
+        with self.assertRaisesRegex(ValueError, "Unknown or disabled"):
+            resolve_topic_for_run(146, 1, "urban_population")
 
     def test_topic_rotation_changes_between_workflow_runs(self):
         count = sum(1 for topic in TOPICS.values() if topic.get("enabled", True))
