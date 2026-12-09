@@ -1010,7 +1010,8 @@ window.__getQAFrame=function(t){
     const armIndex=Number.isInteger(ch.heldArmIndex)?ch.heldArmIndex:1;
     const hand=ch.arms[armIndex];
     const handAnchor=new THREE.Vector3(0,-0.90,0.27).applyMatrix4(hand.matrixWorld);
-    const objectCenter=ch.heldProp.getWorldPosition(new THREE.Vector3());
+    const objectBounds=new THREE.Box3().setFromObject(ch.heldProp);
+    const objectCenter=objectBounds.isEmpty()?ch.heldProp.getWorldPosition(new THREE.Vector3()):objectBounds.getCenter(new THREE.Vector3());
     const distance=handAnchor.distanceTo(objectCenter);
     const projected=objectCenter.clone().project(camera);
     const inFrame=projected.z>=-1&&projected.z<=1&&Math.abs(projected.x)<=1&&Math.abs(projected.y)<=1;
