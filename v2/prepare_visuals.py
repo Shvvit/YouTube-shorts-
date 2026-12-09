@@ -82,7 +82,7 @@ def assess_image_quality(image_bytes: bytes) -> dict:
             contrast = float(stats.stddev[0])
             edge_detail = float(edges.stddev[0])
             accepted = (
-                min(width, height) >= 720
+                min(width, height) >= 640
                 and 28.0 <= brightness <= 235.0
                 and contrast >= 24.0
                 and edge_detail >= 5.0
@@ -289,13 +289,21 @@ def image_query_variants(query: str, anchor: str = "") -> list[str]:
     elif anchor.casefold() == "shanghai":
         variants.extend(["Shanghai China Pudong skyline at night", "Shanghai China city skyline aerial"])
     elif anchor.casefold() == "jakarta":
-        variants.append("Jakarta Indonesia city skyline aerial")
+        variants.extend(["Jakarta Indonesia city skyline aerial", "Jakarta central business district skyline", "Jakarta city aerial view Indonesia", "Monas Jakarta skyline Indonesia"])
     elif anchor.casefold() == "mumbai":
-        variants.append("Mumbai India city skyline aerial")
+        variants.extend(["Mumbai India city skyline aerial", "Mumbai Marine Drive skyline India", "Gateway of India Mumbai waterfront", "Mumbai city aerial view India"])
     elif anchor.casefold() == "tokyo":
         variants.append("Tokyo Japan city skyline at night")
     elif anchor.casefold() == "frankfurt":
         variants.append("Frankfurt Germany skyline river Main")
+    elif anchor.casefold() == "marseille":
+        variants.extend(["Marseille France container port aerial", "Port of Marseille France cargo ships"])
+    elif anchor.casefold() == "felixstowe":
+        variants.extend(["Felixstowe United Kingdom container port", "Port of Felixstowe England cargo terminal"])
+    elif anchor.casefold() == "hamburg":
+        variants.extend(["Hamburg Germany container port aerial", "Port of Hamburg Germany cargo terminal"])
+    elif anchor.casefold() == "los angeles":
+        variants.extend(["Port of Los Angeles container terminal aerial", "Los Angeles USA cargo port shipping containers"])
     elif anchor.casefold() == "new york":
         variants.append("Manhattan New York City skyline aerial")
     elif anchor.casefold() == "monaco":
