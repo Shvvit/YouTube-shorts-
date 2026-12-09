@@ -120,13 +120,11 @@ class DataFirstTests(unittest.TestCase):
         self.assertIn(FALLBACK_TOPIC, TOPICS)
 
     def test_topic_rotation_changes_between_workflow_runs(self):
-        first = select_topic_for_run(40, 1)
-        second = select_topic_for_run(41, 1)
-        third = select_topic_for_run(42, 1)
-        fourth = select_topic_for_run(43, 1)
-        fifth = select_topic_for_run(44, 1)
-        self.assertEqual(len({first, second, third, fourth}), 4)
-        self.assertEqual(fifth, first)
+        count = len(TOPICS)
+        selected = [select_topic_for_run(40 + offset, 1) for offset in range(count)]
+        next_topic = select_topic_for_run(40 + count, 1)
+        self.assertEqual(len(set(selected)), count)
+        self.assertEqual(next_topic, selected[0])
 
     def test_new_topics_have_supported_units_and_source_metadata(self):
         required = {"life_expectancy", "co2_per_capita", "internet_users", "renewable_energy",
