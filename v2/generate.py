@@ -293,8 +293,8 @@ def fetch_nasa_apod() -> dict:
 def apod_caption_excerpt(explanation: str, max_words: int = 20) -> str:
     """Keep only a short attributed source excerpt; never turn a long article into narration."""
     clean = html.unescape(re.sub(r"<[^>]+>", " ", str(explanation)))
-    clean = re.sub(r"[ \\t\\r\\n]+", " ", clean).strip()
-    first_sentence = re.split(r"(?<=[.!?])\\s+", clean, maxsplit=1)[0]
+    clean = re.sub(r"[ \t\r\n]+", " ", clean).strip()
+    first_sentence = re.split(r"(?<=[.!?])\s+", clean, maxsplit=1)[0]
     words = first_sentence.split()
     if not words:
         raise ValueError("NASA APOD explanation is empty after cleanup.")
