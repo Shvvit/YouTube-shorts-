@@ -26,6 +26,22 @@ class VisualSearchTests(unittest.TestCase):
         self.assertIn("electricity pylons power lines electrical grid", electricity)
         self.assertIn("air pollution smog haze industrial emissions", pollution)
         self.assertIn("renewable energy biomass hydroelectric dam", renewables)
+        self.assertIn("solar farm photovoltaic panels", renewables)
+        self.assertIn("wind farm wind turbines", renewables)
+        self.assertIn("hydroelectric dam reservoir", renewables)
+        self.assertIn("biomass power plant", renewables)
+        self.assertGreaterEqual(
+            score_match("solar farm photovoltaic panels", "File: Solar farm with photovoltaic panels", [], ""),
+            MIN_RELEVANCE_SCORE,
+        )
+        self.assertGreaterEqual(
+            score_match("wind farm wind turbines", "Wind farm with wind turbines", [], ""),
+            MIN_RELEVANCE_SCORE,
+        )
+        self.assertGreaterEqual(
+            score_match("hydroelectric dam reservoir", "Hydroelectric dam and reservoir", [], ""),
+            MIN_RELEVANCE_SCORE,
+        )
         longevity = image_query_variants("Monaco Monte Carlo harbor coastline aerial", "Monaco")
         self.assertIn("Monte Carlo Monaco harbor coastline aerial", longevity)
         self.assertGreaterEqual(
