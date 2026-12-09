@@ -128,9 +128,9 @@ EDITORIAL_TOPICS = {
                 "title": "The strange fluid that thickens when hit",
                 "hook": "This liquid gets harder when you hit it",
                 "facts": [
-                    ("Cornstarch mixed with water forms a non-Newtonian fluid.", "oobleck cornstarch water non Newtonian fluid hand"),
-                    ("A sudden force makes it resist flowing.", "oobleck non Newtonian fluid impact experiment"),
-                    ("Move slowly: it flows. Strike quickly: it feels solid.", "oobleck running on non Newtonian fluid demonstration"),
+                    ("Cornstarch and water make a strange fluid.", "oobleck cornstarch water non Newtonian fluid hand"),
+                    ("Fast pressure makes the fluid resist movement.", "oobleck non Newtonian fluid impact experiment"),
+                    ("It flows slowly, but stiffens when struck.", "oobleck running on non Newtonian fluid demonstration"),
                 ],
                 "source_name": "University of Illinois Physics",
                 "url": "https://van.physics.illinois.edu/ask/listing/1130",
