@@ -8,6 +8,7 @@ from generate import (
     country_name_map,
     is_allowed_source,
     rank_records,
+    select_topic_for_run,
 )
 
 
@@ -91,6 +92,22 @@ class DataFirstTests(unittest.TestCase):
 
     def test_fallback_topic_exists(self):
         self.assertIn(FALLBACK_TOPIC, TOPICS)
+
+    def test_topic_rotation_changes_between_workflow_runs(self):
+        first = select_topic_for_run(40, 1)
+        second = select_topic_for_run(41, 1)
+        third = select_topic_for_run(42, 1)
+        fourth = select_topic_for_run(43, 1)
+        self.assertEqual(len({first, second, third}), 3)
+        self.assertEqual(fourth, first)
+
+    def test_topic_rotation_advances_on_rerun(self):
+        first_attempt = select_topic_for_run(40, 1)
+        rerun = select_topic_for_run(40, 2)
+        self.assertNotEqual(first_attempt, rerun)
+
+    def test_local_execution_has_safe_fallback(self):
+        self.assertEqual(select_topic_for_run(None), FALLBACK_TOPIC)
 
 
 if __name__ == "__main__":
