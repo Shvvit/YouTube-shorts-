@@ -72,6 +72,10 @@ class DataFirstTests(unittest.TestCase):
         self.assertEqual([s["rank"] for s in research["sources"]], [1, 2, 3, 4, 5])
         self.assertIn("At number 5, Brazil", narration)
         self.assertTrue(all(s["seconds"] >= 4 for s in items))
+        self.assertEqual(short["category"], "geography")
+        self.assertEqual(short["format"], "top_five_ranking")
+        self.assertEqual(short["visualProfile"], "geography_ranking")
+        self.assertEqual(research["category"], "geography")
 
     def test_only_world_bank_sources_are_allowed(self):
         self.assertTrue(is_allowed_source("https://api.worldbank.org/v2/country/RUS/indicator/AG.SRF.TOTL.K2"))
