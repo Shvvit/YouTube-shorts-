@@ -121,7 +121,7 @@ class LLMClientTests(unittest.TestCase):
         )
         self.assertEqual(result, '{"ok": true}')
         self.assertEqual(post.call_count, 2)
-        self.assertAlmostEqual(waits[0], 3.715, places=3)
+        self.assertAlmostEqual(waits[0], 6.465, places=3)
         self.assertEqual(post.call_args_list[0].kwargs["json"]["model"], "openai/gpt-oss-20b")
         self.assertEqual(post.call_args_list[1].kwargs["json"]["model"], "openai/gpt-oss-20b")
 
@@ -135,7 +135,7 @@ class LLMClientTests(unittest.TestCase):
             "prompt", "key", "https://api.groq.com/openai/v1",
             post=post, logger=lambda *_: None, sleep_fn=waits.append,
         )
-        self.assertEqual(waits, [5.25])
+        self.assertEqual(waits, [8.0])
 
     def test_repeated_429_stops_without_switching_models(self):
         limited = self.response(429, {
