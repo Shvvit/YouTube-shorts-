@@ -225,6 +225,8 @@ class DataFirstTests(unittest.TestCase):
 
     def test_child_mortality_is_paused_until_accurate_visuals_exist(self):
         self.assertFalse(TOPICS["child_mortality"].get("enabled", True))
+        self.assertFalse(TOPICS["urban_population"].get("enabled", True))
+        self.assertFalse(TOPICS["population_density"].get("enabled", True))
         self.assertNotIn("child_mortality", [select_topic_for_run(40 + i, 1) for i in range(len(TOPICS))])
 
     def test_topic_rotation_advances_on_rerun(self):
