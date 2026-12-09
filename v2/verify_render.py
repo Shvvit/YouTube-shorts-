@@ -4,7 +4,7 @@ import json
 import subprocess
 from pathlib import Path
 
-video = Path(__file__).resolve().parent / "out" / "short.mp4"
+video = Path(__file__).resolve().parent / "out" / "short_final.mp4"
 if not video.is_file() or video.stat().st_size < 100_000:
     raise SystemExit("Render check failed: short.mp4 is missing or unexpectedly small")
 
