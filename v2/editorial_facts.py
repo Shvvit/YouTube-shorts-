@@ -63,9 +63,9 @@ EDITORIAL_TOPICS = {
                 "title": "The ancient Greek machine that modelled the sky",
                 "hook": "The ancient Greeks built this computer",
                 "facts": [
-                    ("Divers recovered the Antikythera mechanism from an ancient shipwreck.", "Antikythera mechanism ancient Greek bronze gears museum"),
-                    ("Its gears modelled astronomical cycles and predicted eclipses.", "Antikythera mechanism gears x ray reconstruction"),
-                    ("Its design reveals sophisticated ancient Greek engineering.", "Antikythera mechanism museum reconstruction dial"),
+                    ("Divers found it in an ancient shipwreck.", "Antikythera mechanism ancient Greek bronze gears museum"),
+                    ("Its gears tracked stars and predicted eclipses.", "Antikythera mechanism gears x ray reconstruction"),
+                    ("It reveals remarkable ancient Greek engineering.", "Antikythera mechanism museum reconstruction dial"),
                 ],
                 "source_name": "The British Museum",
                 "url": "https://www.asme.org/about-asme/engineering-history/landmarks/271-the-antikythera-mechanism",
