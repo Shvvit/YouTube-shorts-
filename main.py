@@ -842,7 +842,8 @@ def make_one(state):
     log(
         f"Visual QA: OK ({visual_qa.report.qa.checked_frames} próbek, "
         f"{visual_qa.report.source_width}x{visual_qa.report.source_height}); "
-        f"widoczność postaci: {subject_qa.checked_samples if subject_qa else 'nie mierzono'} próbek."
+        f"widoczność postaci: {subject_qa.checked_samples if subject_qa else 'nie mierzono'} próbek; "
+        f"kontakty dłoni z rekwizytami: {subject_qa.checked_interactions if subject_qa else 'nie mierzono'}."
     )
     if subject_qa and subject_qa.warning_samples:
         log(f"Character QA — ostrzeżenie: w {subject_qa.warning_samples} próbkach nie wszystkie postacie były widoczne.")
