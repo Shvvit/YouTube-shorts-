@@ -297,6 +297,81 @@ def visual_quality_issues(data):
     return issues
 
 
+
+def generate_visual_design(call_task, visual_prompt, visual_input, logger=print):
+    """Generate scene visuals in bounded batches, shrinking only failed batches.
+
+    The first batch establishes the canonical world/style. Later batches receive
+    those exact values so splitting requests does not fragment visual continuity.
+    """
+    prefix = visual_prompt.rsplit("Input:\\n", 1)[0]
+    scenes = visual_input.get("scenes", [])
+    if not isinstance(scenes, list) or not scenes:
+        raise ValueError("visual stage: no scenes supplied")
+
+    world = None
+    visual_style = None
+    merged_scenes = []
+
+    def request_batch(batch, start_index):
+        nonlocal world, visual_style
+        payload = dict(visual_input)
+        payload["scenes"] = batch
+        if world and visual_style:
+            payload["world_and_style_requirements"] = (
+                "Continue the exact established world and style. Do not redesign them. "
+                f"Canonical world: {world}. Canonical visual style: {visual_style}."
+            )
+        prompt = (
+            prefix + "Input:\\n"
+            + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+            + "\\nReturn only JSON matching the visual schema."
+        )
+        # Five-scene batches stay comfortably below the previous 1800-token
+        # truncation point; retries get progressively smaller output budgets.
+        token_budget = {1: 650, 2: 800, 3: 950, 4: 1100, 5: 1250}.get(len(batch), 1250)
+        try:
+            result = _call(
+                call_task, "visuals", prompt, VISUAL_SCHEMA,
+                "shorts_visuals", token_budget,
+            )
+            _require_text(result, ["world", "visual_style"], "visuals")
+            returned = result.get("scenes")
+            if not isinstance(returned, list) or len(returned) != len(batch):
+                raise ValueError(
+                    f"visual stage: batch {start_index + 1} expected {len(batch)} scenes, "
+                    f"received {len(returned) if isinstance(returned, list) else 'invalid'}"
+                )
+        except (RuntimeError, ValueError) as exc:
+            truncated = "ucięta" in str(exc).lower() or "limit tokenów" in str(exc).lower()
+            malformed_batch = "expected" in str(exc).lower() and "received" in str(exc).lower()
+            if len(batch) > 1 and (truncated or malformed_batch):
+                midpoint = len(batch) // 2
+                logger(
+                    f"Partia wizualna {start_index + 1}-{start_index + len(batch)} "
+                    f"nie zmieściła się lub miała zły rozmiar; dzielę ją na mniejsze części."
+                )
+                request_batch(batch[:midpoint], start_index)
+                request_batch(batch[midpoint:], start_index + midpoint)
+                return
+            raise
+
+        if world is None:
+            world = result["world"].strip()
+            visual_style = result["visual_style"].strip()
+        for offset, scene in enumerate(returned):
+            _require_text(scene, ["visual", "action"], f"visual scene {start_index + offset + 1}")
+            merged_scenes.append(scene)
+
+    # Two bounded requests for the normal 10-scene story; larger stories are
+    # handled in the same fixed-size batches without one oversized completion.
+    for start in range(0, len(scenes), 5):
+        request_batch(scenes[start:start + 5], start)
+
+    if len(merged_scenes) != len(scenes):
+        raise ValueError("visual stage: merged scene count does not match story")
+    return {"world": world, "visual_style": visual_style, "scenes": merged_scenes}
+
 def generate_short(recent, language, call_task, validate_script, logger=print):
     """Run topic -> story -> visuals -> reviewer; one bounded repair at most."""
     lang = "English" if str(language).lower() == "en" else "Polish"
@@ -401,8 +476,7 @@ specific Roblox game-cinematic direction. Return world, visual_style and exactly
 containing only visual and action, in the same order. Input:
 {json.dumps(visual_input, ensure_ascii=False)}
 Return only JSON matching the visual schema."""
-    visual = _call(call_task, "visuals", visual_prompt, VISUAL_SCHEMA, "shorts_visuals", 1800)
-    _require_text(visual, ["world", "visual_style"], "visuals")
+    visual = generate_visual_design(call_task, visual_prompt, visual_input, logger)
     if len(visual.get("scenes", [])) != len(draft.get("scenes", [])):
         raise ValueError("visual stage: scene count does not match story")
     draft["world"] = visual["world"]
