@@ -834,9 +834,9 @@ function buildScene(i){
       if(payoffEmotion)ch.expressionTrack.push({p:0.86,expr:'laugh'});
     }
     ch.idx=k;chars.push(ch);});
-  const canHold=handoffScene||/\b(hold|holds|holding|carry|carries|carrying|use|uses|using|read|reads|reading|text|texts|texting|call|calls|calling|unlock|unlocks|pick up|picks up|picked up|grab|grabs|throw|throws|catch|catches)\b/.test(interactionCue);
+  const canHold=handoffScene||/\b(hold|holds|holding|carry|carries|carrying|use|uses|using|read|reads|reading|text|texts|texting|call|calls|calling|unlock|unlocks|pick up|picks up|picked up|pick|picks|grab|grabs|grabbing|take|takes|taking|turn|turns|turning|insert|inserts|press|presses|tap|taps|inspect|inspects|examine|examines|show|shows|raise|raises|throw|throws|catch|catches)\b/.test(interactionCue);
   let heldKind=null;
-  const pickingUp=/\b(pick up|picks up|picked up|grab|grabs|grabbing)\b/.test(interactionCue);
+  const pickingUp=/\b(pick up|picks up|picked up|pick|picks|grab|grabs|grabbing|take|takes|taking)\b/.test(interactionCue);
   if(canHold&&propNames.length&&chars.length){
     const first=normProp(String(propNames[0]).split(':')[0]);
     if(portableKinds.has(first)){
@@ -892,6 +892,11 @@ window.frame=function(t){
   const sc=TL.scenes[i],lt=t-sc.t0,dur=sc.t1-sc.t0,p=clamp(lt/dur,0,1);
   chars.forEach((ch,k)=>{
     animChar(ch,lt+(ch.bg?k*0.37:0),ch.idx||0);
+    if(ch.expressionTrack&&ch.expressionTrack.length){
+      let expression=ch.expressionTrack[0].expr;
+      for(const key of ch.expressionTrack){if(p>=key.p)expression=key.expr;else break;}
+      setFaceExpression(ch,expression);
+    }
     const action=String(sc.action||'').toLowerCase();
     if(ch.pickupProp){
       const reach=Math.sin(Math.PI*clamp((p-0.08)/0.82,0,1));
@@ -926,12 +931,14 @@ window.frame=function(t){
   });
   if(activeHandoff){
     scene.updateMatrixWorld(true);
-    const handOffset=new THREE.Vector3(0,-0.78,0.27);
+    const handOffset=new THREE.Vector3(0,-0.90,0.27);
     const fromPos=handOffset.clone().applyMatrix4(activeHandoff.from.arms[activeHandoff.fromArm].matrixWorld);
     const toPos=handOffset.clone().applyMatrix4(activeHandoff.to.arms[activeHandoff.toArm].matrixWorld);
     const transfer=clamp((p-0.18)/0.64,0,1);
     const eased=transfer*transfer*(3-2*transfer);
     activeHandoff.object.position.copy(fromPos.lerp(toPos,eased));
+    activeHandoff.object.position.y+=Math.sin(Math.PI*transfer)*0.16;
+    activeHandoff.object.rotation.z=Math.sin(Math.PI*transfer)*0.10;
     if(p>=0.82){
       activeHandoff.to.arms[activeHandoff.toArm].attach(activeHandoff.object);
       activeHandoff.to.heldProp=activeHandoff.object;
