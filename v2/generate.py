@@ -73,8 +73,8 @@ def validate_payload(payload):
         if not str(item.get("title", "")).strip() or len(str(item["title"])) > 68:
             raise ValueError(f"Item {n} needs a title of at most 68 characters")
         detail = str(item.get("text", "")).strip()
-        if not detail or len(detail.split()) > 13:
-            raise ValueError(f"Item {n} explanation must contain 1–13 words")
+        if not detail or len(detail.split()) > 6 or len(detail) > 46:
+            raise ValueError(f"Item {n} explanation must contain at most 6 short words (46 characters)")
     sources = research.get("sources")
     if not isinstance(sources, list) or len(sources) < 5:
         raise ValueError("Research must contain at least five sources")
@@ -108,7 +108,7 @@ def groq_generate(candidates):
             "Avoid gossip, tragedy, politics, medical advice, dangerous stunts and unverified claims. Create a factual "
             "Top 5 countdown. Return JSON only with keys short and research. short must have theme volt, font Poppins, "
             "progress true, handle @Shvvit, footer, and scenes: one hook (<=10 words), exactly five item scenes "
-            "(rank 5,4,3,2,1; each title <=68 chars and text <=13 words), one end scene. research must contain "
+            "(rank 5,4,3,2,1; each title <=68 chars and text <=6 words (<=46 characters)), one end scene. research must contain "
             "topic, reason, trend_basis, and sources: five objects each with rank, claim, source_name, url. "
             "Use HTTPS URLs only from nasa.gov, noaa.gov, usgs.gov, britannica.com, worldbank.org, "
             "data.worldbank.org, un.org, ourworldindata.org, nationalgeographic.com, who.int, cdc.gov, "
