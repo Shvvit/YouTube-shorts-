@@ -15,7 +15,7 @@ CONFIG = ROOT / "models" / "en_US-lessac-medium.onnx.json"
 NARRATION = RESEARCH / "narration.txt"
 VIDEO = OUT / "short.mp4"
 VOICE = OUT / "voiceover.wav"
-FINAL = OUT / "short_with_voice.mp4"
+FINAL = OUT / "short_final.mp4"
 
 
 def probe_duration(path: Path) -> float:
