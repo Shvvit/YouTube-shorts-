@@ -152,8 +152,8 @@ class GroqPipelineTests(unittest.TestCase):
         calls = []
 
         def fake_call(task, prompt, schema, name, tokens):
-            payload = json.loads(prompt.split("Input:\\n", 1)[1].split(
-                "\\nReturn only JSON", 1
+            payload = json.loads(prompt.split("Input:\n", 1)[1].split(
+                "\nReturn only JSON", 1
             )[0])
             count = len(payload["scenes"])
             calls.append((count, tokens))
@@ -171,7 +171,7 @@ class GroqPipelineTests(unittest.TestCase):
             })
 
         result = generate_visual_design(
-            fake_call, "Direct the story.\\nInput:\\n{}\\nReturn only JSON matching the visual schema.",
+            fake_call, "Direct the story.\\nInput:\n{}\nReturn only JSON matching the visual schema.",
             visual_input, logger=lambda *_: None,
         )
         self.assertEqual(calls, [(5, 1250), (2, 800), (3, 950)])
