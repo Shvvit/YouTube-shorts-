@@ -304,7 +304,7 @@ def generate_visual_design(call_task, visual_prompt, visual_input, logger=print)
     The first batch establishes the canonical world/style. Later batches receive
     those exact values so splitting requests does not fragment visual continuity.
     """
-    prefix = visual_prompt.rsplit("Input:\\n", 1)[0]
+    prefix = visual_prompt.rsplit("Input:\n", 1)[0]
     scenes = visual_input.get("scenes", [])
     if not isinstance(scenes, list) or not scenes:
         raise ValueError("visual stage: no scenes supplied")
@@ -325,7 +325,7 @@ def generate_visual_design(call_task, visual_prompt, visual_input, logger=print)
         prompt = (
             prefix + "Input:\\n"
             + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
-            + "\\nReturn only JSON matching the visual schema."
+            + "\nReturn only JSON matching the visual schema."
         )
         # Five-scene batches stay comfortably below the previous 1800-token
         # truncation point; retries get progressively smaller output budgets.
