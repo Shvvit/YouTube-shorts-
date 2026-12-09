@@ -24,6 +24,9 @@ FALLBACK_TOPIC = "surface_area"
 
 TOPICS = {
     "surface_area": {
+        "category": "geography",
+        "format": "top_five_ranking",
+        "visual_profile": "geography_ranking",
         "title": "Largest countries by total area",
         "indicator": "AG.SRF.TOTL.K2",
         "year": "2024",
@@ -33,6 +36,9 @@ TOPICS = {
         "reason": "A universal geography ranking with directly comparable public data.",
     },
     "population": {
+        "category": "geography",
+        "format": "top_five_ranking",
+        "visual_profile": "geography_ranking",
         "title": "Most populated countries",
         "indicator": "SP.POP.TOTL",
         "year": "2024",
@@ -42,6 +48,9 @@ TOPICS = {
         "reason": "A broad-interest ranking based on official population estimates.",
     },
     "gdp": {
+        "category": "business_economy",
+        "format": "top_five_ranking",
+        "visual_profile": "data_comparison",
         "title": "Largest economies by GDP",
         "indicator": "NY.GDP.MKTP.CD",
         "year": "2024",
@@ -248,6 +257,9 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
     narration.append(outro.rstrip(".!?") + ".")
     short = {
         "theme": "volt",
+        "category": topic["category"],
+        "format": topic["format"],
+        "visualProfile": topic["visual_profile"],
         "font": "Poppins",
         "progress": True,
         "handle": "@Shvvit",
@@ -258,6 +270,9 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
     }
     research = {
         "topic": topic["title"],
+        "category": topic["category"],
+        "format": topic["format"],
+        "visual_profile": topic["visual_profile"],
         "reason": topic["reason"],
         "trend_basis": "Google Trends used only as a weak topic signal; ranking values are from the World Bank API.",
         "indicator": topic["indicator"],
