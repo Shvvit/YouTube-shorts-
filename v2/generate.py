@@ -230,7 +230,7 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
             "rank": rank,
             "title": record["country"],
             "text": value_text,
-            "seconds": 3.6,
+            "seconds": 4.2,
         })
         narration.append(f"At number {rank}, {record['country']}, with {value_text}.")
     for rank, record in enumerate(ranked, start=1):
