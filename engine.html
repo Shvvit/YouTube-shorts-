@@ -302,7 +302,7 @@ const PROPKEYS={crate:'crate',box:'crate',package:'crate',cone:'cone',balloon:'b
 function normProp(n){n=String(n).toLowerCase();for(const k in PROPKEYS)if(n.includes(k))return PROPKEYS[k];return null;}
 function attachHeldProp(ch,kind,armIndex=1){
   const hand=ch.arms&&ch.arms[armIndex];if(!hand)return null;
-  const held=new THREE.Group();held.position.set(0,-0.90,0.27);hand.add(held);
+  const held=new THREE.Group();held.position.set(0,-0.90,0.27);hand.add(held);ch.heldArmIndex=armIndex;
   const x=0,y=0,z=0;
   if(kind==='phone'){
     box(held,0.25,0.43,0.055,'#202733',x,y,z,{r:0.035,rough:0.25,cast:true});
@@ -940,7 +940,7 @@ window.frame=function(t){
     activeHandoff.object.rotation.z=Math.sin(Math.PI*transfer)*0.10;
     if(p>=0.82){
       activeHandoff.to.arms[activeHandoff.toArm].attach(activeHandoff.object);
-      activeHandoff.to.heldProp=activeHandoff.object;
+      activeHandoff.to.heldProp=activeHandoff.object;activeHandoff.to.heldArmIndex=activeHandoff.toArm;
       activeHandoff=null;
     }
   }
@@ -1006,11 +1006,23 @@ window.__getQAFrame=function(t){
     const visible=inFrame&&coverage>0.0005&&(pointVisible(head,ch.root)||pointVisible(center,ch.root));
     return {index,visible,inFrame,coverage:Number(coverage.toFixed(6))};
   });
+  const interactions=chars.filter(ch=>ch.heldProp&&ch.heldProp.visible).map((ch,index)=>{
+    const armIndex=Number.isInteger(ch.heldArmIndex)?ch.heldArmIndex:1;
+    const hand=ch.arms[armIndex];
+    const handAnchor=new THREE.Vector3(0,-0.90,0.27).applyMatrix4(hand.matrixWorld);
+    const objectCenter=ch.heldProp.getWorldPosition(new THREE.Vector3());
+    const distance=handAnchor.distanceTo(objectCenter);
+    const projected=objectCenter.clone().project(camera);
+    const inFrame=projected.z>=-1&&projected.z<=1&&Math.abs(projected.x)<=1&&Math.abs(projected.y)<=1;
+    const visible=inFrame&&pointVisible(objectCenter,ch.root);
+    return {actorIndex:chars.indexOf(ch),armIndex,visible,inFrame,distance:Number(distance.toFixed(4))};
+  });
   return {
     time:Number(t.toFixed(3)),
     sceneIndex:cur,
     expectedCharacters:chars.length,
-    characters:entries
+    characters:entries,
+    interactions
   };
 };
 window.__ready=true;
