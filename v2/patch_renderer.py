@@ -70,7 +70,7 @@ def main() -> None:
             position: "absolute",
             ...((scene as any).visualLayout === "bottom"
               ? { left: "16%", top: "60%", width: "68%", height: "25%" }
-              : { right: "6%", top: "27%", width: "39%", height: "43%" }),
+              : { right: "6%", top: "19%", width: "39%", height: "43%" }),
             overflow: "hidden",
             borderRadius: 30,
             border: "3px solid rgba(255,255,255,0.22)",
