@@ -258,6 +258,8 @@ def image_query_variants(query: str, anchor: str = "") -> list[str]:
             "Rana sylvatica wood frog complete amphibian body",
         ]),
         (("tardigrade",), [
+            "tardigrade",
+            "tardigrade scanning electron microscope",
             "tardigrade scanning electron micrograph",
             "water bear SEM micrograph",
             "tardigrade under microscope macro",
