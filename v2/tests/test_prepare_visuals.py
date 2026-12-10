@@ -110,6 +110,16 @@ class VisualSearchTests(unittest.TestCase):
         self.assertEqual(weak, 0)
         self.assertGreaterEqual(strong, MIN_RELEVANCE_SCORE)
 
+    def test_tardigrade_catalog_synonym_is_a_valid_exact_subject(self):
+        score = score_match(
+            "tardigrade water bear microscope",
+            "Water bear 1773",
+            [],
+            "",
+            "tardigrade",
+        )
+        self.assertGreaterEqual(score, MIN_RELEVANCE_SCORE)
+
     def test_anchor_rejects_a_different_city_even_if_topic_words_overlap(self):
         score = score_match(
             "New York Wall Street skyline",
