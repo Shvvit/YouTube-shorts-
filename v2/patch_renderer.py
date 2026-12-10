@@ -53,6 +53,48 @@ def main() -> None:
     missing = [item for item in required if item not in source]
     if missing:
         raise SystemExit(f"Renderer motion patch incomplete: {missing}")
+
+    # Editorial composition: item scenes use a clean ambient canvas, a left text column,
+    # and a separate framed photo panel on the right instead of a full-screen photo wash.
+    safe_old = 'const Safe: React.FC<{ children: React.ReactNode; align?: "center" | "left"; footer?: Block; top?: boolean }> = ({ children, align = "center", footer, top }) => ('
+    safe_new = 'const Safe: React.FC<{ children: React.ReactNode; align?: "center" | "left"; footer?: Block; top?: boolean; compact?: boolean }> = ({ children, align = "center", footer, top, compact }) => ('
+    if safe_old in source:
+        source = source.replace(safe_old, safe_new, 1)
+    if 'right: compact ? "48%" : SAFE.right' not in source:
+        source = source.replace('      right: SAFE.right,\n      top: SAFE.top,', '      right: compact ? "48%" : SAFE.right,\n      top: SAFE.top,', 1)
+    source = source.replace('<Safe align="left" footer={footer} top>', '<Safe align="left" footer={footer} top compact>', 1)
+    source = source.replace('{scene.image || !props.background ? <Backdrop theme={theme} src={scene.image} frames={l.frames} seed={seed} /> : null}', '{scene.image || !props.background ? <Backdrop theme={theme} src={scene.type === "item" ? undefined : scene.image} frames={l.frames} seed={seed} /> : null}', 1)
+    panel = '''      {scene.type === "item" && scene.image ? (
+        <div
+          style={{
+            position: "absolute",
+            right: "6%",
+            top: "27%",
+            width: "39%",
+            height: "43%",
+            overflow: "hidden",
+            borderRadius: 30,
+            border: "3px solid rgba(255,255,255,0.22)",
+            boxShadow: "0 24px 70px rgba(0,0,0,0.42)",
+            background: theme.bg,
+            transform: `translateY(${interpolate(frame, [0, 16], [34, 0], CLAMP)}px) scale(${interpolate(frame, [0, 18], [0.94, 1], CLAMP)})`,
+            opacity: interpolate(frame, [0, 10], [0, 1], CLAMP),
+          }}
+        >
+          <Media src={scene.image} frames={l.frames} />
+        </div>
+      ) : null}
+'''
+    marker = '      <AbsoluteFill style={{ transform: `scale(${punch})`, transformOrigin: scene.type === "item" || scene.type === "quote" ? ORIGIN_LEFT : ORIGIN_CENTER }}>'
+    if 'right: "6%"' not in source:
+        if marker not in source:
+            raise SystemExit("Could not locate SceneView content layer for photo-panel composition.")
+        source = source.replace(marker, panel + marker, 1)
+    required = ['compact?: boolean', 'right: compact ? "48%" : SAFE.right', 'right: "6%"', 'scene.type === "item" ? undefined : scene.image']
+    missing = [item for item in required if item not in source]
+    if missing:
+        raise SystemExit(f"Editorial photo-panel composition incomplete: {missing}")
+
     SHORT.write_text(source, encoding="utf-8")
     print("Applied moving B-roll, opening flash, and number-one impact cue.")
 
