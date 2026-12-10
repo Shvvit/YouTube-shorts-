@@ -63,6 +63,10 @@ jobs:
           EDITORIAL_TOPIC_OVERRIDE: ${{ matrix.topic_id }}
         run: python generate.py
 
+      - name: Cross-check factual scenes against Wikipedia
+        working-directory: v2
+        run: python fact_check.py
+
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
