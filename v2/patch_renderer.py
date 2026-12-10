@@ -57,21 +57,20 @@ def main() -> None:
     # Editorial composition: item scenes use a clean ambient canvas, a left text column,
     # and a separate framed photo panel on the right instead of a full-screen photo wash.
     safe_old = 'const Safe: React.FC<{ children: React.ReactNode; align?: "center" | "left"; footer?: Block; top?: boolean }> = ({ children, align = "center", footer, top }) => ('
-    safe_new = 'const Safe: React.FC<{ children: React.ReactNode; align?: "center" | "left"; footer?: Block; top?: boolean; compact?: boolean }> = ({ children, align = "center", footer, top, compact }) => ('
+    safe_new = 'const Safe: React.FC<{ children: React.ReactNode; align?: "center" | "left"; footer?: Block; top?: boolean; compact?: boolean; stacked?: boolean }> = ({ children, align = "center", footer, top, compact, stacked }) => ('
     if safe_old in source:
         source = source.replace(safe_old, safe_new, 1)
     if 'right: compact ? "48%" : SAFE.right' not in source:
-        source = source.replace('      right: SAFE.right,\n      top: SAFE.top,', '      right: compact ? "48%" : SAFE.right,\n      top: SAFE.top,', 1)
-    source = source.replace('<Safe align="left" footer={footer} top>', '<Safe align="left" footer={footer} top compact>', 1)
+        source = source.replace('      right: SAFE.right,\n      top: SAFE.top,', '      right: compact ? "52%" : SAFE.right,\n      top: SAFE.top,\n      bottom: stacked ? "42%" : undefined,', 1)
+    source = source.replace('<Safe align="left" footer={footer} top>', '<Safe align="left" footer={footer} top compact={scene.visualLayout === "side"} stacked={scene.visualLayout === "bottom"}>', 1)
     source = source.replace('{scene.image || !props.background ? <Backdrop theme={theme} src={scene.image} frames={l.frames} seed={seed} /> : null}', '{scene.image || !props.background ? <Backdrop theme={theme} src={scene.type === "item" ? undefined : scene.image} frames={l.frames} seed={seed} /> : null}', 1)
-    panel = '''      {scene.type === "item" && scene.image ? (
+    panel = '''      {scene.type === "item" && scene.image && scene.visualLayout !== "none" ? (
         <div
           style={{
             position: "absolute",
-            right: "6%",
-            top: "27%",
-            width: "39%",
-            height: "43%",
+            ...(scene.visualLayout === "bottom"
+              ? { left: "16%", top: "60%", width: "68%", height: "25%" }
+              : { right: "6%", top: "27%", width: "39%", height: "43%" }),
             overflow: "hidden",
             borderRadius: 30,
             border: "3px solid rgba(255,255,255,0.22)",
@@ -90,7 +89,7 @@ def main() -> None:
         if marker not in source:
             raise SystemExit("Could not locate SceneView content layer for photo-panel composition.")
         source = source.replace(marker, panel + marker, 1)
-    required = ['compact?: boolean', 'right: compact ? "48%" : SAFE.right', 'right: "6%"', 'scene.type === "item" ? undefined : scene.image']
+    required = ['compact?: boolean', 'stacked?: boolean', 'right: compact ? "52%" : SAFE.right', 'scene.visualLayout === "bottom"', 'scene.type === "item" ? undefined : scene.image']
     missing = [item for item in required if item not in source]
     if missing:
         raise SystemExit(f"Editorial photo-panel composition incomplete: {missing}")
