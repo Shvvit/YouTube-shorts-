@@ -532,6 +532,7 @@ def main() -> None:
     attributions = []
     assigned = 0
     hook_asset = None
+    hook_image_url = None
     hook_anchor = str(scenes[0].get("visual_anchor") or "") if scenes else ""
     asset_cache: dict[str, dict] = {}
     anchor_cache: dict[str, dict] = {}
@@ -544,7 +545,7 @@ def main() -> None:
                 scene["image"] = hook_asset
                 assigned += 1
                 attributions.append({
-                    "scene": index, "reused": True, "file": hook_asset,
+                    "scene": index, "reused": True, "file": hook_asset, "image_url": hook_image_url,
                     "visual_subject": scene.get("visual_subject", ""),
                     "note": "Reuses the matching opening hero image for a clean loop.",
                 })
@@ -580,7 +581,7 @@ def main() -> None:
             attributions.append({
                 "scene": index, "query": query, "reused": True,
                 "visual_subject": scene.get("visual_subject", ""),
-                "file": cached["filename"], "source": cached["item"]["page_url"],
+                "file": cached["filename"], "image_url": cached["item"]["url"], "source": cached["item"]["page_url"],
                 "title": cached["item"]["title"], "license": cached["item"]["license"],
                 "artist": cached["item"]["artist"], "provider": cached["item"]["provider"],
                 "note": "Reuses a verified image for the same visual query.",
@@ -599,7 +600,7 @@ def main() -> None:
             attributions.append({
                 "scene": index, "query": query, "reused": True,
                 "visual_subject": scene.get("visual_subject", ""),
-                "visual_anchor": anchor, "file": variant_filename,
+                "visual_anchor": anchor, "file": variant_filename, "image_url": source_item["url"],
                 "source": source_item["page_url"], "title": source_item["title"],
                 "license": source_item["license"], "artist": source_item["artist"],
                 "provider": source_item["provider"],
@@ -614,7 +615,7 @@ def main() -> None:
                 attributions.append({
                     "scene": index, "query": query, "reused": True,
                     "visual_subject": scene.get("visual_subject", ""),
-                    "visual_anchor": anchor, "file": hook_asset,
+                    "visual_anchor": anchor, "file": hook_asset, "image_url": hook_image_url,
                     "note": "Reuses the verified same-subject hero image because no distinct licensed image passed relevance and quality checks.",
                 })
                 print(f"WARN: scene {index} reuses the verified hero image for the same subject.")
@@ -634,8 +635,10 @@ def main() -> None:
                 used_source_titles.add(item["title"])
             if scene.get("type") == "hook":
                 hook_asset = scene["image"]
+                hook_image_url = item["url"]
             attributions.append({
                 "scene": index, "query": query, "visual_subject": scene.get("visual_subject", ""),
+                "image_url": item["url"],
                 "visual_anchor": anchor, "relevance_score": item["score"], "provider": item["provider"],
                 "file": filename, "title": item["title"], "source": item["page_url"],
                 "license": item["license"], "license_url": item["license_url"],
@@ -660,6 +663,19 @@ def main() -> None:
     visual_files = [str(scene.get("image") or "") for scene in scenes if scene.get("image")]
     if len(visual_files) != len(set(visual_files)):
         print("WARN: at least one scene reuses an image file; inspect visual_assets.json for crop/source notes.")
+    item_image_urls = [
+        str(asset.get("image_url") or "")
+        for asset in attributions
+        if 1 <= int(asset.get("scene") or 0) <= len(scenes)
+        and scenes[int(asset["scene"]) - 1].get("type") == "item"
+        and asset.get("image_url")
+    ]
+    duplicate_image_urls = sorted({url for url in item_image_urls if item_image_urls.count(url) > 1})
+    if duplicate_image_urls:
+        raise SystemExit(
+            "Refusing to render repeated underlying item photos; distinct licensed images are required. "
+            f"Duplicate image URLs: {len(duplicate_image_urls)}"
+        )
     SHORT.write_text(json.dumps(short, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (RESEARCH / "visual_assets.json").write_text(json.dumps(attributions, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Visual assets ready: {assigned}/{len(scenes)} scenes have licensed photos.")
