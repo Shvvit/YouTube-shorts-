@@ -58,11 +58,21 @@ def run() -> dict:
                 report["summary"]["unavailable"]+=1
             else:
                 verdict=compare_claim(claim,page["extract"])
-                item.update({**verdict,"article":page["title"],"url":page["url"],
-                    "note":"Keyword overlap is only a search clue, not confirmation; verify the primary source and article context." if verdict["text_overlap_found"] else "No clear keyword overlap; verify against the primary source before publication."})
-                report["summary"][verdict["status"]]+=1
+                item.update(verdict)
                 if verdict["text_overlap_found"]:
+                    item.update({
+                        "article":page["title"],
+                        "url":page["url"],
+                        "note":"Some claim words appear in this article; this is only a search clue, not confirmation. Verify the primary source and article context.",
+                    })
                     report["summary"]["text_overlap_found"]+=1
+                else:
+                    # Do not present an unrelated top search hit as a useful citation.
+                    item.update({
+                        "candidate_article":page["title"],
+                        "note":"Wikipedia returned no clear text overlap. The search result is not treated as a relevant source; verify against the primary source.",
+                    })
+                report["summary"]["manual_review"]+=1
         except (requests.RequestException,ValueError,KeyError) as exc:
             item.update({"status":"unavailable","note":f"Wikipedia lookup failed: {exc}"})
             report["summary"]["unavailable"]+=1
@@ -74,7 +84,8 @@ def run() -> dict:
     lines=["# Wikipedia cross-check",""," > Every claim remains MANUAL REVIEW. Keyword overlap is not fact verification; review the linked article and primary source before publication.",""]
     for item in report["checked"]:
         lines.append(f"- Scene {item['scene']}: **{item['status']}** — {item['claim']}")
-        if item.get("url"): lines.append(f"  - Article: [{item.get('article','Wikipedia')}]({item['url']})")
+        if item.get("url"): lines.append(f"  - Article with partial keyword overlap: [{item.get('article','Wikipedia')}]({item['url']})")
+        elif item.get("candidate_article"): lines.append(f"  - Unverified search candidate (not cited): {item['candidate_article']}")
         lines.append(f"  - {item.get('note','')}")
     lines += ["",f"Summary: {report['summary']['text_overlap_found']} had keyword overlap; {report['summary']['manual_review']} require manual review; {report['summary']['unavailable']} unavailable. No claim is auto-approved."]
     (RESEARCH/"wikipedia_fact_check.md").write_text("\n".join(lines)+"\n",encoding="utf-8")
