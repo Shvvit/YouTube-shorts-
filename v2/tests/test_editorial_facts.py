@@ -22,7 +22,10 @@ class EditorialFactTests(unittest.TestCase):
                 self.assertTrue(all(s.get("image_query") or s.get("reuse_hook_visual")
                                     for s in short["scenes"]))
                 durations = [s["seconds"] for s in short["scenes"]]
-                self.assertGreaterEqual(sum(durations), 30)
+                self.assertGreaterEqual(sum(durations), 20)
+                self.assertLessEqual(sum(durations), 24)
+                self.assertLess(durations[0], 5.0, "hook should reveal the premise quickly")
+                self.assertLess(durations[-1], 4.0, "outro should not linger")
                 self.assertGreater(max(durations), min(durations),
                                    "slide durations should vary with narration length")
                 self.assertTrue(all(value > 0 for value in durations))
@@ -48,6 +51,19 @@ class EditorialFactTests(unittest.TestCase):
     def test_unknown_topic_fails_closed(self):
         with self.assertRaises(ValueError):
             build_editorial_output("made_up_topic", 1, "Follow for more.", {})
+
+    def test_story_specific_hook_visual_is_not_copied_from_first_fact(self):
+        for topic_id, topic in EDITORIAL_TOPICS.items():
+            for story in topic["stories"]:
+                if story.get("hook_image_query"):
+                    short, _, _ = build_editorial_output(
+                        topic_id, topic["stories"].index(story) + 1, "Which fact surprised you?", {}
+                    )
+                    self.assertEqual(short["scenes"][0]["image_query"], story["hook_image_query"])
+                    self.assertNotEqual(
+                        short["scenes"][0]["image_query"],
+                        short["scenes"][1]["image_query"],
+                    )
 
 
 if __name__ == "__main__":
