@@ -98,6 +98,28 @@ TOPICS = {
     "exports": {"category":"business_economy","format":"top_five_ranking","visual_profile":"data_comparison","title":"World's largest exporters of goods and services","indicator":"NE.EXP.GNFS.CD","year":"2023","unit":"usd","hook_default":"These countries sell the most to the world","source_name":"World Bank API","reason":"Exports of goods and services in current US dollars.","image_query":"container port cargo ships global trade aerial"},
 }
 
+TOPIC_POPULARITY_WEIGHTS = {
+    # Recent public Shorts samples favor science/physics, engineering and animals.
+    # These are weak editorial priors, not promises of reach; all other topics remain eligible.
+    "counterintuitive_physics": 3,
+    "animal_survival": 3,
+    "nasa_apod": 2,
+    "earthquakes": 2,
+    "forgotten_inventions": 2,
+}
+TOPIC_TREND_TERMS = {
+    "counterintuitive_physics": ("physics", "science experiment", "weird science", "fluid", "gravity", "heat"),
+    "animal_survival": ("animal", "animals", "wildlife", "pets", "nature", "frog", "shark", "octopus"),
+    "forgotten_inventions": ("engineering", "invention", "inventions", "technology", "machine", "computer", "ancient history"),
+    "nasa_apod": ("space", "nasa", "astronomy", "moon", "mars", "planet", "galaxy", "telescope"),
+    "earthquakes": ("earthquake", "earthquakes", "quake", "seismic", "volcano"),
+    "forest_area": ("forest", "forests", "rainforest", "wildlife", "nature", "climate"),
+    "renewable_energy": ("renewable", "solar", "wind energy", "hydropower", "clean energy"),
+    "internet_users": ("internet", "technology", "online", "digital"),
+    "life_expectancy": ("health", "longevity", "life expectancy"),
+    "air_pollution": ("pollution", "air quality", "smog"),
+}
+
 def fetch_trends(geo: str, limit: int = 12) -> list[str]:
     url = f"https://trends.google.com/trending/rss?geo={urllib.parse.quote(geo)}"
     req = urllib.request.Request(url, headers={"User-Agent": "RankingsFactsBot/1.0"})
@@ -127,25 +149,52 @@ def collect_topic_candidates() -> dict:
         "trend_feed_available": bool(trends),
     }
 
-def select_topic_for_run(run_number: int | None, run_attempt: int = 1) -> str:
-    """Rotate topics between independent Actions runs, including safe fallback runs."""
+def topic_trend_score(topic_id: str, trend_candidates: list[str] | None = None) -> int:
+    """Count explicit topic-keyword matches in the current Google Trends RSS sample."""
+    terms = TOPIC_TREND_TERMS.get(topic_id, ())
+    trends = [str(value).casefold() for value in (trend_candidates or [])]
+    return sum(1 for term in terms if any(term in trend for trend in trends))
+
+
+def select_topic_for_run(
+    run_number: int | None,
+    run_attempt: int = 1,
+    trend_candidates: list[str] | None = None,
+) -> str:
+    """Use explicit live trend matches first, then a popularity-weighted rotation."""
     topic_ids = [key for key, value in TOPICS.items() if value.get("enabled", True)]
     if not topic_ids:
         raise RuntimeError("No enabled topics are configured.")
     if run_number is None or run_number < 1:
         return FALLBACK_TOPIC
     attempt = max(1, int(run_attempt))
-    index = (int(run_number) + attempt) % len(topic_ids)
-    return topic_ids[index]
+
+    scores = {topic_id: topic_trend_score(topic_id, trend_candidates) for topic_id in topic_ids}
+    best_score = max(scores.values(), default=0)
+    if best_score > 0:
+        matched = [topic_id for topic_id in topic_ids if scores[topic_id] == best_score]
+        cycle = [topic_id for topic_id in matched
+                 for _ in range(TOPIC_POPULARITY_WEIGHTS.get(topic_id, 1))]
+        return cycle[(int(run_number) + attempt - 2) % len(cycle)]
+
+    # Keep every enabled subject in rotation, but sample-supported niches appear more often.
+    cycle = [topic_id for topic_id in topic_ids
+             for _ in range(TOPIC_POPULARITY_WEIGHTS.get(topic_id, 1))]
+    return cycle[(int(run_number) + attempt - 2) % len(cycle)]
 
 
-def resolve_topic_for_run(run_number: int | None, run_attempt: int = 1, override: str = "") -> str:
-    """Honor a validated one-run editorial override; otherwise rotate normally."""
+def resolve_topic_for_run(
+    run_number: int | None,
+    run_attempt: int = 1,
+    override: str = "",
+    trend_candidates: list[str] | None = None,
+) -> str:
+    """Honor a validated one-run override before trend-aware weighted selection."""
     if override:
         if override not in TOPICS or not TOPICS[override].get("enabled", True):
             raise ValueError(f"Unknown or disabled topic override: {override}")
         return override
-    return select_topic_for_run(run_number, run_attempt)
+    return select_topic_for_run(run_number, run_attempt, trend_candidates)
 
 
 def choose_topic(candidates: dict) -> tuple[str, str, str]:
@@ -771,6 +820,7 @@ def main():
         int(run_number) if run_number and run_number.isdigit() else None,
         int(run_attempt) if run_attempt.isdigit() else 1,
         topic_override,
+        candidates.get("trends", []),
     )
     candidates["rotation_topic_id"] = selected
     topic_id, hook, outro = choose_topic(candidates)
@@ -798,6 +848,15 @@ def main():
             rows = fetch_indicator_rows(topic["indicator"], year)
             ranked = rank_records(rows, countries, ascending=bool(topic.get("ascending")))
         short, research, narration = build_output(topic_id, hook, outro, ranked, year, candidates)
+
+    selected_trend_score = topic_trend_score(topic_id, candidates.get("trends", []))
+    research["topic_selection"] = {
+        "method": "live_google_trends_match" if selected_trend_score else "popularity_weighted_rotation",
+        "trend_match_score": selected_trend_score,
+        "editorial_weight": TOPIC_POPULARITY_WEIGHTS.get(topic_id, 1),
+        "trend_candidates": candidates.get("trends", [])[:12],
+        "note": "Google Trends is a weak signal; popularity weights are based on recent public Shorts samples and do not predict views.",
+    }
 
     out = ROOT / "out"
     review = ROOT / "research"
