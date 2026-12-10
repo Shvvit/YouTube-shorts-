@@ -52,7 +52,7 @@ def score_match(query: str, title: str, tags: list[str], description: str = "", 
     anchor_key = " ".join(anchor.casefold().split())
     anchor_aliases = {
         "wood frog": [("wood", "frog")],
-        "antikythera mechanism": [("antikythera", "mechanism")],
+        "antikythera mechanism": [("antikythera", "mechanism", "reconstruction"), ("antikythera", "mechanism", "replica"), ("antikythera", "mechanism", "model")],
         "tardigrade": [("tardigrade",), ("water", "bear")],
         "pistol shrimp": [("pistol", "shrimp"), ("snapping", "shrimp")],
         "wright flyer": [("wright", "flyer"), ("wright", "brothers")],
