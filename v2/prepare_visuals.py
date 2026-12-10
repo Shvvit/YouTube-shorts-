@@ -460,7 +460,15 @@ def patch_renderer() -> None:
             raise SystemExit("Could not safely locate SFX cue block for winner reveal patch.")
         code = code.replace(sfx_marker, sfx_patch, 1)
 
-    if "scene.comparison.label" not in code or "opacity: 0.40" not in code or "Math.sin(frame * 0.075)" not in code or "scene.rank === 1" not in code or 'backgroundColor: "#ffffff"' not in code:
+    # Motion, opening flash and winner SFX are applied once by patch_renderer.py in the workflow.
+    # This step only adds the data comparison overlay and reduces background wash.
+    if (
+        "scene.comparison.label" not in code
+        or "opacity: 0.40" not in code
+        or "const drift =" not in code
+        or 'background: "#ffffff"' not in code
+        or "Number(scene.rank) === 1" not in code
+    ):
         raise SystemExit("Renderer enhancement verification failed; refusing to render with a partial patch.")
     source.write_text(code, encoding="utf-8")
     print("Renderer enhanced: brighter moving photos and animated data comparison bars.")
