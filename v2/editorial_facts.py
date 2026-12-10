@@ -100,6 +100,7 @@ EDITORIAL_TOPICS = {
                 "title": "The first powered flight",
                 "fact_titles": ["FIRST FLIGHT", "CONTROLLED POWER", "AVIATION BEGINS"],
                 "hook": "This 1903 machine changed flight",
+                "hook_image_query": "Wright brothers 1903 first flight Kitty Hawk historical photograph",
                 "visual_anchor": "Wright Flyer",
                 "facts": [
                     ("The Wright Flyer first flew.", "Wright Flyer 1903 Smithsonian aircraft"),
