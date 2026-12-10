@@ -91,7 +91,7 @@ EDITORIAL_TOPICS = {
                 "facts": [
                     ("Cards controlled which threads rose.", "Jacquard punched cards close up loom thread selection"),
                     ("Each card encoded one row.", "Jacquard woven silk pattern punched cards textile close up"),
-                    ("Babbage adapted punch cards for computing.", "Charles Babbage Analytical Engine punched cards museum"),
+                    ("Babbage used cards for computing.", "Charles Babbage Analytical Engine punched cards museum"),
                 ],
                 "source_name": "Smithsonian National Museum of American History",
                 "url": "https://www.si.edu/spotlight/punch-cards/punch-cards-before-tabulating-machines",
