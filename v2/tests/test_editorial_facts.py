@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 from editorial_facts import EDITORIAL_TOPICS, build_editorial_output
 
@@ -61,6 +62,21 @@ class EditorialFactTests(unittest.TestCase):
         self.assertIn("smithsonian", story["source_name"].casefold())
         self.assertIn("howthingsfly.si.edu", story["url"])
         self.assertEqual(len(story["facts"]), 3)
+
+    def test_story_override_selects_verified_jacquard_story(self):
+        with patch.dict("os.environ", {"EDITORIAL_STORY_OVERRIDE": "jacquard_computing"}):
+            short, research, narration = build_editorial_output(
+                "forgotten_inventions", 99, "Follow for more.", {}
+            )
+        self.assertIn("loom", research["topic"].casefold())
+        self.assertEqual(short["scenes"][0]["text"], "A loom helped inspire the computer")
+        claims = [scene["text"] for scene in short["scenes"] if scene["type"] == "item"]
+        self.assertEqual(claims, [
+            "Holes in cards lifted selected threads.",
+            "One card set the pattern for one row.",
+            "Babbage proposed cards for his Analytical Engine.",
+        ])
+        self.assertIn("Babbage proposed cards", narration)
 
     def test_unknown_topic_fails_closed(self):
         with self.assertRaises(ValueError):
