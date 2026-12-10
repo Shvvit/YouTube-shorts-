@@ -52,6 +52,16 @@ class EditorialFactTests(unittest.TestCase):
                       for n in range(1, len(stories) + 1)]
             self.assertEqual(len(set(titles)), len(stories))
 
+    def test_airplane_window_story_uses_smithsonian_source(self):
+        story = next(
+            story for story in EDITORIAL_TOPICS["forgotten_inventions"]["stories"]
+            if story["title"] == "Why airplane windows are rounded"
+        )
+        self.assertIn("rounded", story["hook"].casefold())
+        self.assertIn("smithsonian", story["source_name"].casefold())
+        self.assertIn("howthingsfly.si.edu", story["url"])
+        self.assertEqual(len(story["facts"]), 3)
+
     def test_unknown_topic_fails_closed(self):
         with self.assertRaises(ValueError):
             build_editorial_output("made_up_topic", 1, "Follow for more.", {})
