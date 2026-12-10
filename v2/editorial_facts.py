@@ -1,10 +1,11 @@
-import os
 """Curated, source-backed editorial Shorts outside country rankings.
 
 Facts are reviewed static records with explicit primary/authoritative source URLs.
 AI is never allowed to invent or rewrite the factual claims.
 """
 from __future__ import annotations
+
+import os
 
 from datetime import datetime, timezone
 
