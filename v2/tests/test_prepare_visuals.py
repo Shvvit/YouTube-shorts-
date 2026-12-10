@@ -33,6 +33,17 @@ class VisualSearchTests(unittest.TestCase):
         )
         self.assertGreaterEqual(score, MIN_RELEVANCE_SCORE)
 
+    def test_antikythera_and_aircraft_queries_seek_distinct_photo_views(self):
+        antikythera = image_query_variants(
+            "Antikythera mechanism gears x ray reconstruction", "Antikythera mechanism"
+        )
+        self.assertIn("Antikythera mechanism bronze fragments shipwreck", antikythera)
+        self.assertIn("Antikythera mechanism gears x ray CT scan", antikythera)
+        aircraft = image_query_variants(
+            "de Havilland Comet 1 square passenger windows", ""
+        )
+        self.assertIn("de Havilland Comet fuselage pressure tank fatigue test", aircraft)
+
     def test_russian_federation_has_a_common_name_alias(self):
         variants = image_query_variants(
             "Russian Federation Siberia wilderness aerial", "Siberia"
