@@ -48,8 +48,13 @@ def score_match(query: str, title: str, tags: list[str], description: str = "", 
     available = title_tokens | tag_tokens | description_tokens
     anchor_tokens = tokens(anchor)
     # Country-name overlap alone is not enough: the actual city or landmark must match.
-    if anchor_tokens and not (anchor_tokens & available):
-        return 0
+    if anchor_tokens:
+        matched_anchor = anchor_tokens & available
+        # Multi-word anchors identify the actual subject (e.g. wood frog, Antikythera mechanism).
+        # Require every word so a generic frog or a pile of unrelated gears cannot pass.
+        required_anchor_words = len(anchor_tokens) if len(anchor_tokens) > 1 else 1
+        if len(matched_anchor) < required_anchor_words:
+            return 0
     return 4 * len(wanted & title_tokens) + 2 * len(wanted & tag_tokens) + len(wanted & description_tokens)
 
 
