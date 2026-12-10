@@ -554,9 +554,7 @@ def main() -> None:
     assigned = 0
     hook_asset = None
     hook_image_url = None
-    hook_anchor = str(scenes[0].get("visual_anchor") or "") if scenes else ""
     asset_cache: dict[str, dict] = {}
-    anchor_cache: dict[str, dict] = {}
     used_source_urls: set[str] = set()
     used_source_titles: set[str] = set()
 
@@ -583,13 +581,11 @@ def main() -> None:
         # Give each live earthquake event its own illustrative visual.
         if short.get("category") == "science_space" and short.get("format") == "top_five_ranking" and scene.get("type") == "item":
             cache_key += "|" + " ".join(str(scene.get("visual_subject") or scene.get("title") or "").casefold().split())
-        anchor = str(scene.get("visual_anchor") or "")
-        anchor_key = " ".join(anchor.casefold().split())
+        # Each factual slide searches by its own visual query, not one shared story anchor.
+        # This encourages distinct licensed views of different aspects of the same subject.
+        anchor = "" if scene.get("type") == "item" else str(scene.get("visual_anchor") or "")
         cached = asset_cache.get(cache_key)
-        # Never let an identical query silently duplicate the hook image in
-        # an item scene. Search for a second licensed view first; if none
-        # passes the strict relevance gate, the explicit crop fallback below
-        # keeps the subject accurate and records the reuse in attribution.
+        # Item scenes always search for a distinct source image; no crop-only fallback.
         duplicate_subject_cache = (
             cached and scene.get("type") == "item" and anchor_key
             and anchor_key in anchor_cache
@@ -610,46 +606,14 @@ def main() -> None:
             print(f"Image {index}: reusing verified match for {query}")
             continue
         item = find_image(query, anchor, used_source_urls, used_source_titles)
-        if not item and anchor_key in anchor_cache:
-            same_subject = anchor_cache[anchor_key]
-            variant_filename = create_visual_variant(same_subject["filename"], index)
-            scene["image"] = f"assets/{variant_filename}"
-            assigned += 1
-            if scene.get("type") == "hook":
-                hook_asset = scene["image"]
-            source_item = same_subject["item"]
-            attributions.append({
-                "scene": index, "query": query, "reused": True,
-                "visual_subject": scene.get("visual_subject", ""),
-                "visual_anchor": anchor, "file": variant_filename, "image_url": source_item["url"],
-                "source": source_item["page_url"], "title": source_item["title"],
-                "license": source_item["license"], "artist": source_item["artist"],
-                "provider": source_item["provider"],
-                "note": "Uses a distinct crop of the verified exact-subject image because no separate licensed view passed the quality and relevance gates.",
-            })
-            print(f"Image {index}: reusing verified same-subject visual for {anchor}")
-            continue
         if not item:
-            if hook_asset and anchor and anchor == hook_anchor:
-                scene["image"] = hook_asset
-                assigned += 1
-                attributions.append({
-                    "scene": index, "query": query, "reused": True,
-                    "visual_subject": scene.get("visual_subject", ""),
-                    "visual_anchor": anchor, "file": hook_asset, "image_url": hook_image_url,
-                    "note": "Reuses the verified same-subject hero image because no distinct licensed image passed relevance and quality checks.",
-                })
-                print(f"WARN: scene {index} reuses the verified hero image for the same subject.")
-                continue
-            print(f"ERROR: no strongly matched licensed image for scene {index}: {query}")
+            print(f"ERROR: no distinct strongly matched licensed image for scene {index}: {query}")
             continue
         try:
             filename = download_image(item, index)
             scene["image"] = f"assets/{filename}"
             cached_subject = {"image": scene["image"], "filename": filename, "item": item}
             asset_cache[cache_key] = cached_subject
-            if anchor_key:
-                anchor_cache.setdefault(anchor_key, cached_subject)
             if item.get("page_url"):
                 used_source_urls.add(item["page_url"])
             if item.get("title"):
