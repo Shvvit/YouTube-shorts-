@@ -19,7 +19,7 @@ EDITORIAL_TOPICS = {
             {
                 "title": "The frog that freezes solid",
                 "hook": "This frog can survive being frozen",
-                "visual_anchor": "frog",
+                "visual_anchor": "wood frog",
                 "facts": [
                     ("Its heart can stop during winter.", "wood frog Rana sylvatica full body in winter snow forest floor wildlife photograph"),
                     ("Glucose helps protect its cells from ice.", "wood frog Rana sylvatica full amphibian body close up forest leaf litter"),
@@ -43,7 +43,7 @@ EDITORIAL_TOPICS = {
             {
                 "title": "The shrimp with a shockwave punch",
                 "hook": "This shrimp hunts with a shockwave",
-                "visual_anchor": "shrimp",
+                "visual_anchor": "pistol shrimp",
                 "facts": [
                     ("A pistol shrimp snaps its claw.", "pistol shrimp snapping claw coral reef"),
                     ("The snap creates a cavitation bubble.", "pistol shrimp underwater close up claw"),
@@ -65,7 +65,7 @@ EDITORIAL_TOPICS = {
             {
                 "title": "The ancient Greek machine that modelled the sky",
                 "hook": "The ancient Greeks built this computer",
-                "visual_anchor": "Antikythera",
+                "visual_anchor": "Antikythera mechanism",
                 "facts": [
                     ("Divers found it in a shipwreck.", "Antikythera mechanism complete bronze geared astronomical computer artifact museum"),
                     ("Its gears tracked stars and eclipses.", "Antikythera mechanism bronze gears x ray reconstruction device"),
