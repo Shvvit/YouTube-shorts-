@@ -20,6 +20,7 @@ EDITORIAL_TOPICS = {
                 "title": "The frog that freezes solid",
                 "fact_titles": ["WINTER FREEZE", "CELL PROTECTION", "SPRING THAW"],
                 "hook": "This frog survives freezing",
+                "hook_image_query": "adult wood frog Rana sylvatica full body winter forest macro",
                 "visual_anchor": "Rana sylvatica",
                 "facts": [
                     ("Its heart stops in winter.", "wood frog Rana sylvatica full body in winter snow forest floor wildlife photograph"),
@@ -71,9 +72,10 @@ EDITORIAL_TOPICS = {
                 "title": "The ancient Greek machine that modelled the sky",
                 "fact_titles": ["SHIPWRECK DISCOVERY", "GEARS OF THE SKY", "ANCIENT PREDICTIONS"],
                 "hook": "Greeks built an ancient computer",
+                "hook_image_query": "Antikythera mechanism full reconstruction museum display",
                 "visual_anchor": "Antikythera mechanism",
                 "facts": [
-                    ("Divers found it in wreckage.", "Antikythera mechanism complete bronze geared astronomical computer artifact museum"),
+                    ("Divers found it in wreckage.", "Antikythera mechanism corroded bronze fragments museum artifact"),
                     ("Gears tracked stars and eclipses.", "Antikythera mechanism bronze gears x ray reconstruction device"),
                     ("It modelled celestial cycles mechanically.", "Antikythera mechanism complete reconstructed ancient Greek astronomical computer dial"),
                 ],
@@ -121,6 +123,7 @@ EDITORIAL_TOPICS = {
                 "title": "The water that refuses to touch a hot pan",
                 "fact_titles": ["DANCING DROPLETS", "VAPOUR CUSHION", "LEIDENFROST EFFECT"],
                 "hook": "Water floats above hot metal",
+                "hook_image_query": "Leidenfrost effect water droplet hot metal pan close up",
                 "visual_anchor": "water droplet",
                 "facts": [
                     ("Droplets glide across hot metal.", "Leidenfrost effect water droplet hot metal pan"),
@@ -134,6 +137,7 @@ EDITORIAL_TOPICS = {
                 "title": "Why a spinning top refuses to fall",
                 "fact_titles": ["ANGULAR MOMENTUM", "PRECESSION", "SPIN STABILITY"],
                 "hook": "This top resists falling",
+                "hook_image_query": "spinning top gyroscope demonstration close up",
                 "visual_anchor": "spinning top",
                 "facts": [
                     ("Spinning tops carry angular momentum.", "spinning top gyroscope physics experiment"),
@@ -147,6 +151,7 @@ EDITORIAL_TOPICS = {
                 "title": "The strange fluid that thickens when hit",
                 "fact_titles": ["MIX THE FLUID", "PRESSURE RESPONSE", "IMPACT STIFFENING"],
                 "hook": "This liquid hardens when struck",
+                "hook_image_query": "oobleck non Newtonian fluid hands experiment",
                 "visual_anchor": "oobleck",
                 "facts": [
                     ("Mix water with cornstarch.", "oobleck cornstarch water non Newtonian fluid hand"),
@@ -215,7 +220,6 @@ def build_editorial_output(topic_id: str, run_number: int, outro: str, trends: d
         "text": outro,
         "seconds": scene_durations[-1],
         "visual_subject": story["title"],
-        "reuse_hook_visual": True,
     })
     narration.append(outro.rstrip(".!?") + "!")
     sources.append({
