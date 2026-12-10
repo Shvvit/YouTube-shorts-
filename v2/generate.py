@@ -110,7 +110,7 @@ TOPIC_POPULARITY_WEIGHTS = {
 TOPIC_TREND_TERMS = {
     "counterintuitive_physics": ("physics", "science experiment", "weird science", "fluid", "gravity", "heat"),
     "animal_survival": ("animal", "animals", "wildlife", "pets", "nature", "frog", "shark", "octopus"),
-    "forgotten_inventions": ("engineering", "invention", "inventions", "technology", "machine", "computer", "ancient history"),
+    "forgotten_inventions": ("engineering", "invention", "inventions", "technology", "machine", "computer", "ancient history", "airplane", "aircraft", "aviation", "jet"),
     "nasa_apod": ("space", "nasa", "astronomy", "moon", "mars", "planet", "galaxy", "telescope"),
     "earthquakes": ("earthquake", "earthquakes", "quake", "seismic", "volcano"),
     "forest_area": ("forest", "forests", "rainforest", "wildlife", "nature", "climate"),
