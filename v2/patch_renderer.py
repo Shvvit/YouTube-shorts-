@@ -61,7 +61,7 @@ def main() -> None:
     if safe_old in source:
         source = source.replace(safe_old, safe_new, 1)
     if 'right: compact ? "48%" : SAFE.right' not in source:
-        source = source.replace('      right: SAFE.right,\n      top: SAFE.top,', '      right: compact ? "52%" : SAFE.right,\n      top: SAFE.top,\n      bottom: stacked ? "42%" : undefined,', 1)
+        source = source.replace('      right: SAFE.right,\n      top: SAFE.top,', '      right: compact ? "44%" : SAFE.right,\n      top: SAFE.top,\n      bottom: stacked ? "42%" : undefined,', 1)
     source = source.replace('<Safe align="left" footer={footer} top>', '<Safe align="left" footer={scene.type === "item" ? undefined : footer} top compact={(scene as any).visualLayout === "side"} stacked={(scene as any).visualLayout === "bottom"}>', 1)
     source = source.replace('{scene.image || !props.background ? <Backdrop theme={theme} src={scene.image} frames={l.frames} seed={seed} /> : null}', '{scene.image || !props.background ? <Backdrop theme={theme} src={scene.type === "item" ? undefined : scene.image} frames={l.frames} seed={seed} /> : null}', 1)
     panel = '''      {scene.type === "item" && scene.image && (scene as any).visualLayout !== "none" ? (
@@ -70,7 +70,7 @@ def main() -> None:
             position: "absolute",
             ...((scene as any).visualLayout === "bottom"
               ? { left: "16%", top: "60%", width: "68%", height: "25%" }
-              : { right: "6%", top: "19%", width: "39%", height: "43%" }),
+              : { right: "6%", top: "18%", width: "36%", height: "49%" }),
             overflow: "hidden",
             borderRadius: 30,
             border: "3px solid rgba(255,255,255,0.22)",
@@ -106,7 +106,7 @@ def main() -> None:
         words = words.replace("  const size = block.fontSize;", "  const size = block.fontSize;\n  const longestLine = Math.max(1, ...block.lines.map((line) => line.join(' ').length));\n  const fittedSize = maxWidth ? Math.min(size, maxWidth / (longestLine * 0.60)) : size;", 1)
         words = words.replace("        fontSize: size,", "        fontSize: fittedSize,", 1)
         words_path.write_text(words, encoding="utf-8")
-    if 'maxWidth={(scene as any).visualLayout === "bottom" ? 850 : 410}' not in source:
+    if 'maxWidth={(scene as any).visualLayout === "bottom" ? 850 : 470}' not in source:
         source = source.replace(
             '<Words block={l.blocks.title} theme={theme} start={tm.textStart} stagger={tm.st} align="left" highlightStyle={hs} />',
             '<Words block={l.blocks.title} theme={theme} start={tm.textStart} stagger={tm.st} align="left" highlightStyle={hs} maxWidth={(scene as any).visualLayout === "bottom" ? 850 : 410} />',
@@ -114,7 +114,7 @@ def main() -> None:
         )
         source = source.replace(
             '<Words block={l.blocks.body} theme={theme} start={tm.textStart + 6} stagger={1} align="left" small opacity={0.85} />',
-            '<Words block={l.blocks.body} theme={theme} start={tm.textStart + 6} stagger={1} align="left" small opacity={0.85} maxWidth={410} />',
+            '<Words block={l.blocks.body} theme={theme} start={tm.textStart + 6} stagger={1} align="left" small opacity={0.85} maxWidth={470} />',
             1,
         )
         SHORT.write_text(source, encoding="utf-8")
