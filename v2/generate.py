@@ -154,7 +154,7 @@ def choose_topic(candidates: dict) -> tuple[str, str, str]:
     if topic_id not in TOPICS or not TOPICS[topic_id].get("enabled", True):
         topic_id = FALLBACK_TOPIC
     topic = TOPICS[topic_id]
-    default_outro = "Which one surprised you? Follow for more."
+    default_outro = "Which fact surprised you?"
     key = os.getenv("GROQ_SCRIPT_KEY") or os.getenv("GROQ_TOPICS_KEY")
     if not key:
         print(f"WARN: no Groq key; using rotated topic: {topic_id}.")
@@ -172,7 +172,7 @@ def choose_topic(candidates: dict) -> tuple[str, str, str]:
                 "content": (
                     "Write a high-retention YouTube Shorts hook and outro for the exact supplied topic. "
                     "Do not change the topic, invent facts, values, rankings, countries or sources. "
-                    "Avoid generic intros, school-report language and clickbait lies. Create an open loop. Return JSON only with hook and outro. Hook <=8 words; outro <=9 words. Outro should invite a comment, not ask a question whose answer was already shown."
+                    "Avoid generic intros, school-report language and clickbait lies. Create an open loop. Return JSON only with hook and outro. Hook <=6 words; outro <=5 words. Outro should invite a comment, not ask a question whose answer was already shown."
                 ),
             },
             {
