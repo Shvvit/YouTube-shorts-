@@ -50,7 +50,7 @@ EDITORIAL_TOPICS = {
                 "hook_image_query": "pistol shrimp Alpheus underwater close up coral reef",
                 "visual_anchor": "pistol shrimp",
                 "facts": [
-                    ("Its claw fires a water jet.", "Alpheus snapping shrimp close up underwater claw"),
+                    ("Claw fires a water jet.", "Alpheus snapping shrimp close up underwater claw"),
                     ("The jet creates a bubble.", "snapping shrimp cavitation bubble high speed research image"),
                     ("Bubble collapse stuns nearby prey.", "pistol shrimp underwater prey coral reef macro"),
                 ],
