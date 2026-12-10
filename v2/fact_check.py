@@ -44,7 +44,7 @@ def wikipedia_extract(query: str) -> dict | None:
 
 def run() -> dict:
     short=json.loads(SHORT.read_text(encoding="utf-8"))
-    report={"provider":"Wikipedia (English)","purpose":"Secondary cross-check only; text overlap is not proof of truth.","checked":[],"summary":{"corroborated":0,"manual_review":0,"unavailable":0}}
+    report={"provider":"Wikipedia (English)","purpose":"Secondary cross-check only; text overlap is not proof of truth.","checked":[],"summary":{"text_overlap_found":0,"manual_review":0,"unavailable":0}}
     for index, scene in enumerate(short.get("scenes",[]),start=1):
         if scene.get("type") not in {"item","stat","text","hook"}: continue
         claim=str(scene.get("text") or scene.get("title") or "").strip()
@@ -61,6 +61,8 @@ def run() -> dict:
                 item.update({**verdict,"article":page["title"],"url":page["url"],
                     "note":"Keyword overlap is only a search clue, not confirmation; verify the primary source and article context." if verdict["text_overlap_found"] else "No clear keyword overlap; verify against the primary source before publication."})
                 report["summary"][verdict["status"]]+=1
+                if verdict["text_overlap_found"]:
+                    report["summary"]["text_overlap_found"]+=1
         except (requests.RequestException,ValueError,KeyError) as exc:
             item.update({"status":"unavailable","note":f"Wikipedia lookup failed: {exc}"})
             report["summary"]["unavailable"]+=1
@@ -74,7 +76,7 @@ def run() -> dict:
         lines.append(f"- Scene {item['scene']}: **{item['status']}** — {item['claim']}")
         if item.get("url"): lines.append(f"  - Article: [{item.get('article','Wikipedia')}]({item['url']})")
         lines.append(f"  - {item.get('note','')}")
-    lines += ["",f"Summary: {report['summary']['corroborated']} show keyword overlap only; {report['summary']['manual_review']} require manual review; {report['summary']['unavailable']} unavailable."]
+    lines += ["",f"Summary: {report['summary']['text_overlap_found']} had keyword overlap; {report['summary']['manual_review']} require manual review; {report['summary']['unavailable']} unavailable. No claim is auto-approved."]
     (RESEARCH/"wikipedia_fact_check.md").write_text("\n".join(lines)+"\n",encoding="utf-8")
     print("Wikipedia cross-check saved; primary-source review remains mandatory.")
     return report
