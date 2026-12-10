@@ -62,7 +62,7 @@ def main() -> None:
         source = source.replace(safe_old, safe_new, 1)
     if 'right: compact ? "48%" : SAFE.right' not in source:
         source = source.replace('      right: SAFE.right,\n      top: SAFE.top,', '      right: compact ? "52%" : SAFE.right,\n      top: SAFE.top,\n      bottom: stacked ? "42%" : undefined,', 1)
-    source = source.replace('<Safe align="left" footer={footer} top>', '<Safe align="left" footer={footer} top compact={(scene as any).visualLayout === "side"} stacked={(scene as any).visualLayout === "bottom"}>', 1)
+    source = source.replace('<Safe align="left" footer={footer} top>', '<Safe align="left" footer={scene.type === "item" ? undefined : footer} top compact={(scene as any).visualLayout === "side"} stacked={(scene as any).visualLayout === "bottom"}>', 1)
     source = source.replace('{scene.image || !props.background ? <Backdrop theme={theme} src={scene.image} frames={l.frames} seed={seed} /> : null}', '{scene.image || !props.background ? <Backdrop theme={theme} src={scene.type === "item" ? undefined : scene.image} frames={l.frames} seed={seed} /> : null}', 1)
     panel = '''      {scene.type === "item" && scene.image && (scene as any).visualLayout !== "none" ? (
         <div
