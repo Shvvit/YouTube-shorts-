@@ -7,8 +7,6 @@ import re
 import subprocess
 import sys
 
-import soundfile as sf
-import numpy as np
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -24,11 +22,11 @@ KOKORO_MODEL = ROOT / "models" / "kokoro-v1.0.int8.onnx"
 KOKORO_VOICES = ROOT / "models" / "voices-v1.0.bin"
 
 
-def pause_audio(duration_ms: int, sample_rate: int) -> np.ndarray:
+def pause_audio(duration_ms: int, sample_rate: int) -> list[float]:
     """Return exact digital silence for a bounded explicit narration pause."""
     if not 50 <= duration_ms <= 5000 or sample_rate <= 0:
         raise ValueError("Narration pause or sample rate is outside safe bounds.")
-    return np.zeros(int(sample_rate * duration_ms / 1000), dtype=np.float32)
+    return [0.0] * int(sample_rate * duration_ms / 1000)
 
 
 def probe_duration(path: Path) -> float:
@@ -40,6 +38,9 @@ def probe_duration(path: Path) -> float:
 
 
 def main() -> None:
+    import numpy as np
+    import soundfile as sf
+
     for path in (MODEL, CONFIG, NARRATION, VIDEO):
         if not path.is_file():
             raise SystemExit(f"Voiceover input missing: {path}")
