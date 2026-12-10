@@ -45,3 +45,11 @@ Draft-only: never uploads or publishes. Inspect research/review.md and research/
 - The visual pipeline rejects missing or weakly matched assets instead of rendering unrelated filler imagery.
 - The renderer's single enhancement pass applies a subtle moving-photo treatment, an opening hook flash, animated comparison bars, and an impact cue before the number-one reveal.
 - Ranking narration supports explicit `[PAUSE:500]` markers. The voiceover stage turns these markers into real 500 ms of silence for both Kokoro and Piper, rather than asking the TTS engine to interpret punctuation.
+
+
+### Subject precision and reveal timing
+
+- The frozen-frog story is anchored to *Rana sylvatica*; Australian wood frogs, tadpoles and larvae are excluded.
+- Antikythera scenes must depict a reconstruction, replica or model of the complete mechanism, not only an unrelated ancient artifact or corroded fragment.
+- If a distinct licensed view cannot pass both subject and image-quality checks, the pipeline may reuse an already verified image for that exact subject. It never substitutes a different subject.
+- Ranking narration's `[PAUSE:500]` marker inserts exactly 500 ms of digital silence in Kokoro and Piper paths; a unit test checks the sample count.
