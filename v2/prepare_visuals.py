@@ -47,14 +47,24 @@ def score_match(query: str, title: str, tags: list[str], description: str = "", 
     description_tokens = tokens(description)
     available = title_tokens | tag_tokens | description_tokens
     anchor_tokens = tokens(anchor)
-    # Country-name overlap alone is not enough: the actual city or landmark must match.
-    if anchor_tokens:
-        matched_anchor = anchor_tokens & available
-        # Multi-word anchors identify the actual subject (e.g. wood frog, Antikythera mechanism).
-        # Require every word so a generic frog or a pile of unrelated gears cannot pass.
-        required_anchor_words = len(anchor_tokens) if len(anchor_tokens) > 1 else 1
-        if len(matched_anchor) < required_anchor_words:
+    # Exact editorial subjects must match as a complete phrase. Other anchors keep
+    # their historic relaxed matching, with explicit aliases for catalog synonyms.
+    anchor_key = " ".join(anchor.casefold().split())
+    anchor_aliases = {
+        "wood frog": [("wood", "frog")],
+        "antikythera mechanism": [("antikythera", "mechanism")],
+        "tardigrade": [("tardigrade",), ("water", "bear")],
+        "pistol shrimp": [("pistol", "shrimp"), ("snapping", "shrimp")],
+        "wright flyer": [("wright", "flyer"), ("wright", "brothers")],
+        "water droplet": [("water", "droplet"), ("leidenfrost",)],
+        "spinning top": [("spinning", "top"), ("gyroscope",)],
+    }
+    if anchor_key in anchor_aliases:
+        if not any(set(alias).issubset(available) for alias in anchor_aliases[anchor_key]):
             return 0
+    elif anchor_tokens and not (anchor_tokens & available):
+        # Country-name overlap alone is not enough: the actual city or landmark must match.
+        return 0
     return 4 * len(wanted & title_tokens) + 2 * len(wanted & tag_tokens) + len(wanted & description_tokens)
 
 
@@ -88,7 +98,7 @@ def assess_image_quality(image_bytes: bytes) -> dict:
             edge_detail = float(edges.stddev[0])
             accepted = (
                 min(width, height) >= 640
-                and 28.0 <= brightness <= 235.0
+                and 28.0 <= brightness <= 245.0
                 and contrast >= 24.0
                 and edge_detail >= 5.0
             )
