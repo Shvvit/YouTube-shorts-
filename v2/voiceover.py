@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 
 import soundfile as sf
+import numpy as np
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -44,20 +46,80 @@ def main() -> None:
         from kokoro_onnx import Kokoro
 
         tts = Kokoro(str(KOKORO_MODEL), str(KOKORO_VOICES))
-        samples, sample_rate = tts.create(
-            text, voice="am_michael", speed=0.98, lang="en-us"
-        )
-        if len(samples) == 0 or sample_rate <= 0:
+        chunks = []
+        sample_rate = None
+        cursor = 0
+        for match in re.finditer(r"\[PAUSE:(\d{2,4})\]", text):
+            segment = text[cursor:match.start()].strip()
+            if segment:
+                samples, current_rate = tts.create(
+                    segment, voice="am_michael", speed=0.98, lang="en-us"
+                )
+                if sample_rate is not None and current_rate != sample_rate:
+                    raise RuntimeError("Kokoro changed sample rate between narration segments.")
+                sample_rate = current_rate
+                chunks.append(np.asarray(samples, dtype=np.float32))
+            if sample_rate is None:
+                sample_rate = 24000
+            chunks.append(np.zeros(int(sample_rate * int(match.group(1)) / 1000), dtype=np.float32))
+            cursor = match.end()
+        tail = text[cursor:].strip()
+        if tail:
+            samples, current_rate = tts.create(
+                tail, voice="am_michael", speed=0.98, lang="en-us"
+            )
+            if sample_rate is not None and current_rate != sample_rate:
+                raise RuntimeError("Kokoro changed sample rate between narration segments.")
+            sample_rate = current_rate
+            chunks.append(np.asarray(samples, dtype=np.float32))
+        if not chunks or sample_rate is None:
             raise RuntimeError("Kokoro returned empty narration audio.")
-        sf.write(VOICE, samples, sample_rate, subtype="PCM_16")
+        sf.write(VOICE, np.concatenate(chunks), sample_rate, subtype="PCM_16")
         voice_engine = "Kokoro am_michael"
     else:
-        subprocess.run(
-            ["piper", "--model", str(MODEL), "--config", str(CONFIG),
-             "--output_file", str(VOICE), "--sentence_silence", "0.20",
-             "--noise_scale", "0.68", "--noise_w", "0.80"],
-            input=text, text=True, check=True, timeout=180,
-        )
+        chunks = []
+        sample_rate = None
+        cursor = 0
+        segment_index = 0
+        for match in re.finditer(r"\[PAUSE:(\d{2,4})\]", text):
+            segment = text[cursor:match.start()].strip()
+            if segment:
+                segment_path = OUT / f"voice-segment-{segment_index}.wav"
+                subprocess.run(
+                    ["piper", "--model", str(MODEL), "--config", str(CONFIG),
+                     "--output_file", str(segment_path), "--sentence_silence", "0.20",
+                     "--noise_scale", "0.68", "--noise_w", "0.80"],
+                    input=segment, text=True, check=True, timeout=180,
+                )
+                audio, current_rate = sf.read(segment_path, dtype="float32")
+                segment_path.unlink(missing_ok=True)
+                if sample_rate is not None and current_rate != sample_rate:
+                    raise RuntimeError("Piper changed sample rate between narration segments.")
+                sample_rate = current_rate
+                chunks.append(np.asarray(audio, dtype=np.float32))
+                segment_index += 1
+            if sample_rate is None:
+                sample_rate = 22050
+            chunks.append(np.zeros(int(sample_rate * int(match.group(1)) / 1000), dtype=np.float32))
+            cursor = match.end()
+        tail = text[cursor:].strip()
+        if tail:
+            segment_path = OUT / f"voice-segment-{segment_index}.wav"
+            subprocess.run(
+                ["piper", "--model", str(MODEL), "--config", str(CONFIG),
+                 "--output_file", str(segment_path), "--sentence_silence", "0.20",
+                 "--noise_scale", "0.68", "--noise_w", "0.80"],
+                input=tail, text=True, check=True, timeout=180,
+            )
+            audio, current_rate = sf.read(segment_path, dtype="float32")
+            segment_path.unlink(missing_ok=True)
+            if sample_rate is not None and current_rate != sample_rate:
+                raise RuntimeError("Piper changed sample rate between narration segments.")
+            sample_rate = current_rate
+            chunks.append(np.asarray(audio, dtype=np.float32))
+        if not chunks or sample_rate is None:
+            raise RuntimeError("Piper returned empty narration audio.")
+        sf.write(VOICE, np.concatenate(chunks), sample_rate, subtype="PCM_16")
         voice_engine = "Piper Amy fallback"
     video_seconds = probe_duration(VIDEO)
     voice_seconds = probe_duration(VOICE)
