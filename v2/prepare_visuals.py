@@ -116,11 +116,11 @@ def assess_image_quality(image_bytes: bytes) -> dict:
         return {"ok": False, "reason": "unreadable_image"}
 
 
-def quality_checked_candidate(candidates: list[dict], limit: int = 20) -> dict | None:
+def quality_checked_candidate(candidates: list[dict], limit: int = 12) -> dict | None:
     """Choose the best relevant candidate that also passes a real pixel-quality check."""
     for item in sorted(candidates, key=lambda candidate: candidate["score"], reverse=True)[:limit]:
         try:
-            response = requests.get(item["url"], headers=HEADERS, timeout=(12, 45))
+            response = requests.get(item["url"], headers=HEADERS, timeout=(5, 12))
             response.raise_for_status()
             quality = assess_image_quality(response.content)
             if not quality.get("ok"):
@@ -137,9 +137,9 @@ def quality_checked_candidate(candidates: list[dict], limit: int = 20) -> dict |
     return None
 
 
-def get_json_with_backoff(url: str, params: dict, attempts: int = 4) -> dict:
+def get_json_with_backoff(url: str, params: dict, attempts: int = 3) -> dict:
     for attempt in range(attempts):
-        response = requests.get(url, params=params, headers=HEADERS, timeout=(12, 35))
+        response = requests.get(url, params=params, headers=HEADERS, timeout=(5, 15))
         if response.status_code == 429:
             retry_after = response.headers.get("Retry-After", "")
             try:
@@ -405,7 +405,8 @@ def fallback_anchor(anchor: str, variant_index: int) -> str:
 
 
 def find_image(query: str, anchor: str = "", exclude_urls: set[str] | None = None, exclude_titles: set[str] | None = None) -> dict | None:
-    variants = image_query_variants(query, anchor)
+    # Bound lookup time: seven targeted queries are enough before we fail closed.
+    variants = image_query_variants(query, anchor)[:7]
     for index, variant in enumerate(variants):
         variant_anchor = fallback_anchor(anchor, index)
         if index:
@@ -429,7 +430,7 @@ def find_image(query: str, anchor: str = "", exclude_urls: set[str] | None = Non
 def download_image(item: dict, index: int) -> str:
     content = item.get("image_bytes")
     if content is None:
-        response = requests.get(item["url"], headers=HEADERS, timeout=(12, 60))
+        response = requests.get(item["url"], headers=HEADERS, timeout=(5, 15))
         response.raise_for_status()
         content = response.content
     quality = assess_image_quality(content)
