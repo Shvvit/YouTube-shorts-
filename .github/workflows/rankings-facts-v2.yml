@@ -1,6 +1,6 @@
 name: Rankings & Facts — draft generator
 # Topic providers include verified public datasets across multiple subject areas.
-# Adaptive composition and Wikipedia cross-check are validated on every branch run.
+# Adaptive composition, resilient JSX patching, and Wikipedia cross-check are validated on every branch run.
 
 on:
   workflow_dispatch:
