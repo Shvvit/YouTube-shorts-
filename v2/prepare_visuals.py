@@ -679,7 +679,7 @@ def main() -> None:
         str(asset.get("image_url") or "")
         for asset in attributions
         if 1 <= int(asset.get("scene") or 0) <= len(scenes)
-        and scenes[int(asset["scene"]) - 1].get("type") == "item"
+        and scenes[int(asset["scene"]) - 1].get("type") in {"hook", "item"}
         and asset.get("image_url")
     ]
     duplicate_image_urls = sorted({url for url in item_image_urls if item_image_urls.count(url) > 1})
@@ -690,10 +690,15 @@ def main() -> None:
         )
     SHORT.write_text(json.dumps(short, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (RESEARCH / "visual_assets.json").write_text(json.dumps(attributions, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"Visual assets ready: {assigned}/{len(scenes)} scenes have licensed photos.")
-    if assigned != len(scenes):
+    required_visuals = sum(
+        1 for scene in scenes
+        if scene.get("type") != "end" or scene.get("reuse_hook_visual") or scene.get("image_query")
+    )
+    print(f"Visual assets ready: {assigned}/{required_visuals} required scenes have licensed photos.")
+    if assigned != required_visuals:
         raise SystemExit(
-            f"Refusing to render a short with blank or unrelated scenes: {assigned}/{len(scenes)} scenes have verified visual assets."
+            f"Refusing to render a short with blank or unrelated required scenes: "
+            f"{assigned}/{required_visuals} scenes have verified visual assets."
         )
     patch_renderer()
 
