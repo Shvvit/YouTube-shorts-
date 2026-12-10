@@ -32,15 +32,16 @@ EDITORIAL_TOPICS = {
             {
                 "title": "The tiny animal that survives extreme conditions",
                 "fact_titles": ["MOSS-DWELLING ANIMAL", "SLEEPING STATE", "NOT INVINCIBLE"],
-                "hook": "This animal survives a vacuum",
+                "hook": "This tiny animal survived space vacuum",
+                "hook_image_query": "tardigrade scanning electron microscope water bear micrograph",
                 "visual_anchor": "tardigrade",
                 "facts": [
-                    ("Tardigrades live in moss.", "tardigrade microscope moss water bear"),
-                    ("Dormancy helps them survive extremes.", "tardigrade cryptobiosis microscope close up"),
-                    ("They are tough, not invincible.", "tardigrade microscope laboratory research"),
+                    ("Dried tardigrades survived space vacuum.", "tardigrade water bear dried anhydrobiosis microscope micrograph"),
+                    ("Some endured unfiltered solar radiation.", "tardigrade space experiment solar radiation exposure microscope"),
+                    ("They revived after returning to water.", "tardigrade water bear rehydration active microscope close up"),
                 ],
-                "source_name": "European Space Agency",
-                "url": "https://www.esa.int/media/tardigrade",
+                "source_name": "Current Biology research study",
+                "url": "https://www.sciencedirect.com/science/article/pii/S0960982208008051",
             },
             {
                 "title": "The shrimp with a shockwave punch",
@@ -81,14 +82,15 @@ EDITORIAL_TOPICS = {
             {
                 "title": "The loom that helped inspire computer programming",
                 "fact_titles": ["PUNCH-CARD CONTROL", "WOVEN INSTRUCTIONS", "COMPUTING CONNECTION"],
-                "hook": "A loom helped inspire computing",
+                "hook": "This loom helped inspire computer programming",
+                "hook_image_query": "Jacquard loom antique textile weaving machine full view",
                 "visual_anchor": "Jacquard",
                 "facts": [
-                    ("Punch cards controlled Jacquard looms.", "Jacquard loom punched cards textile museum"),
-                    ("Cards stored weaving instructions.", "Jacquard punched cards close up weaving"),
-                    ("Babbage considered cards for computing.", "Jacquard loom historical machine industrial museum"),
+                    ("Punch cards selected threads for each row.", "Jacquard punched cards close up loom thread selection"),
+                    ("Each card encoded one row of pattern.", "Jacquard woven silk pattern punched cards textile close up"),
+                    ("Babbage adapted punch cards for computing.", "Charles Babbage Analytical Engine punched cards museum"),
                 ],
-                "source_name": "Science Museum Group",
+                "source_name": "Smithsonian National Museum of American History",
                 "url": "https://www.si.edu/spotlight/punch-cards/punch-cards-before-tabulating-machines",
             },
             {
@@ -166,8 +168,8 @@ def build_editorial_output(topic_id: str, run_number: int, outro: str, trends: d
     stories = topic["stories"]
     story = stories[(max(1, int(run_number)) - 1) % len(stories)]
     facts = story["facts"]
-    # Allocate screen time per slide from its spoken-word load. Every scene
-    # gets a visual-reading buffer; short scripts are paced to at least 30s.
+    # Allocate screen time to narration plus a short visual-reading buffer.
+    # Avoid padding concise fact stories to 30 seconds with static holds.
     narration_lines = [story["hook"].rstrip(".!?") + "."]
     narration_lines.extend(fact for fact, _ in facts)
     narration_lines.append(outro.rstrip(".!?") + "!")
@@ -175,10 +177,10 @@ def build_editorial_output(topic_id: str, run_number: int, outro: str, trends: d
     raw_durations = []
     for line, kind in zip(narration_lines, scene_kinds):
         words = len(line.split())
-        buffer = {"hook": 2.4, "item": 2.8, "end": 2.0}[kind]
-        raw_durations.append(buffer + words / 2.6)
+        buffer = {"hook": 1.0, "item": 1.2, "end": 0.8}[kind]
+        raw_durations.append(buffer + words / 3.0)
     raw_total = sum(raw_durations)
-    target_total = max(30.0, raw_total)
+    target_total = max(20.0, raw_total)
     duration_scale = target_total / raw_total
     scene_durations = [round(value * duration_scale, 2) for value in raw_durations]
     # Correct rounding drift on the final card so the timeline totals exactly.
@@ -189,7 +191,7 @@ def build_editorial_output(topic_id: str, run_number: int, outro: str, trends: d
         "seconds": scene_durations[0],
         "visual_subject": story["title"],
         "visual_anchor": story.get("visual_anchor", ""),
-        "image_query": facts[0][1],
+        "image_query": story.get("hook_image_query", facts[0][1]),
     }]
     # A short deliberate beat separates the hook from the first factual reveal.
     narration = [story["hook"].rstrip(".!?") + ". [PAUSE:500]"]
