@@ -244,12 +244,18 @@ def image_query_variants(query: str, anchor: str = "") -> list[str]:
     # retaining the country-specific first query as the preferred result.
     topic_aliases = [
         (("wood frog",), [
+            "Wood frog",
+            "Wood frog Rana sylvatica",
+            "Rana sylvatica wood frog",
             "wood frog Rana sylvatica full body wildlife photograph",
             "Rana sylvatica wood frog complete amphibian body",
         ]),
         (("tardigrade",), ["tardigrade water bear", "water bear microscope"]),
         (("pistol shrimp",), ["pistol shrimp", "snapping shrimp"]),
         (("antikythera",), [
+            "Antikythera mechanism",
+            "Antikythera mechanism reconstruction",
+            "Antikythera astronomical computer",
             "Antikythera mechanism complete bronze astronomical computer artifact",
             "Antikythera mechanism full device museum reconstruction",
             "Antikythera mechanism gears x ray reconstruction",
