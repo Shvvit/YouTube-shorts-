@@ -534,8 +534,18 @@ def main() -> None:
         # Give each live earthquake event its own illustrative visual.
         if short.get("category") == "science_space" and short.get("format") == "top_five_ranking" and scene.get("type") == "item":
             cache_key += "|" + " ".join(str(scene.get("visual_subject") or scene.get("title") or "").casefold().split())
+        anchor = str(scene.get("visual_anchor") or "")
+        anchor_key = " ".join(anchor.casefold().split())
         cached = asset_cache.get(cache_key)
-        if cached:
+        # Never let an identical query silently duplicate the hook image in
+        # an item scene. Search for a second licensed view first; if none
+        # passes the strict relevance gate, the explicit crop fallback below
+        # keeps the subject accurate and records the reuse in attribution.
+        duplicate_subject_cache = (
+            cached and scene.get("type") == "item" and anchor_key
+            and anchor_key in anchor_cache
+        )
+        if cached and not duplicate_subject_cache:
             scene["image"] = cached["image"]
             assigned += 1
             if scene.get("type") == "hook":
@@ -550,8 +560,6 @@ def main() -> None:
             })
             print(f"Image {index}: reusing verified match for {query}")
             continue
-        anchor = str(scene.get("visual_anchor") or "")
-        anchor_key = " ".join(anchor.casefold().split())
         item = find_image(query, anchor, used_source_urls, used_source_titles)
         if not item and anchor_key in anchor_cache:
             same_subject = anchor_cache[anchor_key]
