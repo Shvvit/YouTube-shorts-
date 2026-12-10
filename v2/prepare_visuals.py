@@ -464,7 +464,7 @@ def patch_renderer() -> None:
     code = code.replace("opacity: 0.66", "opacity: 0.40", 1)
     body_block = '''          {l.blocks.body ? (
             <div style={{ marginTop: 32 }}>
-              <Words block={l.blocks.body} theme={theme} start={tm.textStart + 6} stagger={1} align="left" small opacity={0.85} />
+              <Words block={l.blocks.body} theme={theme} start={tm.textStart + 6} stagger={1} align="left" small opacity={0.85} maxWidth={(scene as any).visualLayout === "bottom" ? 850 : 410} />
             </div>
           ) : null}'''
     comparison_block = '''          {l.blocks.body ? (
