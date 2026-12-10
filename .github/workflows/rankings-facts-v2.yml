@@ -78,6 +78,10 @@ jobs:
           npm --prefix renderer ci --no-audit --no-fund
           cd renderer && npx remotion browser ensure
 
+      - name: Apply Shvvit motion and reveal treatment
+        working-directory: v2
+        run: python patch_renderer.py
+
       - name: Prepare licensed scene visuals
         working-directory: v2
         run: python prepare_visuals.py
