@@ -123,6 +123,24 @@ class VisualSearchTests(unittest.TestCase):
         self.assertEqual(tadpole, 0)
         self.assertGreaterEqual(adult, MIN_RELEVANCE_SCORE)
 
+    def test_antikythera_visual_must_show_a_reconstruction_or_replica(self):
+        fragment = score_match(
+            "Antikythera mechanism complete bronze astronomical computer artifact museum",
+            "The Antikythera Mechanism",
+            [],
+            "",
+            "Antikythera mechanism",
+        )
+        replica = score_match(
+            "Antikythera mechanism reconstruction",
+            "0145 Archaeological Museum Athens Reconstruction of the Antikythera mechanism",
+            [],
+            "",
+            "Antikythera mechanism",
+        )
+        self.assertEqual(fragment, 0)
+        self.assertGreaterEqual(replica, MIN_RELEVANCE_SCORE)
+
     def test_tardigrade_catalog_synonym_is_a_valid_exact_subject(self):
         score = score_match(
             "tardigrade water bear microscope",
