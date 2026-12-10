@@ -38,7 +38,7 @@ EDITORIAL_TOPICS = {
                 "facts": [
                     ("Dried tardigrades survived space vacuum.", "tardigrade water bear dried anhydrobiosis microscope micrograph"),
                     ("Some endured unfiltered solar radiation.", "tardigrade space experiment solar radiation exposure microscope"),
-                    ("They revived after returning to water.", "tardigrade water bear rehydration active microscope close up"),
+                    ("Some became active after rehydration.", "tardigrade water bear rehydration active microscope close up"),
                 ],
                 "source_name": "Current Biology research study",
                 "url": "https://www.sciencedirect.com/science/article/pii/S0960982208008051",
@@ -86,8 +86,8 @@ EDITORIAL_TOPICS = {
                 "hook_image_query": "Jacquard loom antique textile weaving machine full view",
                 "visual_anchor": "Jacquard",
                 "facts": [
-                    ("Punch cards selected threads for each row.", "Jacquard punched cards close up loom thread selection"),
-                    ("Each card encoded one row of pattern.", "Jacquard woven silk pattern punched cards textile close up"),
+                    ("Cards controlled which threads rose.", "Jacquard punched cards close up loom thread selection"),
+                    ("Each card encoded one row.", "Jacquard woven silk pattern punched cards textile close up"),
                     ("Babbage adapted punch cards for computing.", "Charles Babbage Analytical Engine punched cards museum"),
                 ],
                 "source_name": "Smithsonian National Museum of American History",
