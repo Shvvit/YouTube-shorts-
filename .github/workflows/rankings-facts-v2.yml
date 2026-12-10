@@ -61,7 +61,7 @@ jobs:
           GROQ_TOPICS_KEY: ${{ secrets.GROQ_TOPICS_KEY }}
           GROQ_MODEL: ${{ vars.GROQ_MODEL || 'openai/gpt-oss-20b' }}
           EDITORIAL_TOPIC_OVERRIDE: ${{ matrix.topic_id }}
-          EDITORIAL_STORY_OVERRIDE: jacquard_computing
+          EDITORIAL_STORY_OVERRIDE: The ancient Greek machine that modelled the sky
         run: python generate.py
 
       - name: Cross-check factual scenes against Wikipedia
