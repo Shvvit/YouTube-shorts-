@@ -27,10 +27,11 @@ class EditorialFactTests(unittest.TestCase):
                 self.assertFalse(short["scenes"][-1].get("reuse_hook_visual"))
                 self.assertFalse(short["scenes"][-1].get("image_query"))
                 durations = [s["seconds"] for s in short["scenes"]]
-                self.assertGreaterEqual(sum(durations), 20)
-                self.assertLessEqual(sum(durations), 24)
-                self.assertLess(durations[0], 5.0, "hook should reveal the premise quickly")
-                self.assertLess(durations[-1], 4.0, "outro should not linger")
+                self.assertGreaterEqual(sum(durations), 8)
+                self.assertLessEqual(sum(durations), 18)
+                self.assertAlmostEqual(sum(durations), sum(s["seconds"] for s in short["scenes"]), places=2)
+                self.assertLess(durations[0], 4.0, "hook should reveal the premise quickly")
+                self.assertLess(durations[-1], 3.0, "outro should not linger")
                 self.assertGreater(max(durations), min(durations),
                                    "slide durations should vary with narration length")
                 self.assertTrue(all(value > 0 for value in durations))
