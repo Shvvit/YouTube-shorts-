@@ -173,13 +173,15 @@ def select_topic_for_run(
     best_score = max(scores.values(), default=0)
     if best_score > 0:
         matched = [topic_id for topic_id in topic_ids if scores[topic_id] == best_score]
-        cycle = [topic_id for topic_id in matched
-                 for _ in range(TOPIC_POPULARITY_WEIGHTS.get(topic_id, 1))]
+        max_weight = max(TOPIC_POPULARITY_WEIGHTS.get(topic_id, 1) for topic_id in matched)
+        cycle = [topic_id for level in range(max_weight, 0, -1) for topic_id in matched
+                 if TOPIC_POPULARITY_WEIGHTS.get(topic_id, 1) >= level]
         return cycle[(int(run_number) + attempt - 2) % len(cycle)]
 
     # Keep every enabled subject in rotation, but sample-supported niches appear more often.
-    cycle = [topic_id for topic_id in topic_ids
-             for _ in range(TOPIC_POPULARITY_WEIGHTS.get(topic_id, 1))]
+    max_weight = max(TOPIC_POPULARITY_WEIGHTS.get(topic_id, 1) for topic_id in topic_ids)
+    cycle = [topic_id for level in range(max_weight, 0, -1) for topic_id in topic_ids
+             if TOPIC_POPULARITY_WEIGHTS.get(topic_id, 1) >= level]
     return cycle[(int(run_number) + attempt - 2) % len(cycle)]
 
 
