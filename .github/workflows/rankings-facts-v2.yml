@@ -23,7 +23,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - topic_id: animal_survival
           - topic_id: forgotten_inventions
     runs-on: ubuntu-latest
     timeout-minutes: 25
