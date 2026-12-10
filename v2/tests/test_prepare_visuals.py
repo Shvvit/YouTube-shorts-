@@ -141,6 +141,32 @@ class VisualSearchTests(unittest.TestCase):
         self.assertEqual(fragment, 0)
         self.assertGreaterEqual(replica, MIN_RELEVANCE_SCORE)
 
+    def test_wood_frog_anchor_rejects_other_species_and_larvae(self):
+        australian = score_match(
+            "wood frog Rana sylvatica full body",
+            "Australian Wood Frog",
+            [],
+            "",
+            "Rana sylvatica",
+        )
+        north_american = score_match(
+            "wood frog Rana sylvatica full body",
+            "Wood Frog from White Clay Creek Delaware",
+            [],
+            "",
+            "Rana sylvatica",
+        )
+        tadpole = score_match(
+            "wood frog Rana sylvatica",
+            "Wood frog tadpole",
+            [],
+            "",
+            "Rana sylvatica",
+        )
+        self.assertEqual(australian, 0)
+        self.assertEqual(tadpole, 0)
+        self.assertGreaterEqual(north_american, MIN_RELEVANCE_SCORE)
+
     def test_tardigrade_catalog_synonym_is_a_valid_exact_subject(self):
         score = score_match(
             "tardigrade water bear microscope",
