@@ -55,7 +55,7 @@ def score_match(query: str, title: str, tags: list[str], description: str = "", 
         "wood frog": [("wood", "frog")],
         "antikythera mechanism": [("antikythera", "mechanism", "reconstruction"), ("antikythera", "mechanism", "replica"), ("antikythera", "mechanism", "model")],
         "tardigrade": [("tardigrade",), ("water", "bear")],
-        "pistol shrimp": [("pistol", "shrimp"), ("snapping", "shrimp")],
+        "pistol shrimp": [("pistol", "shrimp"), ("snapping", "shrimp"), ("alpheus",)],
         "wright flyer": [("wright", "flyer"), ("wright", "brothers")],
         "water droplet": [("water", "droplet"), ("leidenfrost",)],
         "spinning top": [("spinning", "top"), ("gyroscope",)],
@@ -172,6 +172,8 @@ def find_openverse_image(query: str, anchor: str = "", exclude_urls: set[str] | 
         if min(int(item.get("width") or 0), int(item.get("height") or 0)) < 720:
             continue
         title = str(item.get("title") or "")
+        if re.search(r"\b(logo|icon|clipart|vector|illustration|diagram|poster)\b", title, re.I):
+            continue
         tags = [str(tag.get("name", "")) for tag in item.get("tags", []) if isinstance(tag, dict)]
         description = str(item.get("attribution") or "")
         match_score = score_match(query, title, tags, description, anchor)
@@ -216,6 +218,8 @@ def find_commons_image(query: str, anchor: str = "", exclude_urls: set[str] | No
         if min(int(info.get("width") or 0), int(info.get("height") or 0)) < 720:
             continue
         title = page.get("title", "")
+        if re.search(r"\b(logo|icon|clipart|vector|illustration|diagram|poster)\b", title, re.I):
+            continue
         description = re.sub(r"<[^>]+>", " ", (meta.get("ImageDescription") or {}).get("value", ""))
         tags = [str(x) for x in (page.get("categories") or [])]
         match_score = score_match(query, title, tags, description, anchor)
@@ -271,7 +275,15 @@ def image_query_variants(query: str, anchor: str = "") -> list[str]:
             "water bear rehydration microscope",
             "tardigrade active crawling microscope",
         ]),
-        (("pistol shrimp",), ["pistol shrimp", "snapping shrimp"]),
+        (("pistol shrimp",), [
+            "pistol shrimp",
+            "snapping shrimp",
+            "Alpheus snapping shrimp underwater",
+            "Alpheus heterochaelis pistol shrimp",
+            "pistol shrimp close up underwater coral",
+            "snapping shrimp claw macro underwater",
+            "snapping shrimp cavitation bubble high speed",
+        ]),
         (("antikythera",), [
             "Antikythera mechanism",
             "Antikythera mechanism reconstruction",
