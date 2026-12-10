@@ -111,6 +111,7 @@ EDITORIAL_TOPICS = {
             {
                 "title": "The water that refuses to touch a hot pan",
                 "hook": "This water floats above a hot surface",
+                "visual_anchor": "water droplet",
                 "facts": [
                     ("On hot metal, water droplets can glide.", "Leidenfrost effect water droplet hot metal pan"),
                     ("A thin vapour layer forms beneath the droplet.", "Leidenfrost effect high speed water droplet vapor"),
@@ -122,6 +123,7 @@ EDITORIAL_TOPICS = {
             {
                 "title": "Why a spinning top refuses to fall",
                 "hook": "Why does this spinning top stay upright?",
+                "visual_anchor": "spinning top",
                 "facts": [
                     ("A spinning top carries angular momentum.", "spinning top gyroscope physics experiment"),
                     ("External torque changes its direction, producing precession.", "gyroscope precession physics demonstration"),
@@ -133,6 +135,7 @@ EDITORIAL_TOPICS = {
             {
                 "title": "The strange fluid that thickens when hit",
                 "hook": "This liquid gets harder when you hit it",
+                "visual_anchor": "oobleck",
                 "facts": [
                     ("Cornstarch and water make a strange fluid.", "oobleck cornstarch water non Newtonian fluid hand"),
                     ("Fast pressure makes the fluid resist movement.", "oobleck non Newtonian fluid impact experiment"),
