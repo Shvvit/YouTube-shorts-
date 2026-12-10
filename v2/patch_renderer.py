@@ -38,6 +38,11 @@ def main() -> None:
     if old_backdrop not in source:
         raise SystemExit("Expected SceneView backdrop block not found; refusing a partial renderer patch.")
     source = source.replace(old_backdrop, new_backdrop, 1)
+    old_reveal = '    if (i > 0) cues.push({ at: Math.max(0, l.from - 4), file: "whoosh", vol: 0.5, len: 10 });'
+    new_reveal = old_reveal + '\\n    if (scene.type === "item" && Number(scene.rank) === 1) cues.push({ at: Math.max(0, l.from - 15), file: "hit", vol: 0.82, len: 24 });'
+    if old_reveal not in source:
+        raise SystemExit("Expected SFX transition block not found; refusing a partial reveal patch.")
+    source = source.replace(old_reveal, new_reveal, 1)
     SHORT.write_text(source, encoding="utf-8")
     print("Applied Shvvit motion pass: periodic B-roll punch-ins and a brief opening flash.")
 
