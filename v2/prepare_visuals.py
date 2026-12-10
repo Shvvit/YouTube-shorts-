@@ -287,6 +287,7 @@ def image_query_variants(query: str, anchor: str = "") -> list[str]:
         (("antikythera",), [
             "Antikythera mechanism",
             "Antikythera mechanism reconstruction",
+            "Antikythera mechanism complete bronze astronomical computer artifact",
             "Antikythera astronomical computer",
             "Antikythera mechanism bronze fragments shipwreck",
             "Antikythera mechanism gears x ray CT scan",
