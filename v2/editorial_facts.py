@@ -117,7 +117,7 @@ EDITORIAL_TOPICS = {
                 "hook_image_query": "modern airplane oval passenger window cabin close up",
                 "visual_anchor": "aircraft passenger windows",
                 "facts": [
-                    ("Early Comet jets had squarish windows.", "de Havilland Comet 1 square passenger windows historic aircraft exterior"),
+                    ("Early Comets had square windows.", "de Havilland Comet 1 square passenger windows historic aircraft exterior"),
                     ("Sharp corners concentrated structural stress.", "de Havilland Comet fuselage water tank fatigue test window corner"),
                     ("Rounded edges reduce stress concentrations.", "modern aircraft oval passenger window rounded corner close up"),
                 ],
