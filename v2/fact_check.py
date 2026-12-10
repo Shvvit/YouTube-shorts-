@@ -19,11 +19,17 @@ def keywords(text: str) -> set[str]:
     return {w for w in re.findall(r"[a-z0-9]+", text.casefold()) if len(w) >= 4 and w not in STOP}
 
 def compare_claim(claim: str, extract: str) -> dict:
+    """Measure lexical overlap without treating it as factual verification."""
     wanted = keywords(claim)
     found = wanted & keywords(extract)
     ratio = len(found) / max(1, len(wanted))
-    return {"status": "corroborated" if len(found) >= 2 and ratio >= 0.35 else "manual_review",
-            "matched_terms": sorted(found), "claim_terms": sorted(wanted), "overlap": round(ratio, 3)}
+    return {
+        "status": "manual_review",
+        "text_overlap_found": len(found) >= 2 and ratio >= 0.35,
+        "matched_terms": sorted(found),
+        "claim_terms": sorted(wanted),
+        "overlap": round(ratio, 3),
+    }
 
 def wikipedia_extract(query: str) -> dict | None:
     response = requests.get(API, params={"action":"query","format":"json","list":"search","srsearch":query,"srlimit":1,"utf8":1}, headers=HEADERS, timeout=(10,25))
@@ -53,7 +59,7 @@ def run() -> dict:
             else:
                 verdict=compare_claim(claim,page["extract"])
                 item.update({**verdict,"article":page["title"],"url":page["url"],
-                    "note":"Text overlap found; still review article context and cited sources." if verdict["status"]=="corroborated" else "The article did not clearly support this wording; human verification required."})
+                    "note":"Keyword overlap is only a search clue, not confirmation; verify the primary source and article context." if verdict["text_overlap_found"] else "No clear keyword overlap; verify against the primary source before publication."})
                 report["summary"][verdict["status"]]+=1
         except (requests.RequestException,ValueError,KeyError) as exc:
             item.update({"status":"unavailable","note":f"Wikipedia lookup failed: {exc}"})
@@ -63,12 +69,12 @@ def run() -> dict:
         time.sleep(0.15)
     RESEARCH.mkdir(exist_ok=True)
     (RESEARCH/"wikipedia_fact_check.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
-    lines=["# Wikipedia cross-check",""," > Secondary check only. Wikipedia overlap is not proof; review the linked article and primary source before publication.",""]
+    lines=["# Wikipedia cross-check",""," > Every claim remains MANUAL REVIEW. Keyword overlap is not fact verification; review the linked article and primary source before publication.",""]
     for item in report["checked"]:
         lines.append(f"- Scene {item['scene']}: **{item['status']}** — {item['claim']}")
         if item.get("url"): lines.append(f"  - Article: [{item.get('article','Wikipedia')}]({item['url']})")
         lines.append(f"  - {item.get('note','')}")
-    lines += ["",f"Summary: {report['summary']['corroborated']} corroborated by text overlap; {report['summary']['manual_review']} require manual review; {report['summary']['unavailable']} unavailable."]
+    lines += ["",f"Summary: {report['summary']['corroborated']} show keyword overlap only; {report['summary']['manual_review']} require manual review; {report['summary']['unavailable']} unavailable."]
     (RESEARCH/"wikipedia_fact_check.md").write_text("\n".join(lines)+"\n",encoding="utf-8")
     print("Wikipedia cross-check saved; primary-source review remains mandatory.")
     return report
