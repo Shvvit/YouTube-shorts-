@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: rankings-facts-v2
+  group: rankings-facts-v2-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
@@ -134,7 +134,7 @@ jobs:
 
       - name: Generate Kokoro voice previews for comparison
         continue-on-error: true
-        timeout-minutes: 6
+        timeout-minutes: 2
         working-directory: v2
         run: |
           python -m pip install --disable-pip-version-check kokoro-onnx==0.6.1 soundfile
