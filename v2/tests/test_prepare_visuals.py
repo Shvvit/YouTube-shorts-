@@ -17,6 +17,22 @@ class VisualSearchTests(unittest.TestCase):
         self.assertIn("tardigrade scanning electron microscope", tardigrade)
         self.assertIn("Antikythera mechanism complete bronze astronomical computer artifact", machine)
 
+    def test_pistol_shrimp_aliases_cover_scientific_name_and_distinct_views(self):
+        variants = image_query_variants(
+            "pistol shrimp snapping claw coral reef", "pistol shrimp"
+        )
+        self.assertIn("Alpheus snapping shrimp underwater", variants)
+        self.assertIn("Alpheus heterochaelis pistol shrimp", variants)
+        self.assertIn("snapping shrimp cavitation bubble high speed", variants)
+        score = score_match(
+            "Alpheus heterochaelis pistol shrimp underwater",
+            "Alpheus heterochaelis snapping shrimp underwater",
+            [],
+            "",
+            "pistol shrimp",
+        )
+        self.assertGreaterEqual(score, MIN_RELEVANCE_SCORE)
+
     def test_russian_federation_has_a_common_name_alias(self):
         variants = image_query_variants(
             "Russian Federation Siberia wilderness aerial", "Siberia"
