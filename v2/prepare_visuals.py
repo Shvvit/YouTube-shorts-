@@ -478,6 +478,7 @@ def main() -> None:
     assigned = 0
     hook_asset = None
     asset_cache: dict[str, dict] = {}
+    anchor_cache: dict[str, dict] = {}
     used_source_urls: set[str] = set()
     used_source_titles: set[str] = set()
 
@@ -521,14 +522,36 @@ def main() -> None:
             print(f"Image {index}: reusing verified match for {query}")
             continue
         anchor = str(scene.get("visual_anchor") or "")
+        anchor_key = " ".join(anchor.casefold().split())
         item = find_image(query, anchor, used_source_urls, used_source_titles)
+        if not item and anchor_key in anchor_cache:
+            same_subject = anchor_cache[anchor_key]
+            scene["image"] = same_subject["image"]
+            assigned += 1
+            if scene.get("type") == "hook":
+                hook_asset = scene["image"]
+            source_item = same_subject["item"]
+            attributions.append({
+                "scene": index, "query": query, "reused": True,
+                "visual_subject": scene.get("visual_subject", ""),
+                "visual_anchor": anchor, "file": same_subject["filename"],
+                "source": source_item["page_url"], "title": source_item["title"],
+                "license": source_item["license"], "artist": source_item["artist"],
+                "provider": source_item["provider"],
+                "note": "Reuses a previously verified image of the exact same subject because no distinct licensed view passed the quality and relevance gates.",
+            })
+            print(f"Image {index}: reusing verified same-subject visual for {anchor}")
+            continue
         if not item:
             print(f"ERROR: no strongly matched licensed image for scene {index}: {query}")
             continue
         try:
             filename = download_image(item, index)
             scene["image"] = f"assets/{filename}"
-            asset_cache[cache_key] = {"image": scene["image"], "filename": filename, "item": item}
+            cached_subject = {"image": scene["image"], "filename": filename, "item": item}
+            asset_cache[cache_key] = cached_subject
+            if anchor_key:
+                anchor_cache.setdefault(anchor_key, cached_subject)
             if item.get("page_url"):
                 used_source_urls.add(item["page_url"])
             if item.get("title"):
