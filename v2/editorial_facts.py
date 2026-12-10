@@ -191,7 +191,8 @@ def build_editorial_output(topic_id: str, run_number: int, outro: str, trends: d
         "visual_anchor": story.get("visual_anchor", ""),
         "image_query": facts[0][1],
     }]
-    narration = [story["hook"].rstrip(".!?") + "."]
+    # A short deliberate beat separates the hook from the first factual reveal.
+    narration = [story["hook"].rstrip(".!?") + ". [PAUSE:500]"]
     sources = []
     for index, (fact, image_query) in enumerate(facts, start=1):
         scenes.append({
