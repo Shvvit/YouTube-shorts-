@@ -28,6 +28,16 @@ class EditorialFactTests(unittest.TestCase):
                 self.assertTrue(all(value > 0 for value in durations))
                 self.assertGreaterEqual(len(narration.split()), 20)
 
+    def test_every_story_has_specific_slide_titles_not_generic_fact_labels(self):
+        for topic_id, topic in EDITORIAL_TOPICS.items():
+            for story in topic["stories"]:
+                self.assertEqual(len(story.get("fact_titles", [])), 3)
+                self.assertTrue(all(title and title.upper() != "FACT" for title in story["fact_titles"]))
+                short, _, _ = build_editorial_output(topic_id, topic["stories"].index(story) + 1,
+                                                     "Follow for more.", {})
+                item_titles = [scene["title"] for scene in short["scenes"] if scene["type"] == "item"]
+                self.assertEqual(item_titles, story["fact_titles"])
+
     def test_story_rotation_changes_but_stays_in_category(self):
         for topic_id, topic in EDITORIAL_TOPICS.items():
             stories = topic["stories"]
