@@ -211,7 +211,7 @@ def build_editorial_output(topic_id: str, run_number: int, outro: str, trends: d
     raw_durations = []
     for line, kind in zip(narration_lines, scene_kinds):
         words = len(line.split())
-        buffer = {"hook": 0.55, "item": 0.28, "end": 0.35}[kind]
+        buffer = {"hook": 0.55, "item": 1.7, "end": 0.35}[kind]
         pause = 0.5 if kind == "hook" else 0.0
         raw_durations.append(buffer + pause + words / 3.25)
     target_total = sum(raw_durations)
