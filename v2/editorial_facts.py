@@ -75,9 +75,9 @@ EDITORIAL_TOPICS = {
                 "hook_image_query": "Antikythera mechanism full reconstruction museum display",
                 "visual_anchor": "Antikythera mechanism",
                 "facts": [
-                    ("Divers found it in wreckage.", "Antikythera mechanism corroded bronze fragments museum artifact"),
-                    ("Gears tracked stars and eclipses.", "Antikythera mechanism bronze gears x ray reconstruction device"),
-                    ("It modelled celestial cycles mechanically.", "Antikythera mechanism complete reconstructed ancient Greek astronomical computer dial"),
+                    ("Divers found it in wreckage.", "Antikythera mechanism shipwreck divers underwater sponge divers archaeology"),
+                    ("Gears tracked stars and eclipses.", "Antikythera mechanism gears x ray tomography internal gear train reconstruction"),
+                    ("It modelled celestial cycles mechanically.", "Antikythera mechanism astronomical calendar front dial planetary cycles reconstruction"),
                 ],
                 "source_name": "The British Museum",
                 "url": "https://www.asme.org/about-asme/engineering-history/landmarks/271-the-antikythera-mechanism",
