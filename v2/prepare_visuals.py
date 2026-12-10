@@ -453,16 +453,10 @@ def patch_renderer() -> None:
         if body_block not in code:
             raise SystemExit("Could not safely locate item body block in upstream Short.tsx.")
         code = code.replace(body_block, comparison_block, 1)
-    # Motion, opening flash and winner SFX are applied once by patch_renderer.py in the workflow.
-    # This step only adds the data comparison overlay and reduces background wash.
-    if (
-        "scene.comparison.label" not in code
-        or "opacity: 0.40" not in code
-        or "const drift =" not in code
-        or 'background: "#ffffff"' not in code
-        or "Number(scene.rank) === 1" not in code
-    ):
-        raise SystemExit("Renderer enhancement verification failed; refusing to render with a partial patch.")
+    # Motion, opening flash and winner SFX are verified by patch_renderer.py before this step.
+    # Here we verify only the data comparison overlay and background wash.
+    if "scene.comparison.label" not in code or "opacity: 0.40" not in code:
+        raise SystemExit("Comparison overlay or background treatment was not applied; refusing to render.")
     source.write_text(code, encoding="utf-8")
     print("Renderer enhanced: brighter moving photos and animated data comparison bars.")
 
