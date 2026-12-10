@@ -19,8 +19,12 @@ class EditorialFactTests(unittest.TestCase):
                 self.assertTrue(all(len(fact["claim"].split()) <= 5 for fact in research["facts"]))
                 self.assertTrue(all(scene.get("visual_anchor") for scene in short["scenes"][:-1]))
                 self.assertTrue(research["sources"][0]["url"].startswith("https://"))
-                self.assertTrue(all(s.get("image_query") or s.get("reuse_hook_visual")
-                                    for s in short["scenes"]))
+                self.assertTrue(all(
+                    scene.get("image_query") or scene.get("reuse_hook_visual") or scene.get("type") == "end"
+                    for scene in short["scenes"]
+                ))
+                self.assertFalse(short["scenes"][-1].get("reuse_hook_visual"))
+                self.assertFalse(short["scenes"][-1].get("image_query"))
                 durations = [s["seconds"] for s in short["scenes"]]
                 self.assertGreaterEqual(sum(durations), 20)
                 self.assertLessEqual(sum(durations), 24)
@@ -55,6 +59,7 @@ class EditorialFactTests(unittest.TestCase):
     def test_story_specific_hook_visual_is_not_copied_from_first_fact(self):
         for topic_id, topic in EDITORIAL_TOPICS.items():
             for story in topic["stories"]:
+                self.assertTrue(story.get("hook_image_query"), f"{topic_id}/{story['title']} needs a distinct hook photo query")
                 if story.get("hook_image_query"):
                     short, _, _ = build_editorial_output(
                         topic_id, topic["stories"].index(story) + 1, "Which fact surprised you?", {}
