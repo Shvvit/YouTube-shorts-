@@ -24,6 +24,13 @@ KOKORO_MODEL = ROOT / "models" / "kokoro-v1.0.int8.onnx"
 KOKORO_VOICES = ROOT / "models" / "voices-v1.0.bin"
 
 
+def pause_audio(duration_ms: int, sample_rate: int) -> np.ndarray:
+    """Return exact digital silence for a bounded explicit narration pause."""
+    if not 50 <= duration_ms <= 5000 or sample_rate <= 0:
+        raise ValueError("Narration pause or sample rate is outside safe bounds.")
+    return np.zeros(int(sample_rate * duration_ms / 1000), dtype=np.float32)
+
+
 def probe_duration(path: Path) -> float:
     raw = subprocess.check_output(
         ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "json", str(path)],
@@ -61,7 +68,7 @@ def main() -> None:
                 chunks.append(np.asarray(samples, dtype=np.float32))
             if sample_rate is None:
                 sample_rate = 24000
-            chunks.append(np.zeros(int(sample_rate * int(match.group(1)) / 1000), dtype=np.float32))
+            chunks.append(pause_audio(int(match.group(1)), sample_rate))
             cursor = match.end()
         tail = text[cursor:].strip()
         if tail:
@@ -100,7 +107,7 @@ def main() -> None:
                 segment_index += 1
             if sample_rate is None:
                 sample_rate = 22050
-            chunks.append(np.zeros(int(sample_rate * int(match.group(1)) / 1000), dtype=np.float32))
+            chunks.append(pause_audio(int(match.group(1)), sample_rate))
             cursor = match.end()
         tail = text[cursor:].strip()
         if tail:
