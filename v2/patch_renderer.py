@@ -89,7 +89,7 @@ def main() -> None:
         if marker not in source:
             raise SystemExit("Could not locate SceneView content layer for photo-panel composition.")
         source = source.replace(marker, panel + marker, 1)
-    required = ['compact?: boolean', 'stacked?: boolean', 'right: compact ? "52%" : SAFE.right', '(scene as any).visualLayout === "bottom"', 'scene.type === "item" ? undefined : scene.image']
+    required = ['compact?: boolean', 'stacked?: boolean', 'right: compact ? "44%" : SAFE.right', '(scene as any).visualLayout === "bottom"', 'scene.type === "item" ? undefined : scene.image']
     missing = [item for item in required if item not in source]
     if missing:
         raise SystemExit(f"Editorial photo-panel composition incomplete: {missing}")
