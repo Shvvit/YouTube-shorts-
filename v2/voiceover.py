@@ -141,12 +141,17 @@ def main() -> None:
             "refusing an excessively fast narration. Shorten the script or extend the video."
         )
     voice_filter = f"[0:a]volume=0.28[base];[1:a]atempo={tempo:.4f},volume=1.0[voice];"
-    voice_filter += "[base][voice]amix=inputs=2:duration=first:dropout_transition=2[mix]"
+    # TTS model output can be much quieter than expected. Normalize the final
+    # mix to a Shorts-friendly integrated loudness while protecting true peaks.
+    voice_filter += (
+        "[base][voice]amix=inputs=2:duration=first:dropout_transition=2[mix];"
+        "[mix]loudnorm=I=-16:TP=-1.5:LRA=11[normalized]"
+    )
     subprocess.run(
         [
             "ffmpeg", "-y", "-i", str(VIDEO), "-i", str(VOICE),
             "-filter_complex", voice_filter,
-            "-map", "0:v:0", "-map", "[mix]", "-c:v", "copy", "-c:a", "aac",
+            "-map", "0:v:0", "-map", "[normalized]", "-c:v", "copy", "-c:a", "aac",
             "-b:a", "192k", "-movflags", "+faststart", str(FINAL),
         ],
         check=True, timeout=180,
