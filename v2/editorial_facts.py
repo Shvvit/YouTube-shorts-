@@ -1,3 +1,4 @@
+import os
 """Curated, source-backed editorial Shorts outside country rankings.
 
 Facts are reviewed static records with explicit primary/authoritative source URLs.
