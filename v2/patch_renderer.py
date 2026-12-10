@@ -95,7 +95,30 @@ def main() -> None:
         raise SystemExit(f"Editorial photo-panel composition incomplete: {missing}")
 
     SHORT.write_text(source, encoding="utf-8")
-    print("Applied moving B-roll, opening flash, and number-one impact cue.")
+
+    # The upstream word renderer keeps each prepared line nowrap. Fit those lines
+    # to the reserved text column instead of letting long headings spill into photos.
+    words_path = SHORT.with_name("Words.tsx")
+    words = words_path.read_text(encoding="utf-8")
+    if "maxWidth?: number;" not in words:
+        words = words.replace("  letterSpacing?: string;\n};", "  letterSpacing?: string;\n  maxWidth?: number;\n};", 1)
+        words = words.replace("  letterSpacing,\n}) => {", "  letterSpacing,\n  maxWidth,\n}) => {", 1)
+        words = words.replace("  const size = block.fontSize;", "  const size = block.fontSize;\n  const longestLine = Math.max(1, ...block.lines.map((line) => line.join(' ').length));\n  const fittedSize = maxWidth ? Math.min(size, maxWidth / (longestLine * 0.60)) : size;", 1)
+        words = words.replace("        fontSize: size,", "        fontSize: fittedSize,", 1)
+        words_path.write_text(words, encoding="utf-8")
+    if "maxWidth={410}" not in source:
+        source = source.replace(
+            '<Words block={l.blocks.title} theme={theme} start={tm.textStart} stagger={tm.st} align="left" highlightStyle={hs} />',
+            '<Words block={l.blocks.title} theme={theme} start={tm.textStart} stagger={tm.st} align="left" highlightStyle={hs} maxWidth={410} />',
+            1,
+        )
+        source = source.replace(
+            '<Words block={l.blocks.body} theme={theme} start={tm.textStart + 6} stagger={1} align="left" small opacity={0.85} />',
+            '<Words block={l.blocks.body} theme={theme} start={tm.textStart + 6} stagger={1} align="left" small opacity={0.85} maxWidth={410} />',
+            1,
+        )
+        SHORT.write_text(source, encoding="utf-8")
+    print("Applied moving B-roll, adaptive photo layout, and text-column fitting.")
 
 
 if __name__ == "__main__":
