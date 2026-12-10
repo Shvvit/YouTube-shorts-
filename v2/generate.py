@@ -706,7 +706,7 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
         elif rank == 5:
             narration_line = f"At number five, {spoken_country}: {value_spoken}."
         elif rank == 1:
-            narration_line = f"And the winner is... {spoken_country}, at {value_spoken}."
+            narration_line = f"And the winner is... [PAUSE:500] {spoken_country}, at {value_spoken}."
         else:
             narration_line = f"{rank_words[rank].capitalize()} place goes to {spoken_country}, at {value_spoken}."
         narration.append(narration_line)
