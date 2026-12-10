@@ -92,6 +92,24 @@ class VisualSearchTests(unittest.TestCase):
         self.assertEqual(fallback_anchor("Rockies", 2), "Canada")
         self.assertEqual(fallback_anchor("New York", 1), "New York")
 
+    def test_multiword_subject_anchor_requires_the_complete_object(self):
+        weak = score_match(
+            "wood frog Rana sylvatica full body wildlife photograph",
+            "A frog frozen in ice",
+            [],
+            "",
+            "wood frog",
+        )
+        strong = score_match(
+            "wood frog Rana sylvatica full body wildlife photograph",
+            "Wood frog Rana sylvatica in winter snow",
+            [],
+            "",
+            "wood frog",
+        )
+        self.assertEqual(weak, 0)
+        self.assertGreaterEqual(strong, MIN_RELEVANCE_SCORE)
+
     def test_anchor_rejects_a_different_city_even_if_topic_words_overlap(self):
         score = score_match(
             "New York Wall Street skyline",
