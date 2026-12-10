@@ -1,6 +1,6 @@
 name: Rankings & Facts — draft generator
 # Topic providers include verified public datasets across multiple subject areas.
-# Adaptive composition, resilient JSX patching, and Wikipedia cross-check are validated on every branch run. Renderer body insertion now uses stable JSX boundaries.
+# Adaptive composition, readable scene timing, resilient JSX patching, and Wikipedia cross-check are validated on every branch run.
 
 on:
   workflow_dispatch:
