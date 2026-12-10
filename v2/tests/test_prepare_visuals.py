@@ -39,6 +39,12 @@ class VisualSearchTests(unittest.TestCase):
         )
         self.assertIn("Antikythera mechanism bronze fragments shipwreck", antikythera)
         self.assertIn("Antikythera mechanism gears x ray CT scan", antikythera)
+        shipwreck = image_query_variants("Antikythera mechanism shipwreck divers underwater")
+        gears = image_query_variants("Antikythera mechanism gears x ray reconstruction")
+        dial = image_query_variants("Antikythera mechanism celestial cycles astronomical dial")
+        self.assertIn("Antikythera shipwreck sponge divers underwater archaeology", shipwreck)
+        self.assertIn("Antikythera mechanism X ray tomography gear fragments", gears)
+        self.assertIn("Antikythera mechanism front dial astronomical calendar reconstruction", dial)
         aircraft = image_query_variants(
             "de Havilland Comet 1 square passenger windows", ""
         )
@@ -283,6 +289,10 @@ class VisualSearchTests(unittest.TestCase):
     def test_layout_hides_photo_when_no_asset_exists(self):
         scene = {"title": "Short fact", "text": "A concise explanation."}
         self.assertEqual(choose_visual_layout(scene, 1), "none")
+
+    def test_short_copy_keeps_photo_level_with_text(self):
+        scene = {"title": "GEARS OF THE SKY", "text": "Gears tracked stars and eclipses.", "image": "assets/example.jpg"}
+        self.assertEqual(choose_visual_layout(scene, 3), "side")
 
     def test_longer_copy_uses_bottom_composition(self):
         scene = {"title": "Long fact", "text": "x" * 90, "image": "assets/example.jpg"}
