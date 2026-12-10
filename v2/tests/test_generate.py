@@ -3,6 +3,7 @@ import unittest
 from generate import (
     FALLBACK_TOPIC,
     TOPICS,
+    TOPIC_POPULARITY_WEIGHTS,
     build_output,
     format_value,
     country_name_map,
@@ -130,12 +131,28 @@ class DataFirstTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Unknown or disabled"):
             resolve_topic_for_run(146, 1, "urban_population")
 
-    def test_topic_rotation_changes_between_workflow_runs(self):
-        count = sum(1 for topic in TOPICS.values() if topic.get("enabled", True))
-        selected = [select_topic_for_run(40 + offset, 1) for offset in range(count)]
-        next_topic = select_topic_for_run(40 + count, 1)
-        self.assertEqual(len(set(selected)), count)
+    def test_topic_rotation_uses_popularity_weights_without_dropping_topics(self):
+        enabled = {key for key, topic in TOPICS.items() if topic.get("enabled", True)}
+        cycle_length = sum(
+            TOPIC_POPULARITY_WEIGHTS.get(key, 1)
+            for key, topic in TOPICS.items() if topic.get("enabled", True)
+        )
+        selected = [select_topic_for_run(40 + offset, 1) for offset in range(cycle_length)]
+        next_topic = select_topic_for_run(40 + cycle_length, 1)
+        self.assertEqual(set(selected), enabled)
+        self.assertGreater(selected.count("counterintuitive_physics"), selected.count("population"))
+        self.assertGreater(selected.count("animal_survival"), selected.count("population"))
         self.assertEqual(next_topic, selected[0])
+
+    def test_live_trend_match_prioritizes_relevant_topic(self):
+        self.assertEqual(
+            select_topic_for_run(1, 1, ["NASA space telescope discovery"]),
+            "nasa_apod",
+        )
+        self.assertEqual(
+            select_topic_for_run(1, 1, ["A strange physics experiment"]),
+            "counterintuitive_physics",
+        )
 
     def test_new_topics_have_supported_units_and_source_metadata(self):
         required = {"life_expectancy", "co2_per_capita", "internet_users", "renewable_energy",
