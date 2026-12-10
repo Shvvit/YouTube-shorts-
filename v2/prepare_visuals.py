@@ -621,6 +621,20 @@ def main() -> None:
             print(f"ERROR: image download failed for scene {index}: {exc}")
         time.sleep(1.0)
 
+    # Select a composition per scene from actual text density and image availability.
+    # Side keeps concise facts readable; bottom gives longer copy its own row;
+    # very dense copy gets no photo panel rather than forcing text over an image.
+    for scene in scenes:
+        if scene.get("type") == "item":
+            copy = " ".join((str(scene.get("title") or ""), str(scene.get("text") or ""))).strip()
+            length = len(copy)
+            if not scene.get("image") or length > 145:
+                scene["visualLayout"] = "none"
+            elif length > 82:
+                scene["visualLayout"] = "bottom"
+            else:
+                scene["visualLayout"] = "side"
+            print(f"Scene layout: {scene.get('title', 'item')} -> {scene['visualLayout']} ({length} chars)")
     SHORT.write_text(json.dumps(short, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (RESEARCH / "visual_assets.json").write_text(json.dumps(attributions, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Visual assets ready: {assigned}/{len(scenes)} scenes have licensed photos.")
