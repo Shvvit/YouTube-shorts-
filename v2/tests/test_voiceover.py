@@ -1,7 +1,5 @@
 import unittest
 
-import numpy as np
-
 from voiceover import pause_audio
 
 
@@ -9,7 +7,7 @@ class VoiceoverPauseTests(unittest.TestCase):
     def test_half_second_marker_produces_exact_silence(self):
         silence = pause_audio(500, 24000)
         self.assertEqual(len(silence), 12000)
-        self.assertTrue(np.all(silence == 0))
+        self.assertTrue(all(value == 0.0 for value in silence))
 
     def test_pause_duration_is_bounded(self):
         with self.assertRaises(ValueError):
