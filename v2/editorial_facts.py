@@ -110,6 +110,20 @@ EDITORIAL_TOPICS = {
                 "source_name": "Smithsonian National Air and Space Museum",
                 "url": "https://airandspace.si.edu/collection-objects/1903-wrightflyer/nasm_A19610048000",
             },
+            {
+                "title": "Why airplane windows are rounded",
+                "fact_titles": ["SQUARE WINDOWS", "HIDDEN STRESS", "ROUNDED REDESIGN"],
+                "hook": "Airplane windows were not always rounded",
+                "hook_image_query": "modern airplane oval passenger window cabin close up",
+                "visual_anchor": "aircraft passenger windows",
+                "facts": [
+                    ("Early Comet jets had squarish windows.", "de Havilland Comet 1 square passenger windows historic aircraft exterior"),
+                    ("Sharp corners concentrated structural stress.", "de Havilland Comet fuselage water tank fatigue test window corner"),
+                    ("Rounded edges reduce stress concentrations.", "modern aircraft oval passenger window rounded corner close up"),
+                ],
+                "source_name": "Smithsonian National Air and Space Museum",
+                "url": "https://howthingsfly.si.edu/ask-an-explainer/why-are-pressurized-windows-rounded-corners",
+            },
         ],
     },
     "counterintuitive_physics": {
