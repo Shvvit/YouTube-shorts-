@@ -4,6 +4,12 @@ from prepare_visuals import MIN_RELEVANCE_SCORE, fallback_anchor, image_query_va
 
 
 class VisualSearchTests(unittest.TestCase):
+    def test_subject_specific_visual_aliases_keep_the_main_object_visible(self):
+        frog = image_query_variants("wood frog Rana sylvatica full body in winter snow")
+        machine = image_query_variants("Antikythera mechanism complete bronze astronomical computer")
+        self.assertIn("wood frog Rana sylvatica full body wildlife photograph", frog)
+        self.assertIn("Antikythera mechanism complete bronze astronomical computer artifact", machine)
+
     def test_russian_federation_has_a_common_name_alias(self):
         variants = image_query_variants(
             "Russian Federation Siberia wilderness aerial", "Siberia"

@@ -19,10 +19,11 @@ EDITORIAL_TOPICS = {
             {
                 "title": "The frog that freezes solid",
                 "hook": "This frog can survive being frozen",
+                "visual_anchor": "frog",
                 "facts": [
-                    ("Its heart can stop during winter freezing.", "wood frog frozen winter snow forest"),
-                    ("Ice forms inside; glucose helps protect its cells.", "wood frog close up amphibian leaf litter"),
-                    ("It thaws as temperatures rise.", "wood frog thawing spring pond"),
+                    ("Its heart can stop during winter freezing.", "wood frog Rana sylvatica full body in winter snow forest floor wildlife photograph"),
+                    ("Ice forms inside; glucose helps protect its cells.", "wood frog Rana sylvatica full amphibian body close up forest leaf litter"),
+                    ("It thaws as temperatures rise.", "wood frog Rana sylvatica full body beside spring pond thawing"),
                 ],
                 "source_name": "US National Park Service",
                 "url": "https://www.nps.gov/kova/learn/nature/wood-frog.htm",
@@ -30,6 +31,7 @@ EDITORIAL_TOPICS = {
             {
                 "title": "The tiny animal that survives extreme conditions",
                 "hook": "This tiny animal can survive a vacuum",
+                "visual_anchor": "tardigrade",
                 "facts": [
                     ("Tardigrades are microscopic animals found in moss.", "tardigrade microscope moss water bear"),
                     ("In a dry state, some tolerate extreme conditions, even space vacuum.", "tardigrade cryptobiosis microscope close up"),
@@ -41,6 +43,7 @@ EDITORIAL_TOPICS = {
             {
                 "title": "The shrimp with a shockwave punch",
                 "hook": "This shrimp hunts with a shockwave",
+                "visual_anchor": "shrimp",
                 "facts": [
                     ("A pistol shrimp snaps its specialised claw at high speed.", "pistol shrimp snapping claw coral reef"),
                     ("Its snap creates a fast jet and cavitation bubble.", "pistol shrimp underwater close up claw"),
@@ -62,10 +65,11 @@ EDITORIAL_TOPICS = {
             {
                 "title": "The ancient Greek machine that modelled the sky",
                 "hook": "The ancient Greeks built this computer",
+                "visual_anchor": "Antikythera",
                 "facts": [
-                    ("Divers found it in an ancient shipwreck.", "Antikythera mechanism ancient Greek bronze gears museum"),
-                    ("Its gears tracked stars and predicted eclipses.", "Antikythera mechanism gears x ray reconstruction"),
-                    ("A remarkable feat of ancient engineering.", "Antikythera mechanism museum reconstruction dial"),
+                    ("Divers found it in an ancient shipwreck.", "Antikythera mechanism complete bronze geared astronomical computer artifact museum"),
+                    ("Its gears tracked stars and predicted eclipses.", "Antikythera mechanism bronze gears x ray reconstruction device"),
+                    ("A remarkable feat of ancient engineering.", "Antikythera mechanism complete reconstructed ancient Greek astronomical computer dial"),
                 ],
                 "source_name": "The British Museum",
                 "url": "https://www.asme.org/about-asme/engineering-history/landmarks/271-the-antikythera-mechanism",
@@ -73,6 +77,7 @@ EDITORIAL_TOPICS = {
             {
                 "title": "The loom that helped inspire computer programming",
                 "hook": "A loom helped inspire modern computing",
+                "visual_anchor": "Jacquard",
                 "facts": [
                     ("The Jacquard loom used punched cards to control patterns.", "Jacquard loom punched cards textile museum"),
                     ("The cards stored instructions for different woven patterns.", "Jacquard punched cards close up weaving"),
@@ -84,6 +89,7 @@ EDITORIAL_TOPICS = {
             {
                 "title": "The first powered flight",
                 "hook": "This 1903 machine changed the world",
+                "visual_anchor": "Wright Flyer",
                 "facts": [
                     ("The Wright Flyer first flew under power in 1903.", "Wright Flyer 1903 Smithsonian aircraft"),
                     ("It completed controlled, sustained flight under engine power.", "Wright brothers first flight Kitty Hawk historical photo"),
@@ -170,6 +176,7 @@ def build_editorial_output(topic_id: str, run_number: int, outro: str, trends: d
         "text": story["hook"],
         "seconds": scene_durations[0],
         "visual_subject": story["title"],
+        "visual_anchor": story.get("visual_anchor", ""),
         "image_query": facts[0][1],
     }]
     narration = [story["hook"].rstrip(".!?") + "."]
@@ -182,6 +189,7 @@ def build_editorial_output(topic_id: str, run_number: int, outro: str, trends: d
             "text": fact,
             "seconds": scene_durations[index],
             "visual_subject": fact,
+            "visual_anchor": story.get("visual_anchor", ""),
             "image_query": image_query,
         })
         narration.append(fact)

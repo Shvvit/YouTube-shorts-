@@ -684,7 +684,7 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
         ratio = max(0.0, min(1.0, ratio_value))
         scenes.append({
             "type": "item", "rank": rank, "title": country,
-            "text": value_text, "seconds": 4.8 if rank > 1 else 5.2,
+            "text": value_text, "seconds": 4.8 if rank > 1 else 5.7,
             "visual_subject": f"{country}: {topic['title']}",
             "visual_anchor": visual_anchor,
             "image_query": visual_query, "highlight": country,
@@ -706,7 +706,7 @@ def build_output(topic_id: str, hook: str, outro: str, ranked: list[dict], year:
         elif rank == 5:
             narration_line = f"At number five, {spoken_country}: {value_spoken}."
         elif rank == 1:
-            narration_line = f"And the winner is {spoken_country}, at {value_spoken}."
+            narration_line = f"And the winner is... {spoken_country}, at {value_spoken}."
         else:
             narration_line = f"{rank_words[rank].capitalize()} place goes to {spoken_country}, at {value_spoken}."
         narration.append(narration_line)

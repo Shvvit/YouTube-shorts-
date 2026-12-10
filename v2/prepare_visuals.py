@@ -228,10 +228,17 @@ def image_query_variants(query: str, anchor: str = "") -> list[str]:
     # Topic-level aliases keep searches broad enough for Commons/Openverse while
     # retaining the country-specific first query as the preferred result.
     topic_aliases = [
-        (("wood frog",), ["wood frog", "Rana sylvatica"]),
+        (("wood frog",), [
+            "wood frog Rana sylvatica full body wildlife photograph",
+            "Rana sylvatica wood frog complete amphibian body",
+        ]),
         (("tardigrade",), ["tardigrade water bear", "water bear microscope"]),
         (("pistol shrimp",), ["pistol shrimp", "snapping shrimp"]),
-        (("antikythera",), ["Antikythera mechanism", "Antikythera device gears"]),
+        (("antikythera",), [
+            "Antikythera mechanism complete bronze astronomical computer artifact",
+            "Antikythera mechanism full device museum reconstruction",
+            "Antikythera mechanism gears x ray reconstruction",
+        ]),
         (("jacquard",), ["Jacquard loom", "Jacquard weaving loom"]),
         (("wright flyer",), ["Wright Flyer", "Wright brothers airplane"]),
         (("leidenfrost",), ["Leidenfrost effect", "Leidenfrost droplet"]),
@@ -401,7 +408,7 @@ def patch_renderer() -> None:
     code = source.read_text(encoding="utf-8")
     code = code.replace("opacity: 0.66", "opacity: 0.40", 1)
     code = code.replace(
-        "const scale = interpolate(frame, [0, Math.max(1, frames)], [1.08, 1.0], CLAMP);",
+        "const scale = 1.055 + 0.035 * Math.sin(frame * 0.075) + 0.018 * Math.sin(frame * 0.19);",
         "const scale = interpolate(frame, [0, Math.max(1, frames)], [1.14, 1.02], CLAMP);",
         1,
     )
