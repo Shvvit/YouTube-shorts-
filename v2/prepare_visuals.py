@@ -247,6 +247,31 @@ def image_query_variants(query: str, anchor: str = "") -> list[str]:
     folded = query.casefold()
     if "russian federation" in folded:
         variants.append(re.sub(r"russian federation", "Russia", query, flags=re.I))
+    # Fact-specific Antikythera searches avoid filling every scene with the same museum case.
+    if "antikythera" in folded and any(term in folded for term in ("wreck", "diver", "shipwreck")):
+        variants.extend([
+            "Antikythera shipwreck sponge divers underwater archaeology",
+            "Greek sponge divers Antikythera shipwreck historical photograph",
+            "Antikythera shipwreck underwater diver sea archaeology",
+            "Antikythera shipwreck seabed archaeological excavation",
+            "Antikythera wreck amphorae underwater archaeology",
+        ])
+    elif "antikythera" in folded and any(term in folded for term in ("gear", "x ray", "x-ray", "tomograph")):
+        variants.extend([
+            "Antikythera mechanism X ray tomography gear fragments",
+            "Antikythera mechanism CT scan internal gears research",
+            "Antikythera mechanism gear train reconstruction close up",
+            "Antikythera mechanism bronze gear wheel macro",
+            "Antikythera mechanism computed tomography scan",
+        ])
+    elif "antikythera" in folded and any(term in folded for term in ("dial", "celestial", "astronomical", "cycle")):
+        variants.extend([
+            "Antikythera mechanism front dial astronomical calendar reconstruction",
+            "Antikythera mechanism zodiac dial lunar calendar replica",
+            "Antikythera mechanism planetary cycles gear model",
+            "Antikythera mechanism astronomical computer working reconstruction",
+            "Antikythera mechanism dial scale inscriptions close up",
+        ])
     # Topic-level aliases keep searches broad enough for Commons/Openverse while
     # retaining the country-specific first query as the preferred result.
     topic_aliases = [
@@ -478,14 +503,11 @@ def choose_visual_layout(scene: dict, scene_index: int, previous_layout: str | N
         landscape = width / max(1, height) >= 1.22
     except (OSError, ValueError):
         landscape = False
+    # Short facts keep the image level with the text, regardless of source-photo
+    # orientation. Only genuinely dense copy moves the image below the text.
     if len(copy) > 82:
         return "bottom"
-    preferred = "bottom" if landscape else "side"
-    if preferred == previous_layout:
-        preferred = "side" if preferred == "bottom" else "bottom"
-    if len(copy) < 52 and scene_index % 2 == 0 and preferred == "side":
-        preferred = "bottom"
-    return preferred
+    return "side"
 
 
 def create_visual_variant(source_filename: str, scene_index: int) -> str:
