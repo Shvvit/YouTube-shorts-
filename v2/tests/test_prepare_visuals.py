@@ -12,6 +12,9 @@ class VisualSearchTests(unittest.TestCase):
         self.assertIn("wood frog Rana sylvatica full body wildlife photograph", frog)
         self.assertIn("Antikythera mechanism", machine)
         self.assertIn("Antikythera mechanism reconstruction", machine)
+        tardigrade = image_query_variants("tardigrade microscope moss water bear")
+        self.assertIn("tardigrade", tardigrade)
+        self.assertIn("tardigrade scanning electron microscope", tardigrade)
         self.assertIn("Antikythera mechanism complete bronze astronomical computer artifact", machine)
 
     def test_russian_federation_has_a_common_name_alias(self):
