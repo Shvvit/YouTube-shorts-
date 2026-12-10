@@ -446,10 +446,10 @@ def patch_renderer() -> None:
     if "backgroundColor: \"#ffffff\"" not in code:
         if hook_marker not in code:
             raise SystemExit("Could not safely locate scene body for hook flash patch.")
-        code = code.replace(hook_marker, hook_marker + "\\n" + hook_flash, 1)
+        code = code.replace(hook_marker, hook_marker + "\n" + hook_flash, 1)
 
     sfx_marker = '    if (tm.markAt != null && tm.markAt + 2 < l.frames) cues.push({ at: l.from + Math.max(0, tm.markAt), file: "pop", vol: 0.5, len: 5 });'
-    sfx_patch = sfx_marker + '\\n    if (scene.type === "item" && scene.rank === 1) cues.push({ at: Math.max(0, l.from - Math.round(0.5 * fps)), file: "hit", vol: 0.7, len: 18 });'
+    sfx_patch = sfx_marker + '\n    if (scene.type === "item" && scene.rank === 1) cues.push({ at: Math.max(0, l.from - Math.round(0.5 * fps)), file: "hit", vol: 0.7, len: 18 });'
     if "scene.rank === 1" not in code:
         if sfx_marker not in code:
             raise SystemExit("Could not safely locate SFX cue block for winner reveal patch.")
