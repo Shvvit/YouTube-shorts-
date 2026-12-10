@@ -81,7 +81,7 @@ EDITORIAL_TOPICS = {
                     ("Gears tracked stars and eclipses.", "Antikythera mechanism gears x ray tomography internal gear train reconstruction"),
                     ("It modelled celestial cycles mechanically.", "Antikythera mechanism astronomical calendar front dial planetary cycles reconstruction"),
                 ],
-                "source_name": "The British Museum",
+                "source_name": "American Society of Mechanical Engineers (ASME)",
                 "url": "https://www.asme.org/about-asme/engineering-history/landmarks/271-the-antikythera-mechanism",
             },
             {
