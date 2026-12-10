@@ -201,8 +201,9 @@ def build_editorial_output(topic_id: str, run_number: int, outro: str, trends: d
     else:
         story = stories[(max(1, int(run_number)) - 1) % len(stories)]
     facts = story["facts"]
-    # Allocate screen time to narration plus a short visual-reading buffer.
-    # Avoid padding concise fact stories to 30 seconds with static holds.
+    # Match each card to spoken-word time instead of stretching every story
+    # to an arbitrary 20-second minimum. The hook includes its explicit 0.5s pause.
+    # Small per-card holds give viewers time to read without letting narration race ahead.
     narration_lines = [story["hook"].rstrip(".!?") + "."]
     narration_lines.extend(fact for fact, _ in facts)
     narration_lines.append(outro.rstrip(".!?") + "!")
@@ -210,13 +211,12 @@ def build_editorial_output(topic_id: str, run_number: int, outro: str, trends: d
     raw_durations = []
     for line, kind in zip(narration_lines, scene_kinds):
         words = len(line.split())
-        buffer = {"hook": 1.0, "item": 1.2, "end": 0.8}[kind]
-        raw_durations.append(buffer + words / 3.0)
-    raw_total = sum(raw_durations)
-    target_total = max(20.0, raw_total)
-    duration_scale = target_total / raw_total
-    scene_durations = [round(value * duration_scale, 2) for value in raw_durations]
-    # Correct rounding drift on the final card so the timeline totals exactly.
+        buffer = {"hook": 0.55, "item": 0.28, "end": 0.35}[kind]
+        pause = 0.5 if kind == "hook" else 0.0
+        raw_durations.append(buffer + pause + words / 3.25)
+    target_total = sum(raw_durations)
+    scene_durations = [round(value, 2) for value in raw_durations]
+    # Correct rounding drift so scene boundaries and the total duration agree.
     scene_durations[-1] = round(target_total - sum(scene_durations[:-1]), 2)
     scenes = [{
         "type": "hook",
