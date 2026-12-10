@@ -83,15 +83,16 @@ EDITORIAL_TOPICS = {
                 "url": "https://www.asme.org/about-asme/engineering-history/landmarks/271-the-antikythera-mechanism",
             },
             {
+                "id": "jacquard_computing",
                 "title": "The loom that helped inspire computer programming",
-                "fact_titles": ["PUNCH-CARD CONTROL", "WOVEN INSTRUCTIONS", "COMPUTING CONNECTION"],
-                "hook": "This loom helped inspire computer programming",
+                "fact_titles": ["HOLES AS INSTRUCTIONS", "ONE CARD, ONE ROW", "A COMPUTER BEFORE COMPUTERS"],
+                "hook": "A loom helped inspire the computer",
                 "hook_image_query": "Jacquard loom antique textile weaving machine full view",
                 "visual_anchor": "Jacquard",
                 "facts": [
-                    ("Cards controlled which threads rose.", "Jacquard punched cards close up loom thread selection"),
-                    ("Each card encoded one row.", "Jacquard woven silk pattern punched cards textile close up"),
-                    ("Babbage used cards for computing.", "Charles Babbage Analytical Engine punched cards museum"),
+                    ("Holes in cards lifted selected threads.", "Jacquard punched cards close up loom thread selection"),
+                    ("One card set the pattern for one row.", "Jacquard woven silk pattern punched cards textile close up"),
+                    ("Babbage proposed cards for his Analytical Engine.", "Charles Babbage Analytical Engine punched cards museum"),
                 ],
                 "source_name": "Smithsonian National Museum of American History",
                 "url": "https://www.si.edu/spotlight/punch-cards/punch-cards-before-tabulating-machines",
@@ -187,7 +188,16 @@ def build_editorial_output(topic_id: str, run_number: int, outro: str, trends: d
         raise ValueError(f"Unknown editorial topic: {topic_id}")
     topic = EDITORIAL_TOPICS[topic_id]
     stories = topic["stories"]
-    story = stories[(max(1, int(run_number)) - 1) % len(stories)]
+    story_override = os.getenv("EDITORIAL_STORY_OVERRIDE", "").strip()
+    if story_override:
+        story = next(
+            (item for item in stories if item.get("id") == story_override or item.get("title") == story_override),
+            None,
+        )
+        if story is None:
+            raise ValueError(f"Unknown editorial story override: {story_override}")
+    else:
+        story = stories[(max(1, int(run_number)) - 1) % len(stories)]
     facts = story["facts"]
     # Allocate screen time to narration plus a short visual-reading buffer.
     # Avoid padding concise fact stories to 30 seconds with static holds.
