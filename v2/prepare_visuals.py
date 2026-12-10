@@ -546,32 +546,27 @@ def patch_renderer() -> None:
 
     code = source.read_text(encoding="utf-8")
     code = code.replace("opacity: 0.66", "opacity: 0.40", 1)
-    # Match the body JSX structurally rather than requiring an exact Words prop list:
-    # patch_renderer.py may add maxWidth or other safe presentation props first.
-    body_pattern = re.compile(
-        r'(?P<indent>^[ \\t]*)\\{l\\.blocks\\.body \\? \\(\\n'
-        r'(?P<block>.*?\\n[ \\t]*\\) : null\\})',
-        re.MULTILINE | re.DOTALL,
-    )
-    comparison_block = """{body_block}
-{indent}{{scene.comparison ? (
-{indent}  <div style={{{{ marginTop: 42, width: "100%", maxWidth: 620 }}}}>
-{indent}    <div style={{{{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14, fontFamily: SMALL.family, fontSize: 30, fontWeight: 700, color: theme.fg, letterSpacing: "0.02em" }}}}>
-{indent}      <span>{{scene.comparison.label}}</span>
-{indent}      <span style={{{{ color: theme.accent }}}}>{{scene.comparison.valueLabel}}</span>
-{indent}    </div>
-{indent}    <div style={{{{ width: "100%", height: 18, background: "rgba(255,255,255,0.22)", borderRadius: 999, overflow: "hidden" }}}}>
-{indent}      <div style={{{{ height: "100%", width: (interpolate(frame, [0, 20], [0, Math.max(0, Math.min(1, scene.comparison.ratio)) * 100], CLAMP)).toFixed(2) + "%", background: theme.accent, borderRadius: 999 }}}} />
-{indent}    </div>
-{indent}  </div>
-{indent}) : null}}"""
+    # Locate the body block by its stable JSX boundary, not by the full Words props.
+    body_start = code.find("          {l.blocks.body ? (")
+    body_end_marker = "          ) : null}"
+    body_end = code.find(body_end_marker, body_start)
+    if body_start < 0 or body_end < 0:
+        raise SystemExit("Could not safely locate the item body JSX block in upstream Short.tsx.")
+    body_end += len(body_end_marker)
+    comparison_block = """
+          {scene.comparison ? (
+            <div style={{ marginTop: 42, width: "100%", maxWidth: 620 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14, fontFamily: SMALL.family, fontSize: 30, fontWeight: 700, color: theme.fg, letterSpacing: "0.02em" }}>
+                <span>{scene.comparison.label}</span>
+                <span style={{ color: theme.accent }}>{scene.comparison.valueLabel}</span>
+              </div>
+              <div style={{ width: "100%", height: 18, background: "rgba(255,255,255,0.22)", borderRadius: 999, overflow: "hidden" }}>
+                <div style={{ height: "100%", width: (interpolate(frame, [0, 20], [0, Math.max(0, Math.min(1, scene.comparison.ratio)) * 100], CLAMP)).toFixed(2) + "%", background: theme.accent, borderRadius: 999 }} />
+              </div>
+            </div>
+          ) : null}"""
     if "scene.comparison.label" not in code:
-        match = body_pattern.search(code)
-        if not match:
-            raise SystemExit("Could not safely locate the item body JSX block in upstream Short.tsx.")
-        body_block = match.group("block")
-        indent = match.group("indent")
-        code = code[:match.start()] + comparison_block.format(body_block=body_block, indent=indent) + code[match.end():]
+        code = code[:body_end] + comparison_block + code[body_end:]
     # Motion, opening flash and winner SFX are verified by patch_renderer.py before this step.
     # Here we verify only the data comparison overlay and background wash.
     if "scene.comparison.label" not in code or "opacity: 0.40" not in code:
