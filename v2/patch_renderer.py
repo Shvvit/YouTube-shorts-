@@ -106,10 +106,10 @@ def main() -> None:
         words = words.replace("  const size = block.fontSize;", "  const size = block.fontSize;\n  const longestLine = Math.max(1, ...block.lines.map((line) => line.join(' ').length));\n  const fittedSize = maxWidth ? Math.min(size, maxWidth / (longestLine * 0.60)) : size;", 1)
         words = words.replace("        fontSize: size,", "        fontSize: fittedSize,", 1)
         words_path.write_text(words, encoding="utf-8")
-    if "maxWidth={(scene as any).visualLayout === "bottom" ? 850 : 410}" not in source:
+    if 'maxWidth={(scene as any).visualLayout === "bottom" ? 850 : 410}' not in source:
         source = source.replace(
             '<Words block={l.blocks.title} theme={theme} start={tm.textStart} stagger={tm.st} align="left" highlightStyle={hs} />',
-            '<Words block={l.blocks.title} theme={theme} start={tm.textStart} stagger={tm.st} align="left" highlightStyle={hs} maxWidth={410} />',
+            '<Words block={l.blocks.title} theme={theme} start={tm.textStart} stagger={tm.st} align="left" highlightStyle={hs} maxWidth={(scene as any).visualLayout === "bottom" ? 850 : 410} />',
             1,
         )
         source = source.replace(
