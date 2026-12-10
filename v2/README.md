@@ -37,3 +37,11 @@ Draft-only: never uploads or publishes. Inspect research/review.md and research/
 - A ranking must have exactly five entries and a descending numeric order.
 - Renderer warnings stop the MP4 render; no force-render bypass is used.
 - Every output is a draft. Verify source links, methodology and year before publication.
+
+
+## Visual and retention quality rules
+
+- Editorial animal and invention scenes use multi-word visual anchors (for example, "wood frog" and "Antikythera mechanism"). Every word in a multi-word anchor must appear in the indexed image metadata; generic subject overlap is not enough.
+- The visual pipeline rejects missing or weakly matched assets instead of rendering unrelated filler imagery.
+- The renderer's single enhancement pass applies a subtle moving-photo treatment, an opening hook flash, animated comparison bars, and an impact cue before the number-one reveal.
+- Ranking narration supports explicit `[PAUSE:500]` markers. The voiceover stage turns these markers into real 500 ms of silence for both Kokoro and Piper, rather than asking the TTS engine to interpret punctuation.
