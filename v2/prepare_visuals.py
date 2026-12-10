@@ -447,16 +447,6 @@ def patch_renderer() -> None:
         or "Number(scene.rank) === 1" not in code
     ):
         raise SystemExit("Renderer enhancement verification failed; refusing to render with a partial patch.")
-    # Motion, opening flash and winner SFX are applied once by patch_renderer.py in the workflow.
-    # This step only adds the data comparison overlay and reduces background wash.
-    if (
-        "scene.comparison.label" not in code
-        or "opacity: 0.40" not in code
-        or "const drift =" not in code
-        or 'background: "#ffffff"' not in code
-        or "Number(scene.rank) === 1" not in code
-    ):
-        raise SystemExit("Renderer enhancement verification failed; refusing to render with a partial patch.")
     source.write_text(code, encoding="utf-8")
     print("Renderer enhanced: brighter moving photos and animated data comparison bars.")
 
