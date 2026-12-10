@@ -1,6 +1,6 @@
 import unittest
 
-from prepare_visuals import MIN_RELEVANCE_SCORE, fallback_anchor, image_query_variants, is_near_duplicate_title, score_match
+from prepare_visuals import MIN_RELEVANCE_SCORE, choose_visual_layout, fallback_anchor, image_query_variants, is_near_duplicate_title, score_match
 
 
 class VisualSearchTests(unittest.TestCase):
@@ -243,6 +243,19 @@ class VisualSearchTests(unittest.TestCase):
         strong = score_match("wind turbines solar panels renewable energy", "wind turbines solar panels renewable energy farm", [], "")
         self.assertLess(weak, MIN_RELEVANCE_SCORE)
         self.assertGreaterEqual(strong, MIN_RELEVANCE_SCORE)
+
+
+    def test_layout_hides_photo_when_copy_is_too_dense(self):
+        scene = {"title": "A long fact", "text": "x" * 150, "image": "assets/example.jpg"}
+        self.assertEqual(choose_visual_layout(scene, 2), "none")
+
+    def test_layout_hides_photo_when_no_asset_exists(self):
+        scene = {"title": "Short fact", "text": "A concise explanation."}
+        self.assertEqual(choose_visual_layout(scene, 1), "none")
+
+    def test_longer_copy_uses_bottom_composition(self):
+        scene = {"title": "Long fact", "text": "x" * 90, "image": "assets/example.jpg"}
+        self.assertEqual(choose_visual_layout(scene, 3), "bottom")
 
 
 if __name__ == "__main__":
