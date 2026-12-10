@@ -100,10 +100,10 @@ def assess_image_quality(image_bytes: bytes) -> dict:
             contrast = float(stats.stddev[0])
             edge_detail = float(edges.stddev[0])
             accepted = (
-                min(width, height) >= 640
+                min(width, height) >= 720
                 and 28.0 <= brightness <= 245.0
                 and contrast >= 24.0
-                and edge_detail >= 5.0
+                and edge_detail >= 6.5
             )
             return {
                 "ok": accepted, "width": width, "height": height,
@@ -116,7 +116,7 @@ def assess_image_quality(image_bytes: bytes) -> dict:
         return {"ok": False, "reason": "unreadable_image"}
 
 
-def quality_checked_candidate(candidates: list[dict], limit: int = 8) -> dict | None:
+def quality_checked_candidate(candidates: list[dict], limit: int = 20) -> dict | None:
     """Choose the best relevant candidate that also passes a real pixel-quality check."""
     for item in sorted(candidates, key=lambda candidate: candidate["score"], reverse=True)[:limit]:
         try:
@@ -258,13 +258,16 @@ def image_query_variants(query: str, anchor: str = "") -> list[str]:
             "Rana sylvatica wood frog complete amphibian body",
         ]),
         (("tardigrade",), [
-            "tardigrade",
-            "tardigrade microscope",
-            "tardigrade scanning electron microscope",
-            "tardigrade SEM micrograph",
-            "water bear microscope",
-            "Hypsibius dujardini tardigrade",
+            "tardigrade scanning electron micrograph",
+            "water bear SEM micrograph",
+            "tardigrade under microscope macro",
+            "tardigrade moss micrograph",
+            "Hypsibius dujardini microscope",
             "Milnesium tardigradum microscope",
+            "tardigrade cryptobiosis micrograph",
+            "tardigrade space experiment exposure",
+            "water bear rehydration microscope",
+            "tardigrade active crawling microscope",
         ]),
         (("pistol shrimp",), ["pistol shrimp", "snapping shrimp"]),
         (("antikythera",), [
