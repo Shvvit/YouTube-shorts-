@@ -131,14 +131,16 @@ def main() -> None:
         voice_engine = "Piper Amy fallback"
     video_seconds = probe_duration(VIDEO)
     voice_seconds = probe_duration(VOICE)
-    # Fit the complete narration to the rendered timeline instead of failing
-    # when Piper is a little slower than the video. Keep the speed change subtle.
-    target_voice_seconds = max(1.0, video_seconds - 0.35)
-    tempo = max(1.0, voice_seconds / target_voice_seconds)
-    if tempo > 1.15:
+    # Scene durations are derived from narration length. Permit only a small
+    # final timing correction in either direction; never let audio end far before
+    # the last slide or accelerate speech to force a bad timeline to fit.
+    target_voice_seconds = max(1.0, video_seconds - 0.12)
+    tempo = voice_seconds / target_voice_seconds
+    if not 0.92 <= tempo <= 1.08:
         raise SystemExit(
-            f"Voiceover needs {tempo:.2f}x speed to fit {video_seconds:.2f}s video; "
-            "refusing an excessively fast narration. Shorten the script or extend the video."
+            f"Voiceover/timeline mismatch: source audio {voice_seconds:.2f}s, "
+            f"video {video_seconds:.2f}s (required tempo {tempo:.2f}x; allowed 0.92–1.08). "
+            "Adjust scene durations instead of speeding up or stretching the narration."
         )
     voice_filter = f"[0:a]volume=0.28[base];[1:a]atempo={tempo:.4f},volume=1.0[voice];"
     # TTS model output can be much quieter than expected. Normalize the final
