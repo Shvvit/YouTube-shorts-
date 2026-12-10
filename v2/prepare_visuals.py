@@ -256,7 +256,15 @@ def image_query_variants(query: str, anchor: str = "") -> list[str]:
             "wood frog Rana sylvatica full body wildlife photograph",
             "Rana sylvatica wood frog complete amphibian body",
         ]),
-        (("tardigrade",), ["tardigrade water bear", "water bear microscope"]),
+        (("tardigrade",), [
+            "tardigrade",
+            "tardigrade microscope",
+            "tardigrade scanning electron microscope",
+            "tardigrade SEM micrograph",
+            "water bear microscope",
+            "Hypsibius dujardini tardigrade",
+            "Milnesium tardigradum microscope",
+        ]),
         (("pistol shrimp",), ["pistol shrimp", "snapping shrimp"]),
         (("antikythera",), [
             "Antikythera mechanism",
@@ -477,6 +485,7 @@ def main() -> None:
     attributions = []
     assigned = 0
     hook_asset = None
+    hook_anchor = str(scenes[0].get("visual_anchor") or "") if scenes else ""
     asset_cache: dict[str, dict] = {}
     anchor_cache: dict[str, dict] = {}
     used_source_urls: set[str] = set()
@@ -543,6 +552,17 @@ def main() -> None:
             print(f"Image {index}: reusing verified same-subject visual for {anchor}")
             continue
         if not item:
+            if hook_asset and anchor and anchor == hook_anchor:
+                scene["image"] = hook_asset
+                assigned += 1
+                attributions.append({
+                    "scene": index, "query": query, "reused": True,
+                    "visual_subject": scene.get("visual_subject", ""),
+                    "visual_anchor": anchor, "file": hook_asset,
+                    "note": "Reuses the verified same-subject hero image because no distinct licensed image passed relevance and quality checks.",
+                })
+                print(f"WARN: scene {index} reuses the verified hero image for the same subject.")
+                continue
             print(f"ERROR: no strongly matched licensed image for scene {index}: {query}")
             continue
         try:
