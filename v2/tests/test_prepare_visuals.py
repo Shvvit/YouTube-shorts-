@@ -114,6 +114,12 @@ class VisualSearchTests(unittest.TestCase):
         self.assertEqual(weak, 0)
         self.assertGreaterEqual(strong, MIN_RELEVANCE_SCORE)
 
+    def test_wood_frog_search_rejects_tadpoles_and_accepts_adults(self):
+        tadpole = score_match("wood frog", "Wood frog tadpole", [], "", "wood frog")
+        adult = score_match("wood frog", "Adult wood frog in winter", [], "", "wood frog")
+        self.assertEqual(tadpole, 0)
+        self.assertGreaterEqual(adult, MIN_RELEVANCE_SCORE)
+
     def test_tardigrade_catalog_synonym_is_a_valid_exact_subject(self):
         score = score_match(
             "tardigrade water bear microscope",
