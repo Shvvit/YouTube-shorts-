@@ -408,8 +408,8 @@ def patch_renderer() -> None:
     code = source.read_text(encoding="utf-8")
     code = code.replace("opacity: 0.66", "opacity: 0.40", 1)
     code = code.replace(
+        "const scale = interpolate(frame, [0, Math.max(1, frames)], [1.08, 1.0], CLAMP);",
         "const scale = 1.055 + 0.035 * Math.sin(frame * 0.075) + 0.018 * Math.sin(frame * 0.19);",
-        "const scale = interpolate(frame, [0, Math.max(1, frames)], [1.14, 1.02], CLAMP);",
         1,
     )
     body_block = '''          {l.blocks.body ? (
@@ -437,7 +437,25 @@ def patch_renderer() -> None:
         if body_block not in code:
             raise SystemExit("Could not safely locate item body block in upstream Short.tsx.")
         code = code.replace(body_block, comparison_block, 1)
-    if "scene.comparison.label" not in code or "opacity: 0.40" not in code or "[1.14, 1.02]" not in code:
+    hook_marker = """      <AbsoluteFill style={{ transform: `scale(${punch})`, transformOrigin: scene.type === "item" || scene.type === "quote" ? ORIGIN_LEFT : ORIGIN_CENTER }}>
+        {body}
+      </AbsoluteFill>"""
+    hook_flash = """      {scene.type === "hook" ? (
+        <AbsoluteFill style={{ backgroundColor: "#ffffff", opacity: interpolate(frame, [0, 2, 5, 9], [0, 0.72, 0, 0], CLAMP), pointerEvents: "none" }} />
+      ) : null}"""
+    if "backgroundColor: \"#ffffff\"" not in code:
+        if hook_marker not in code:
+            raise SystemExit("Could not safely locate scene body for hook flash patch.")
+        code = code.replace(hook_marker, hook_marker + "\\n" + hook_flash, 1)
+
+    sfx_marker = '    if (tm.markAt != null && tm.markAt + 2 < l.frames) cues.push({ at: l.from + Math.max(0, tm.markAt), file: "pop", vol: 0.5, len: 5 });'
+    sfx_patch = sfx_marker + '\\n    if (scene.type === "item" && scene.rank === 1) cues.push({ at: Math.max(0, l.from - Math.round(0.5 * fps)), file: "hit", vol: 0.7, len: 18 });'
+    if "scene.rank === 1" not in code:
+        if sfx_marker not in code:
+            raise SystemExit("Could not safely locate SFX cue block for winner reveal patch.")
+        code = code.replace(sfx_marker, sfx_patch, 1)
+
+    if "scene.comparison.label" not in code or "opacity: 0.40" not in code or "Math.sin(frame * 0.075)" not in code or "scene.rank === 1" not in code or 'backgroundColor: "#ffffff"' not in code:
         raise SystemExit("Renderer enhancement verification failed; refusing to render with a partial patch.")
     source.write_text(code, encoding="utf-8")
     print("Renderer enhanced: brighter moving photos and animated data comparison bars.")
