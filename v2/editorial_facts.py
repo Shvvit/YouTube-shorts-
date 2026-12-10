@@ -19,7 +19,7 @@ EDITORIAL_TOPICS = {
             {
                 "title": "The frog that freezes solid",
                 "hook": "This frog survives freezing",
-                "visual_anchor": "wood frog",
+                "visual_anchor": "Rana sylvatica",
                 "facts": [
                     ("Its heart stops in winter.", "wood frog Rana sylvatica full body in winter snow forest floor wildlife photograph"),
                     ("Glucose shields cells from ice.", "wood frog Rana sylvatica full amphibian body close up forest leaf litter"),
