@@ -62,13 +62,13 @@ def main() -> None:
         source = source.replace(safe_old, safe_new, 1)
     if 'right: compact ? "48%" : SAFE.right' not in source:
         source = source.replace('      right: SAFE.right,\n      top: SAFE.top,', '      right: compact ? "52%" : SAFE.right,\n      top: SAFE.top,\n      bottom: stacked ? "42%" : undefined,', 1)
-    source = source.replace('<Safe align="left" footer={footer} top>', '<Safe align="left" footer={footer} top compact={scene.visualLayout === "side"} stacked={scene.visualLayout === "bottom"}>', 1)
+    source = source.replace('<Safe align="left" footer={footer} top>', '<Safe align="left" footer={footer} top compact={(scene as any).visualLayout === "side"} stacked={(scene as any).visualLayout === "bottom"}>', 1)
     source = source.replace('{scene.image || !props.background ? <Backdrop theme={theme} src={scene.image} frames={l.frames} seed={seed} /> : null}', '{scene.image || !props.background ? <Backdrop theme={theme} src={scene.type === "item" ? undefined : scene.image} frames={l.frames} seed={seed} /> : null}', 1)
-    panel = '''      {scene.type === "item" && scene.image && scene.visualLayout !== "none" ? (
+    panel = '''      {scene.type === "item" && scene.image && (scene as any).visualLayout !== "none" ? (
         <div
           style={{
             position: "absolute",
-            ...(scene.visualLayout === "bottom"
+            ...((scene as any).visualLayout === "bottom"
               ? { left: "16%", top: "60%", width: "68%", height: "25%" }
               : { right: "6%", top: "27%", width: "39%", height: "43%" }),
             overflow: "hidden",
@@ -89,7 +89,7 @@ def main() -> None:
         if marker not in source:
             raise SystemExit("Could not locate SceneView content layer for photo-panel composition.")
         source = source.replace(marker, panel + marker, 1)
-    required = ['compact?: boolean', 'stacked?: boolean', 'right: compact ? "52%" : SAFE.right', 'scene.visualLayout === "bottom"', 'scene.type === "item" ? undefined : scene.image']
+    required = ['compact?: boolean', 'stacked?: boolean', 'right: compact ? "52%" : SAFE.right', '(scene as any).visualLayout === "bottom"', 'scene.type === "item" ? undefined : scene.image']
     missing = [item for item in required if item not in source]
     if missing:
         raise SystemExit(f"Editorial photo-panel composition incomplete: {missing}")
