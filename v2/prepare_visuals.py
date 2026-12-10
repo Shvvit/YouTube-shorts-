@@ -71,7 +71,7 @@ def score_match(query: str, title: str, tags: list[str], description: str = "", 
     return 4 * len(wanted & title_tokens) + 2 * len(wanted & tag_tokens) + len(wanted & description_tokens)
 
 
-def is_near_duplicate_title(title: str, used_titles: set[str], threshold: float = 0.62) -> bool:
+def is_near_duplicate_title(title: str, used_titles: set[str], threshold: float = 0.40) -> bool:
     """Reject multiple frames from the same photo series, even when URLs differ."""
     current = tokens(title)
     if len(current) < 2:
