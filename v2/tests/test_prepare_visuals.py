@@ -7,7 +7,11 @@ class VisualSearchTests(unittest.TestCase):
     def test_subject_specific_visual_aliases_keep_the_main_object_visible(self):
         frog = image_query_variants("wood frog Rana sylvatica full body in winter snow")
         machine = image_query_variants("Antikythera mechanism complete bronze astronomical computer")
+        self.assertIn("Wood frog", frog)
+        self.assertIn("Wood frog Rana sylvatica", frog)
         self.assertIn("wood frog Rana sylvatica full body wildlife photograph", frog)
+        self.assertIn("Antikythera mechanism", machine)
+        self.assertIn("Antikythera mechanism reconstruction", machine)
         self.assertIn("Antikythera mechanism complete bronze astronomical computer artifact", machine)
 
     def test_russian_federation_has_a_common_name_alias(self):
