@@ -426,6 +426,25 @@ def download_image(item: dict, index: int) -> str:
     return filename
 
 
+def create_visual_variant(source_filename: str, scene_index: int) -> str:
+    """Create a distinct licensed crop when only one exact-subject photo is available."""
+    source_path = ASSETS / source_filename
+    with Image.open(source_path) as original:
+        image = ImageOps.exif_transpose(original).convert("RGB")
+        width, height = image.size
+        scale = 0.78 if scene_index % 2 else 0.68
+        crop_w, crop_h = int(width * scale), int(height * scale)
+        positions = [(0.50, 0.48), (0.38, 0.42), (0.62, 0.56), (0.50, 0.36)]
+        fx, fy = positions[(scene_index - 1) % len(positions)]
+        left = max(0, min(width - crop_w, int((width - crop_w) * fx)))
+        top = max(0, min(height - crop_h, int((height - crop_h) * fy)))
+        crop = image.crop((left, top, left + crop_w, top + crop_h))
+        filename = f"scene-{scene_index:02d}-detail.jpg"
+        crop = ImageOps.fit(crop, (width, height), method=Image.Resampling.LANCZOS)
+        crop.save(ASSETS / filename, quality=92, optimize=True)
+    return filename
+
+
 def patch_renderer() -> None:
     source = ROOT / "renderer" / "src" / "Short.tsx"
     types = ROOT / "renderer" / "src" / "types.ts"
@@ -536,7 +555,8 @@ def main() -> None:
         item = find_image(query, anchor, used_source_urls, used_source_titles)
         if not item and anchor_key in anchor_cache:
             same_subject = anchor_cache[anchor_key]
-            scene["image"] = same_subject["image"]
+            variant_filename = create_visual_variant(same_subject["filename"], index)
+            scene["image"] = f"assets/{variant_filename}"
             assigned += 1
             if scene.get("type") == "hook":
                 hook_asset = scene["image"]
@@ -544,11 +564,11 @@ def main() -> None:
             attributions.append({
                 "scene": index, "query": query, "reused": True,
                 "visual_subject": scene.get("visual_subject", ""),
-                "visual_anchor": anchor, "file": same_subject["filename"],
+                "visual_anchor": anchor, "file": variant_filename,
                 "source": source_item["page_url"], "title": source_item["title"],
                 "license": source_item["license"], "artist": source_item["artist"],
                 "provider": source_item["provider"],
-                "note": "Reuses a previously verified image of the exact same subject because no distinct licensed view passed the quality and relevance gates.",
+                "note": "Uses a distinct crop of the verified exact-subject image because no separate licensed view passed the quality and relevance gates.",
             })
             print(f"Image {index}: reusing verified same-subject visual for {anchor}")
             continue
