@@ -239,6 +239,10 @@ class VisualSearchTests(unittest.TestCase):
         self.assertTrue(is_near_duplicate_title("Pacific Partnership 2022 conducts pediatric care at Solomon Islands National Referral Hospital (7401353).jpg", used))
         self.assertFalse(is_near_duplicate_title("Aerial view of Singapore Marina Bay skyline.jpg", used))
 
+    def test_antikythera_photo_series_variants_are_rejected(self):
+        used = {"The Antikythera Mechanism (3209887483)"}
+        self.assertTrue(is_near_duplicate_title("The Antikythera Mechanism (3209890679)", used))
+
     def test_quality_gate_rejects_nearly_black_image(self):
         from io import BytesIO
         from PIL import Image
