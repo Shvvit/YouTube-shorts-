@@ -78,6 +78,7 @@ class DataFirstTests(unittest.TestCase):
         self.assertEqual([s["rank"] for s in research["sources"]], [1, 2, 3, 4, 5])
         self.assertIn("At number five, Brazil", narration)
         self.assertIn("winner is... Russia", narration)
+        self.assertGreater(next(s for s in items if s["rank"] == 1)["seconds"], next(s for s in items if s["rank"] == 2)["seconds"])
         self.assertIn("Russia is", short["scenes"][0]["text"])
         self.assertTrue(all("comparison" in s for s in items))
         self.assertIn("SHARE OF #1", items[0]["comparison"]["label"])
