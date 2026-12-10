@@ -18,6 +18,7 @@ EDITORIAL_TOPICS = {
         "stories": [
             {
                 "title": "The frog that freezes solid",
+                "fact_titles": ["WINTER FREEZE", "CELL PROTECTION", "SPRING THAW"],
                 "hook": "This frog survives freezing",
                 "visual_anchor": "Rana sylvatica",
                 "facts": [
@@ -30,6 +31,7 @@ EDITORIAL_TOPICS = {
             },
             {
                 "title": "The tiny animal that survives extreme conditions",
+                "fact_titles": ["MOSS-DWELLING ANIMAL", "SLEEPING STATE", "NOT INVINCIBLE"],
                 "hook": "This animal survives a vacuum",
                 "visual_anchor": "tardigrade",
                 "facts": [
@@ -42,6 +44,7 @@ EDITORIAL_TOPICS = {
             },
             {
                 "title": "The shrimp with a shockwave punch",
+                "fact_titles": ["THE SNAP", "BUBBLE SHOCKWAVE", "SONIC COLLAPSE"],
                 "hook": "This shrimp hunts with shockwaves",
                 "visual_anchor": "pistol shrimp",
                 "facts": [
@@ -64,6 +67,7 @@ EDITORIAL_TOPICS = {
         "stories": [
             {
                 "title": "The ancient Greek machine that modelled the sky",
+                "fact_titles": ["SHIPWRECK DISCOVERY", "GEARS OF THE SKY", "ANCIENT PREDICTIONS"],
                 "hook": "Greeks built an ancient computer",
                 "visual_anchor": "Antikythera mechanism",
                 "facts": [
@@ -76,6 +80,7 @@ EDITORIAL_TOPICS = {
             },
             {
                 "title": "The loom that helped inspire computer programming",
+                "fact_titles": ["PUNCH-CARD CONTROL", "WOVEN INSTRUCTIONS", "COMPUTING CONNECTION"],
                 "hook": "A loom helped inspire computing",
                 "visual_anchor": "Jacquard",
                 "facts": [
@@ -88,6 +93,7 @@ EDITORIAL_TOPICS = {
             },
             {
                 "title": "The first powered flight",
+                "fact_titles": ["FIRST FLIGHT", "CONTROLLED POWER", "AVIATION BEGINS"],
                 "hook": "This 1903 machine changed flight",
                 "visual_anchor": "Wright Flyer",
                 "facts": [
@@ -110,6 +116,7 @@ EDITORIAL_TOPICS = {
         "stories": [
             {
                 "title": "The water that refuses to touch a hot pan",
+                "fact_titles": ["DANCING DROPLETS", "VAPOUR CUSHION", "LEIDENFROST EFFECT"],
                 "hook": "Water floats above hot metal",
                 "visual_anchor": "water droplet",
                 "facts": [
@@ -122,6 +129,7 @@ EDITORIAL_TOPICS = {
             },
             {
                 "title": "Why a spinning top refuses to fall",
+                "fact_titles": ["ANGULAR MOMENTUM", "PRECESSION", "SPIN STABILITY"],
                 "hook": "This top resists falling",
                 "visual_anchor": "spinning top",
                 "facts": [
@@ -134,6 +142,7 @@ EDITORIAL_TOPICS = {
             },
             {
                 "title": "The strange fluid that thickens when hit",
+                "fact_titles": ["MIX THE FLUID", "PRESSURE RESPONSE", "IMPACT STIFFENING"],
                 "hook": "This liquid hardens when struck",
                 "visual_anchor": "oobleck",
                 "facts": [
@@ -188,11 +197,12 @@ def build_editorial_output(topic_id: str, run_number: int, outro: str, trends: d
         scenes.append({
             "type": "item",
             "rank": index,
-            "title": story["title"] if index == 1 else f"Fact {index}",
+            "title": story.get("fact_titles", [])[index - 1] if story.get("fact_titles") else story["title"],
             "text": fact,
             "seconds": scene_durations[index],
             "visual_subject": fact,
             "visual_anchor": story.get("visual_anchor", ""),
+            "visual_variant": index,
             "image_query": image_query,
         })
         narration.append(fact)
