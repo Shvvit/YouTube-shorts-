@@ -100,7 +100,7 @@ def assess_image_quality(image_bytes: bytes) -> dict:
             contrast = float(stats.stddev[0])
             edge_detail = float(edges.stddev[0])
             accepted = (
-                min(width, height) >= 720
+                min(width, height) >= 640
                 and 28.0 <= brightness <= 245.0
                 and contrast >= 24.0
                 and edge_detail >= 6.5
@@ -215,7 +215,7 @@ def find_commons_image(query: str, anchor: str = "", exclude_urls: set[str] | No
             continue
         if info.get("mime") not in ("image/jpeg", "image/png", "image/webp"):
             continue
-        if min(int(info.get("width") or 0), int(info.get("height") or 0)) < 720:
+        if min(int(info.get("width") or 0), int(info.get("height") or 0)) < 640:
             continue
         title = page.get("title", "")
         if re.search(r"\b(logo|icon|clipart|vector|illustration|diagram|poster)\b", title, re.I):
@@ -293,7 +293,15 @@ def image_query_variants(query: str, anchor: str = "") -> list[str]:
             "Antikythera mechanism gears x ray reconstruction",
         ]),
         (("jacquard",), ["Jacquard loom", "Jacquard weaving loom"]),
-        (("wright flyer",), ["Wright Flyer", "Wright brothers airplane"]),
+        (("wright flyer",), [
+            "Wright Flyer",
+            "Wright brothers airplane",
+            "Wright brothers first flight 1903 Kitty Hawk aircraft",
+            "1903 Wright Flyer original photograph",
+            "Wright brothers 1903 airplane in flight",
+            "Wright Flyer Smithsonian museum aircraft",
+            "Wright brothers aircraft historical photograph",
+        ]),
         (("leidenfrost",), ["Leidenfrost effect", "Leidenfrost droplet"]),
         (("gyroscope",), ["gyroscope", "gyroscope precession"]),
         (("oobleck",), ["oobleck", "non Newtonian fluid"]),
