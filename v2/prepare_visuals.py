@@ -426,6 +426,28 @@ def download_image(item: dict, index: int) -> str:
     return filename
 
 
+def choose_visual_layout(scene: dict, scene_index: int, previous_layout: str | None = None) -> str:
+    """Choose a readable composition while deliberately varying consecutive item scenes."""
+    copy = " ".join((str(scene.get("title") or ""), str(scene.get("text") or ""))).strip()
+    if not scene.get("image") or len(copy) > 145:
+        return "none"
+    image_path = ROOT / str(scene["image"])
+    try:
+        with Image.open(image_path) as image:
+            width, height = image.size
+        landscape = width / max(1, height) >= 1.22
+    except (OSError, ValueError):
+        landscape = False
+    if len(copy) > 82:
+        return "bottom"
+    preferred = "bottom" if landscape else "side"
+    if preferred == previous_layout:
+        preferred = "side" if preferred == "bottom" else "bottom"
+    if len(copy) < 52 and scene_index % 2 == 0 and preferred == "side":
+        preferred = "bottom"
+    return preferred
+
+
 def create_visual_variant(source_filename: str, scene_index: int) -> str:
     """Create a distinct licensed crop when only one exact-subject photo is available."""
     source_path = ASSETS / source_filename
@@ -545,7 +567,7 @@ def main() -> None:
             cached and scene.get("type") == "item" and anchor_key
             and anchor_key in anchor_cache
         )
-        if cached and not duplicate_subject_cache:
+        if cached and scene.get("type") != "item" and not duplicate_subject_cache:
             scene["image"] = cached["image"]
             assigned += 1
             if scene.get("type") == "hook":
@@ -621,20 +643,18 @@ def main() -> None:
             print(f"ERROR: image download failed for scene {index}: {exc}")
         time.sleep(1.0)
 
-    # Select a composition per scene from actual text density and image availability.
-    # Side keeps concise facts readable; bottom gives longer copy its own row;
-    # very dense copy gets no photo panel rather than forcing text over an image.
-    for scene in scenes:
+    # Every item searches for its own licensed photo (the hook may loop at the end).
+    # Prefer different source files; a reframed crop is only a last resort when the
+    # catalog has no second exact-subject photograph.
+    previous_layout = None
+    for scene_index, scene in enumerate(scenes, start=1):
         if scene.get("type") == "item":
-            copy = " ".join((str(scene.get("title") or ""), str(scene.get("text") or ""))).strip()
-            length = len(copy)
-            if not scene.get("image") or length > 145:
-                scene["visualLayout"] = "none"
-            elif length > 82:
-                scene["visualLayout"] = "bottom"
-            else:
-                scene["visualLayout"] = "side"
-            print(f"Scene layout: {scene.get('title', 'item')} -> {scene['visualLayout']} ({length} chars)")
+            scene["visualLayout"] = choose_visual_layout(scene, scene_index, previous_layout)
+            previous_layout = scene["visualLayout"]
+            print(f"Scene layout: {scene.get('title', 'item')} -> {scene['visualLayout']}")
+    visual_files = [str(scene.get("image") or "") for scene in scenes if scene.get("image")]
+    if len(visual_files) != len(set(visual_files)):
+        print("WARN: at least one scene reuses an image file; inspect visual_assets.json for crop/source notes.")
     SHORT.write_text(json.dumps(short, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (RESEARCH / "visual_assets.json").write_text(json.dumps(attributions, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Visual assets ready: {assigned}/{len(scenes)} scenes have licensed photos.")
