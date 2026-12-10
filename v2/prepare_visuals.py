@@ -52,6 +52,7 @@ def score_match(query: str, title: str, tags: list[str], description: str = "", 
     anchor_key = " ".join(anchor.casefold().split())
     anchor_aliases = {
         "rana sylvatica": [("rana", "sylvatica"), ("lithobates", "sylvaticus"), ("wood", "frog")],
+        "wood frog": [("wood", "frog")],
         "antikythera mechanism": [("antikythera", "mechanism", "reconstruction"), ("antikythera", "mechanism", "replica"), ("antikythera", "mechanism", "model")],
         "tardigrade": [("tardigrade",), ("water", "bear")],
         "pistol shrimp": [("pistol", "shrimp"), ("snapping", "shrimp")],
@@ -59,7 +60,7 @@ def score_match(query: str, title: str, tags: list[str], description: str = "", 
         "water droplet": [("water", "droplet"), ("leidenfrost",)],
         "spinning top": [("spinning", "top"), ("gyroscope",)],
     }
-    if anchor_key == "rana sylvatica" and ({"australian", "tadpole", "metamorph", "larva", "larvae", "egg"} & title_tokens):
+    if anchor_key in {"wood frog", "rana sylvatica"} and ({"australian", "tadpole", "metamorph", "larva", "larvae", "egg"} & title_tokens):
         return 0
     if anchor_key in anchor_aliases:
         if not any(set(alias).issubset(available) for alias in anchor_aliases[anchor_key]):
