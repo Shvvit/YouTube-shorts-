@@ -59,6 +59,8 @@ def score_match(query: str, title: str, tags: list[str], description: str = "", 
         "water droplet": [("water", "droplet"), ("leidenfrost",)],
         "spinning top": [("spinning", "top"), ("gyroscope",)],
     }
+    if anchor_key == "wood frog" and {"tadpole", "metamorph", "larva", "larvae", "egg"} & title_tokens:
+        return 0
     if anchor_key in anchor_aliases:
         if not any(set(alias).issubset(available) for alias in anchor_aliases[anchor_key]):
             return 0
@@ -245,6 +247,10 @@ def image_query_variants(query: str, anchor: str = "") -> list[str]:
     topic_aliases = [
         (("wood frog",), [
             "Wood frog",
+            "adult wood frog",
+            "adult Rana sylvatica",
+            "wood frog adult full body",
+            "wood frog adult in snow",
             "Wood frog Rana sylvatica",
             "Rana sylvatica wood frog",
             "wood frog Rana sylvatica full body wildlife photograph",
