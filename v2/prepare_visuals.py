@@ -699,6 +699,24 @@ def main() -> None:
         )
     SHORT.write_text(json.dumps(short, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (RESEARCH / "visual_assets.json").write_text(json.dumps(attributions, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    # Include creator, source page and license in the actual YouTube description.
+    credit_lines = [
+        f"- {asset.get('title', 'Untitled image')} — {asset.get('artist', 'Unknown creator')} — "
+        f"{asset.get('license', 'License not stated')} — {asset.get('source', '')}"
+        for asset in attributions
+    ]
+    description_path = RESEARCH / "description.txt"
+    if description_path.exists() and credit_lines:
+        description = description_path.read_text(encoding="utf-8").rstrip()
+        if "Visual credits (reuse licenses):" not in description:
+            description += "\n\nVisual credits (reuse licenses):\n" + "\n".join(credit_lines) + "\n"
+            description_path.write_text(description, encoding="utf-8")
+    review_path = RESEARCH / "review.md"
+    if review_path.exists() and credit_lines:
+        review = review_path.read_text(encoding="utf-8").rstrip()
+        if "## Visual credits" not in review:
+            review += "\n\n## Visual credits\n\n" + "\n".join(credit_lines) + "\n"
+            review_path.write_text(review, encoding="utf-8")
     required_visuals = sum(
         1 for scene in scenes
         if scene.get("type") != "end" or scene.get("reuse_hook_visual") or scene.get("image_query")
