@@ -400,5 +400,22 @@ class VisualSearchTests(unittest.TestCase):
             "pistol shrimp",
         ), 8)
 
+    def test_visual_reuse_limit_rejects_repeated_crops(self):
+        from prepare_visuals import validate_reused_visual_count
+
+        assets = [
+            {"scene": 2, "reused": True, "note": "Distinct reframed crop of a verified image"},
+            {"scene": 3, "reused": True, "note": "Distinct reframed crop of a verified image"},
+        ]
+        with self.assertRaises(SystemExit):
+            validate_reused_visual_count(assets, maximum=1)
+
+    def test_visual_reuse_limit_allows_one_crop(self):
+        from prepare_visuals import validate_reused_visual_count
+
+        validate_reused_visual_count([
+            {"scene": 2, "reused": True, "note": "Distinct reframed crop of a verified image"},
+        ], maximum=1)
+
 if __name__ == "__main__":
     unittest.main()
