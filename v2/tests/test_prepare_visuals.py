@@ -433,5 +433,34 @@ class VisualSearchTests(unittest.TestCase):
         self.assertIn("gyroscope precession tabletop physics experiment", gyro)
 
 
+    def test_openverse_returns_a_verified_matching_candidate(self):
+        from prepare_visuals import find_openverse_image
+
+        result = {
+            "id": "openverse-shrimp-1",
+            "title": "Alpheus heterochaelis pistol shrimp underwater",
+            "url": "https://images.example/shrimp.jpg",
+            "foreign_landing_url": "https://example.org/shrimp",
+            "license": "by",
+            "license_version": "4.0",
+            "license_url": "https://creativecommons.org/licenses/by/4.0/",
+            "creator": "Photographer",
+            "attribution": "Pistol shrimp photograph",
+            "width": 1600,
+            "height": 1200,
+            "filetype": "jpg",
+            "tags": [{"name": "snapping shrimp"}],
+        }
+        candidate = {"title": result["title"], "url": result["url"]}
+        with patch("prepare_visuals.get_json_with_backoff", return_value={"results": [result]}), \\
+             patch("prepare_visuals.quality_checked_candidate", return_value=candidate) as quality_check:
+            found = find_openverse_image(
+                "pistol shrimp underwater", "pistol shrimp"
+            )
+        self.assertEqual(found, candidate)
+        quality_check.assert_called_once()
+        self.assertEqual(quality_check.call_args.args[0][0]["provider"], "Openverse")
+
+
 if __name__ == "__main__":
     unittest.main()
