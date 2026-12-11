@@ -360,7 +360,16 @@ def image_query_variants(query: str, anchor: str = "") -> list[str]:
             "Wright Flyer Smithsonian museum aircraft",
             "Wright brothers aircraft historical photograph",
         ]),
-        (("leidenfrost",), ["Leidenfrost effect", "Leidenfrost droplet"]),
+        (("leidenfrost",), [
+            "Leidenfrost effect",
+            "Leidenfrost droplet",
+            "water drops on hot metal surface Leidenfrost effect",
+            "water droplet levitating on hot plate experiment",
+            "dancing water droplets hot pan Leidenfrost phenomenon",
+            "Leidenfrost effect hot plate water drops science experiment",
+            "water drops skittering on hot surface",
+            "Leidenfrost effect boiling water droplet macro photography",
+        ]),
         (("gyroscope",), ["gyroscope", "gyroscope precession"]),
         (("oobleck",), ["oobleck", "non Newtonian fluid"]),
         (("earthquake", "seismic"), [
