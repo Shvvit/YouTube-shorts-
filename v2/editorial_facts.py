@@ -25,9 +25,9 @@ EDITORIAL_TOPICS = {
                 "hook_image_query": "adult wood frog Rana sylvatica full body winter forest macro",
                 "visual_anchor": "Rana sylvatica",
                 "facts": [
-                    ("Its heart stops in winter.", "wood frog Rana sylvatica full body in winter snow forest floor wildlife photograph"),
-                    ("Glucose shields cells from ice.", "wood frog Rana sylvatica full amphibian body close up forest leaf litter"),
-                    ("It thaws when temperatures rise.", "wood frog Rana sylvatica full body beside spring pond thawing"),
+                    ("In winter, ice forms around its body.", "adult wood frog Rana sylvatica frozen winter snow wildlife photograph"),
+                    ("Stored glucose helps protect its cells from damage.", "wood frog Rana sylvatica close up winter wildlife photograph"),
+                    ("When spring arrives, its heart starts beating again.", "wood frog Rana sylvatica emerging from winter thaw spring pond"),
                 ],
                 "source_name": "US National Park Service",
                 "url": "https://www.nps.gov/kova/learn/nature/wood-frog.htm",
@@ -39,9 +39,9 @@ EDITORIAL_TOPICS = {
                 "hook_image_query": "tardigrade scanning electron microscope water bear micrograph",
                 "visual_anchor": "tardigrade",
                 "facts": [
-                    ("Dried tardigrades survived space vacuum.", "tardigrade water bear dried anhydrobiosis microscope micrograph"),
-                    ("Some endured unfiltered solar radiation.", "tardigrade space experiment solar radiation exposure microscope"),
-                    ("Some became active after rehydration.", "tardigrade water bear rehydration active microscope close up"),
+                    ("Some tardigrades survived the vacuum of space.", "tardigrade water bear scanning electron microscope micrograph"),
+                    ("Others endured intense unfiltered solar radiation.", "tardigrade space experiment solar radiation exposure microscope research"),
+                    ("After rehydration, surviving animals became active again.", "tardigrade water bear rehydration active microscope close up"),
                 ],
                 "source_name": "Current Biology research study",
                 "url": "https://www.sciencedirect.com/science/article/pii/S0960982208008051",
@@ -53,9 +53,9 @@ EDITORIAL_TOPICS = {
                 "hook_image_query": "pistol shrimp Alpheus underwater close up coral reef",
                 "visual_anchor": "pistol shrimp",
                 "facts": [
-                    ("Claw fires a water jet.", "Alpheus snapping shrimp close up underwater claw"),
-                    ("The jet creates a bubble.", "snapping shrimp cavitation bubble high speed research image"),
-                    ("Bubble collapse stuns nearby prey.", "pistol shrimp underwater prey coral reef macro"),
+                    ("Its oversized claw launches a jet of water.", "Alpheus snapping shrimp oversized claw close up underwater"),
+                    ("That jet forms a rapidly collapsing cavitation bubble.", "snapping shrimp cavitation bubble high speed research image"),
+                    ("Its collapse can stun nearby prey with a shockwave.", "pistol shrimp underwater prey coral reef macro"),
                 ],
                 "source_name": "Science research study",
                 "url": "https://pubmed.ncbi.nlm.nih.gov/11000111/",
@@ -77,9 +77,9 @@ EDITORIAL_TOPICS = {
                 "hook_image_query": "Antikythera mechanism full reconstruction museum display",
                 "visual_anchor": "Antikythera mechanism",
                 "facts": [
-                    ("Divers found it in wreckage.", "Antikythera mechanism shipwreck divers underwater sponge divers archaeology"),
-                    ("Gears tracked stars and eclipses.", "Antikythera mechanism gears x ray tomography internal gear train reconstruction"),
-                    ("It modelled celestial cycles mechanically.", "Antikythera mechanism astronomical calendar front dial planetary cycles reconstruction"),
+                    ("Divers recovered mysterious bronze fragments from a shipwreck.", "Antikythera shipwreck sponge divers underwater archaeology historical photograph"),
+                    ("Its gears modelled celestial cycles with astonishing precision.", "Antikythera mechanism gears x ray tomography internal gear train reconstruction"),
+                    ("The mechanism could predict eclipses and track astronomical events.", "Antikythera mechanism astronomical calendar front dial planetary cycles reconstruction"),
                 ],
                 "source_name": "American Society of Mechanical Engineers (ASME)",
                 "url": "https://www.asme.org/about-asme/engineering-history/landmarks/271-the-antikythera-mechanism",
@@ -106,9 +106,9 @@ EDITORIAL_TOPICS = {
                 "hook_image_query": "Wright brothers 1903 first flight Kitty Hawk historical photograph",
                 "visual_anchor": "Wright Flyer",
                 "facts": [
-                    ("The Wright Flyer first flew.", "Wright Flyer 1903 Smithsonian aircraft"),
-                    ("It achieved controlled powered flight.", "Wright brothers first flight Kitty Hawk historical photo"),
-                    ("It helped launch modern aviation.", "Wright Flyer museum aviation history"),
+                    ("On December 17, 1903, the Wright Flyer took off.", "Wright Flyer 1903 Orville Wright first powered flight Kitty Hawk historical photograph"),
+                    ("It stayed airborne for just twelve seconds.", "Wright Flyer first flight twelve seconds Kitty Hawk archival photograph"),
+                    ("Its control system made repeatable powered flight possible.", "Wright brothers Wright Flyer three axis control system wing warping elevator rudder museum"),
                 ],
                 "source_name": "Smithsonian National Air and Space Museum",
                 "url": "https://airandspace.si.edu/collection-objects/1903-wrightflyer/nasm_A19610048000",
@@ -120,9 +120,9 @@ EDITORIAL_TOPICS = {
                 "hook_image_query": "modern airplane oval passenger window cabin close up",
                 "visual_anchor": "aircraft passenger windows",
                 "facts": [
-                    ("Early Comets had square windows.", "de Havilland Comet 1 square passenger windows historic aircraft exterior"),
-                    ("Sharp corners concentrated structural stress.", "de Havilland Comet fuselage water tank fatigue test window corner"),
-                    ("Rounded edges reduce stress concentrations.", "modern aircraft oval passenger window rounded corner close up"),
+                    ("Early Comet jets used square passenger windows.", "de Havilland Comet 1 square passenger windows historic aircraft exterior"),
+                    ("Cabin pressure concentrated stress around their sharp corners.", "de Havilland Comet fuselage pressure tank fatigue test square window corner"),
+                    ("Rounded windows helped reduce those stress concentrations.", "modern aircraft oval passenger window rounded corner close up"),
                 ],
                 "source_name": "Smithsonian National Air and Space Museum",
                 "url": "https://howthingsfly.si.edu/ask-an-explainer/why-are-pressurized-windows-rounded-corners",
@@ -144,9 +144,9 @@ EDITORIAL_TOPICS = {
                 "hook_image_query": "Leidenfrost effect water droplet hot metal pan close up",
                 "visual_anchor": "water droplet",
                 "facts": [
-                    ("Droplets glide across hot metal.", "Leidenfrost effect water droplet hot metal pan"),
-                    ("Vapour forms beneath each droplet.", "Leidenfrost effect high speed water droplet vapor"),
-                    ("This is the Leidenfrost effect.", "Leidenfrost effect science demonstration close up"),
+                    ("Water droplets can skitter across extremely hot metal.", "Leidenfrost effect water droplet hot metal pan experiment"),
+                    ("A thin layer of vapour forms underneath.", "Leidenfrost effect high speed water droplet vapor hot plate"),
+                    ("That cushion slows heat transfer and keeps them moving.", "Leidenfrost effect science demonstration close up hot surface"),
                 ],
                 "source_name": "Encyclopaedia Britannica",
                 "url": "https://www.nature.com/articles/nature11418",
@@ -158,9 +158,9 @@ EDITORIAL_TOPICS = {
                 "hook_image_query": "spinning top gyroscope demonstration close up",
                 "visual_anchor": "spinning top",
                 "facts": [
-                    ("Spinning tops carry angular momentum.", "spinning top gyroscope physics experiment"),
-                    ("Torque redirects it, causing precession.", "gyroscope precession physics demonstration"),
-                    ("Fast-spinning tops resist falling differently.", "spinning top slow motion close up"),
+                    ("A spinning top stores angular momentum as it rotates.", "spinning top gyroscope physics experiment close up"),
+                    ("Torque redirects its axis, producing a motion called precession.", "gyroscope precession physics demonstration"),
+                    ("That motion helps the spinning top resist falling.", "spinning top slow motion close up"),
                 ],
                 "source_name": "OpenStax University Physics",
                 "url": "https://openstax.org/books/university-physics-volume-1/pages/11-4-precession-of-a-gyroscope",
@@ -172,9 +172,9 @@ EDITORIAL_TOPICS = {
                 "hook_image_query": "oobleck non Newtonian fluid hands experiment",
                 "visual_anchor": "oobleck",
                 "facts": [
-                    ("Mix water with cornstarch.", "oobleck cornstarch water non Newtonian fluid hand"),
-                    ("Pressure makes it resist movement.", "oobleck non Newtonian fluid impact experiment"),
-                    ("It stiffens when struck.", "oobleck running on non Newtonian fluid demonstration"),
+                    ("Mix ordinary cornstarch with water to make oobleck.", "oobleck cornstarch water non Newtonian fluid hand experiment"),
+                    ("Under sudden stress, its particles jam together.", "oobleck non Newtonian fluid impact experiment close up"),
+                    ("That makes the mixture resist a fast impact.", "oobleck running on non Newtonian fluid demonstration"),
                 ],
                 "source_name": "University of Illinois Physics",
                 "url": "https://van.physics.illinois.edu/ask/listing/1130",
@@ -211,9 +211,9 @@ def build_editorial_output(topic_id: str, run_number: int, outro: str, trends: d
     raw_durations = []
     for line, kind in zip(narration_lines, scene_kinds):
         words = len(line.split())
-        buffer = {"hook": 0.55, "item": 1.7, "end": 0.35}[kind]
+        buffer = {"hook": 0.45, "item": 0.55, "end": 0.30}[kind]
         pause = 0.5 if kind == "hook" else 0.0
-        raw_durations.append(buffer + pause + words / 3.25)
+        raw_durations.append(buffer + pause + words / 2.2)
     target_total = sum(raw_durations)
     scene_durations = [round(value, 2) for value in raw_durations]
     # Correct rounding drift so scene boundaries and the total duration agree.
