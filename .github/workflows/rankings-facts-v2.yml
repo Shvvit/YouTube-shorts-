@@ -23,11 +23,11 @@ jobs:
       matrix:
         include:
           - topic_id: animal_survival
-            story_override: "The shrimp with a shockwave punch"
+            story_override: "The tiny animal that survives extreme conditions"
           - topic_id: counterintuitive_physics
-            story_override: "Why a spinning top refuses to fall"
+            story_override: "The strange fluid that thickens when hit"
           - topic_id: forgotten_inventions
-            story_override: "The ancient Greek machine that modelled the sky"
+            story_override: "The loom that helped inspire computer programming"
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
