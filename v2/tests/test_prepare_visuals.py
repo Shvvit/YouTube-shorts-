@@ -452,7 +452,7 @@ class VisualSearchTests(unittest.TestCase):
             "tags": [{"name": "snapping shrimp"}],
         }
         candidate = {"title": result["title"], "url": result["url"]}
-        with patch("prepare_visuals.get_json_with_backoff", return_value={"results": [result]}), \\
+        with patch("prepare_visuals.get_json_with_backoff", return_value={"results": [result]}), \
              patch("prepare_visuals.quality_checked_candidate", return_value=candidate) as quality_check:
             found = find_openverse_image(
                 "pistol shrimp underwater", "pistol shrimp"
