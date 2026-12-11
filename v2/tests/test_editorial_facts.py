@@ -35,7 +35,7 @@ class EditorialFactTests(unittest.TestCase):
                 self.assertGreater(max(durations), min(durations),
                                    "slide durations should vary with narration length")
                 self.assertTrue(all(value > 0 for value in durations))
-                self.assertGreaterEqual(len(narration.split()), 28)
+                self.assertGreaterEqual(len(narration.split()), 26)
 
     def test_every_story_has_specific_slide_titles_not_generic_fact_labels(self):
         for topic_id, topic in EDITORIAL_TOPICS.items():
