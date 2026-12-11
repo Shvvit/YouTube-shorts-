@@ -219,7 +219,6 @@ def find_openverse_image(query: str, anchor: str = "", exclude_urls: set[str] | 
                 payloads.append(result)
     candidates = []
     excluded_pages = exclude_urls or set()
-    excluded_titles = {" ".join(str(value).casefold().split()) for value in (exclude_titles or set())}
     for item in payloads:
         license_name = str(item.get("license", "")).casefold()
         if license_name not in ALLOWED_LICENSES:
@@ -229,7 +228,7 @@ def find_openverse_image(query: str, anchor: str = "", exclude_urls: set[str] | 
         title = str(item.get("title") or "")
         if is_excluded_title(title, exclude_titles):
             continue
-        if re.search(r"\\b(logo|icon|clipart|vector|illustration|diagram|poster)\\b", title, re.I):
+        if re.search(r"\b(logo|icon|clipart|vector|illustration|diagram|poster)\b", title, re.I):
             continue
         tags = [str(tag.get("name", "")) for tag in item.get("tags", []) if isinstance(tag, dict)]
         description = str(item.get("attribution") or "")
@@ -274,7 +273,7 @@ def find_commons_image(query: str, anchor: str = "", exclude_urls: set[str] | No
         title = page.get("title", "")
         if is_excluded_title(title, exclude_titles):
             continue
-        if re.search(r"\\b(logo|icon|clipart|vector|illustration|diagram|poster)\\b", title, re.I):
+        if re.search(r"\b(logo|icon|clipart|vector|illustration|diagram|poster)\b", title, re.I):
             continue
         description = re.sub(r"<[^>]+>", " ", (meta.get("ImageDescription") or {}).get("value", ""))
         tags = [str(x) for x in (page.get("categories") or [])]
