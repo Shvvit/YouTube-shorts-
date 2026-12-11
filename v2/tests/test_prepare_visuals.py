@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import Mock, patch
 
 from prepare_visuals import MIN_RELEVANCE_SCORE, choose_visual_layout, fallback_anchor, image_query_variants, is_near_duplicate_title, score_match
 
@@ -297,6 +298,32 @@ class VisualSearchTests(unittest.TestCase):
     def test_longer_copy_uses_bottom_composition(self):
         scene = {"title": "Long fact", "text": "x" * 90, "image": "assets/example.jpg"}
         self.assertEqual(choose_visual_layout(scene, 3), "bottom")
+
+
+    def test_catalog_lookup_retries_transient_timeout(self):
+        from prepare_visuals import get_json_with_backoff
+
+        good = Mock()
+        good.status_code = 200
+        good.json.return_value = {"results": []}
+        with patch("prepare_visuals.requests.get", side_effect=[__import__("requests").Timeout("timeout"), good]) as request, patch("prepare_visuals.time.sleep"):
+            result = get_json_with_backoff("https://catalog.example/api", {}, attempts=3)
+        self.assertEqual(result, {"results": []})
+        self.assertEqual(request.call_count, 2)
+
+    def test_catalog_lookup_retries_gateway_errors(self):
+        from prepare_visuals import get_json_with_backoff
+
+        gateway = Mock()
+        gateway.status_code = 504
+        gateway.raise_for_status.side_effect = __import__("requests").HTTPError("504")
+        good = Mock()
+        good.status_code = 200
+        good.json.return_value = {"query": {"pages": {}}}
+        with patch("prepare_visuals.requests.get", side_effect=[gateway, good]) as request, patch("prepare_visuals.time.sleep"):
+            result = get_json_with_backoff("https://catalog.example/api", {}, attempts=3)
+        self.assertEqual(result, {"query": {"pages": {}}})
+        self.assertEqual(request.call_count, 2)
 
 
 if __name__ == "__main__":
