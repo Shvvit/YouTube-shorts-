@@ -24,16 +24,7 @@ EDITORIAL_TOPICS = {
                 "hook": "This frog survives freezing",
                 "hook_image_query": "adult wood frog Rana sylvatica full body winter forest macro",
                 "visual_anchor": "Rana sylvatica",
-                "narration_facts": ["Each winter, this frog can freeze almost solid.", "Glucose builds up in its tissues and protects cells.", "When temperatures rise, its body thaws and restarts."],
-                "narration_facts": ["Some tardigrades survived the vacuum of outer space.", "Others endured exposure to unfiltered solar radiation.", "After rehydration, surviving animals became active again."],
-                "narration_facts": ["The shrimp snaps its oversized claw with force.", "A fast water jet creates a cavitation bubble.", "When the bubble collapses, it can stun prey."],
-                "narration_facts": ["Divers recovered the mechanism from an ancient shipwreck.", "Interlocking gears modelled lunar and solar cycles.", "It could predict eclipses using mechanical calculations."],
-                "narration_facts": ["Each punched card selected threads in the loom.", "One card encoded a single row of fabric.", "Babbage later proposed cards for his Analytical Engine."],
-                "narration_facts": ["On December 17, 1903, the Flyer made history.", "Orville Wright's first flight lasted just twelve seconds.", "Its controls helped make powered flight repeatable."],
-                "narration_facts": ["Early Comet aircraft had square passenger windows.", "Repeated cabin pressure stressed their sharp corners.", "Rounded designs reduced dangerous stress concentrations."],
-                "narration_facts": ["Water droplets can skate across extremely hot metal.", "A thin vapor layer forms beneath each droplet.", "That vapor cushion slows heat transfer dramatically."],
-                "narration_facts": ["A spinning top stores angular momentum as it rotates.", "External torque redirects its axis, causing precession.", "That motion helps the top remain upright."],
-                "narration_facts": ["Mix cornstarch and water to create oobleck.", "Under sudden stress, its particles jam together.", "The mixture stiffens and resists a fast impact."]],
+                "narration_facts": ["Each winter, this frog can freeze almost solid.","Glucose builds up in its tissues and protects cells.","When temperatures rise, its body thaws and restarts."],
                 "facts": [
                     ("Freezes through winter", "adult wood frog Rana sylvatica frozen winter snow wildlife photograph"),
                     ("Glucose protects cells", "wood frog Rana sylvatica close up winter wildlife photograph"),
@@ -48,6 +39,7 @@ EDITORIAL_TOPICS = {
                 "hook": "This tiny animal survived space vacuum",
                 "hook_image_query": "tardigrade scanning electron microscope water bear micrograph",
                 "visual_anchor": "tardigrade",
+                "narration_facts": ["Some tardigrades survived the vacuum of outer space.","Others endured exposure to unfiltered solar radiation.","After rehydration, surviving animals became active again."],
                 "facts": [
                     ("Survives space vacuum", "tardigrade water bear scanning electron microscope micrograph"),
                     ("Withstands solar radiation", "tardigrade space experiment solar radiation exposure microscope research"),
@@ -62,6 +54,7 @@ EDITORIAL_TOPICS = {
                 "hook": "This shrimp hunts with shockwaves",
                 "hook_image_query": "pistol shrimp Alpheus underwater close up coral reef",
                 "visual_anchor": "pistol shrimp",
+                "narration_facts": ["The shrimp snaps its oversized claw with force.","A fast water jet creates a cavitation bubble.","When the bubble collapses, it can stun prey."],
                 "facts": [
                     ("Claw fires a jet", "Alpheus snapping shrimp oversized claw close up underwater"),
                     ("Cavitation bubble forms", "snapping shrimp cavitation bubble high speed research image"),
@@ -86,6 +79,7 @@ EDITORIAL_TOPICS = {
                 "hook": "Greeks built an ancient computer",
                 "hook_image_query": "Antikythera mechanism full reconstruction museum display",
                 "visual_anchor": "Antikythera mechanism",
+                "narration_facts": ["Divers recovered the mechanism from an ancient shipwreck.","Interlocking gears modelled lunar and solar cycles.","It could predict eclipses using mechanical calculations."],
                 "facts": [
                     ("Found in shipwreck", "Antikythera shipwreck sponge divers underwater archaeology historical photograph"),
                     ("Gears modelled the sky", "Antikythera mechanism gears x ray tomography internal gear train reconstruction"),
@@ -101,6 +95,7 @@ EDITORIAL_TOPICS = {
                 "hook": "A loom helped inspire the computer",
                 "hook_image_query": "Jacquard loom antique textile weaving machine full view",
                 "visual_anchor": "Jacquard",
+                "narration_facts": ["Each punched card selected threads in the loom.","One card encoded a single row of fabric.","Babbage later proposed cards for his Analytical Engine."],
                 "facts": [
                     ("Holes in cards lifted selected threads.", "Jacquard punched cards close up loom thread selection"),
                     ("One card set the pattern for one row.", "Jacquard woven silk pattern punched cards textile close up"),
@@ -115,6 +110,7 @@ EDITORIAL_TOPICS = {
                 "hook": "This 1903 machine changed flight",
                 "hook_image_query": "Wright brothers 1903 first flight Kitty Hawk historical photograph",
                 "visual_anchor": "Wright Flyer",
+                "narration_facts": ["On December 17, 1903, the Flyer made history.","Orville Wright's first flight lasted just twelve seconds.","Its controls helped make powered flight repeatable."],
                 "facts": [
                     ("First powered flight", "Wright Flyer 1903 Orville Wright first powered flight Kitty Hawk historical photograph"),
                     ("Twelve seconds airborne", "Wright Flyer first flight twelve seconds Kitty Hawk archival photograph"),
@@ -129,6 +125,7 @@ EDITORIAL_TOPICS = {
                 "hook": "Airplane windows were not always rounded",
                 "hook_image_query": "modern airplane oval passenger window cabin close up",
                 "visual_anchor": "aircraft passenger windows",
+                "narration_facts": ["Early Comet aircraft had square passenger windows.","Repeated cabin pressure stressed their sharp corners.","Rounded designs reduced dangerous stress concentrations."],
                 "facts": [
                     ("Square passenger windows", "de Havilland Comet 1 square passenger windows historic aircraft exterior"),
                     ("Stress at sharp corners", "de Havilland Comet fuselage pressure tank fatigue test square window corner"),
@@ -153,6 +150,7 @@ EDITORIAL_TOPICS = {
                 "hook": "Water floats above hot metal",
                 "hook_image_query": "Leidenfrost effect water droplet hot metal pan close up",
                 "visual_anchor": "water droplet",
+                "narration_facts": ["Water droplets can skate across extremely hot metal.","A thin vapor layer forms beneath each droplet.","That vapor cushion slows heat transfer dramatically."],
                 "facts": [
                     ("Water skates on hot metal", "Leidenfrost effect water droplet hot metal pan experiment"),
                     ("A hidden vapour cushion", "Leidenfrost effect high speed water droplet vapor hot plate"),
@@ -167,6 +165,7 @@ EDITORIAL_TOPICS = {
                 "hook": "This top resists falling",
                 "hook_image_query": "spinning top gyroscope demonstration close up",
                 "visual_anchor": "spinning top",
+                "narration_facts": ["A spinning top stores angular momentum as it rotates.","External torque redirects its axis, causing precession.","That motion helps the top remain upright."],
                 "facts": [
                     ("Angular momentum", "spinning top gyroscope physics experiment close up"),
                     ("Precession redirects the axis", "gyroscope precession physics demonstration"),
@@ -181,6 +180,7 @@ EDITORIAL_TOPICS = {
                 "hook": "This liquid hardens when struck",
                 "hook_image_query": "oobleck non Newtonian fluid hands experiment",
                 "visual_anchor": "oobleck",
+                "narration_facts": ["Mix cornstarch and water to create oobleck.","Under sudden stress, its particles jam together.","The mixture stiffens and resists a fast impact."],
                 "facts": [
                     ("Mix cornstarch and water", "oobleck cornstarch water non Newtonian fluid hand experiment"),
                     ("Particles jam under pressure", "oobleck non Newtonian fluid impact experiment close up"),
