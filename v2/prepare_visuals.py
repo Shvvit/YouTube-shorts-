@@ -174,6 +174,13 @@ def get_json_with_backoff(url: str, params: dict, attempts: int = 4) -> dict:
     )
 
 
+def is_excluded_title(title: str, used_titles: set[str] | None = None) -> bool:
+    """Reject the exact same source title regardless of case or whitespace."""
+    normalized = " ".join(str(title).casefold().split())
+    excluded = {" ".join(str(value).casefold().split()) for value in (used_titles or set())}
+    return bool(normalized and normalized in excluded)
+
+
 def find_openverse_image(query: str, anchor: str = "", exclude_urls: set[str] | None = None, exclude_titles: set[str] | None = None) -> dict | None:
     common = {
         "license_type": "commercial",
@@ -220,8 +227,7 @@ def find_openverse_image(query: str, anchor: str = "", exclude_urls: set[str] | 
         if min(int(item.get("width") or 0), int(item.get("height") or 0)) < 720:
             continue
         title = str(item.get("title") or "")
-        normalized_title = " ".join(title.casefold().split())
-        if normalized_title in excluded_titles:
+        if is_excluded_title(title, exclude_titles):
             continue
         if re.search(r"\\b(logo|icon|clipart|vector|illustration|diagram|poster)\\b", title, re.I):
             continue
@@ -266,9 +272,7 @@ def find_commons_image(query: str, anchor: str = "", exclude_urls: set[str] | No
         if min(int(info.get("width") or 0), int(info.get("height") or 0)) < 640:
             continue
         title = page.get("title", "")
-        normalized_title = " ".join(str(title).casefold().split())
-        excluded_titles = {" ".join(str(value).casefold().split()) for value in (exclude_titles or set())}
-        if normalized_title in excluded_titles:
+        if is_excluded_title(title, exclude_titles):
             continue
         if re.search(r"\\b(logo|icon|clipart|vector|illustration|diagram|poster)\\b", title, re.I):
             continue
