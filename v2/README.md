@@ -51,5 +51,5 @@ Draft-only: never uploads or publishes. Inspect research/review.md and research/
 
 - The frozen-frog story is anchored to *Rana sylvatica*; Australian wood frogs, tadpoles and larvae are excluded.
 - Antikythera scenes must depict a reconstruction, replica or model of the complete mechanism, not only an unrelated ancient artifact or corroded fragment.
-- If a distinct licensed view cannot pass both subject and image-quality checks, the pipeline may reuse an already verified image for that exact subject. It never substitutes a different subject.
+- Each factual item scene requires its own distinct licensed source image that passes subject and image-quality checks. If no distinct match exists, the workflow stops rather than reusing a duplicate.
 - Ranking narration's `[PAUSE:500]` marker inserts exactly 500 ms of digital silence in Kokoro and Piper paths; a unit test checks the sample count.
