@@ -334,5 +334,13 @@ class VisualSearchTests(unittest.TestCase):
         self.assertIn("dancing water droplets hot pan Leidenfrost phenomenon", variants)
         self.assertIn("Leidenfrost effect hot plate water drops science experiment", variants)
 
+    def test_gyroscope_story_has_multiple_precise_image_searches(self):
+        variants = image_query_variants(
+            "spinning top gyroscope physics experiment close up", "spinning top"
+        )
+        self.assertIn("gyroscope precession tabletop physics experiment", variants)
+        self.assertIn("toy gyroscope spinning demonstration", variants)
+        self.assertIn("spinning top angular momentum experiment", variants)
+
 if __name__ == "__main__":
     unittest.main()
