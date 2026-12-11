@@ -261,6 +261,21 @@ def find_commons_image(query: str, anchor: str = "", exclude_urls: set[str] | No
     return quality_checked_candidate(candidates) if candidates else None
 
 
+def validate_reused_visual_count(attributions: list[dict], maximum: int = 1) -> None:
+    """Reject Shorts that rely on too many reframed copies instead of distinct photos."""
+    reused_crops = [
+        item for item in attributions
+        if item.get("reused") and item.get("note", "").startswith("Distinct reframed crop")
+    ]
+    if len(reused_crops) > maximum:
+        scenes = [str(item.get("scene")) for item in reused_crops]
+        raise SystemExit(
+            f"Too many repeated visual crops ({len(reused_crops)}); "
+            f"maximum allowed is {maximum}. Scenes: {', '.join(scenes)}. "
+            "Find more distinct licensed photographs before rendering."
+        )
+
+
 def image_query_variants(query: str, anchor: str = "") -> list[str]:
     """Small, explicit aliases for names that are indexed differently across open-media catalogs."""
     variants = [query]
@@ -771,6 +786,8 @@ def main() -> None:
             })
         else:
             print(f"ERROR: no hook visual available to reuse for scene {index}.")
+
+    validate_reused_visual_count(attributions, maximum=1)
 
     # Every item searches for its own licensed photo (the hook may loop at the end).
     # Prefer different source files; a reframed crop is only a last resort when the
