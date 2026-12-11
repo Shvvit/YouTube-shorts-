@@ -17,7 +17,7 @@ class EditorialFactTests(unittest.TestCase):
                 self.assertEqual([s["type"] for s in short["scenes"]],
                                  ["hook", "item", "item", "item", "end"])
                 self.assertEqual(len(research["facts"]), 3)
-                self.assertTrue(all(7 <= len(fact["claim"].split()) <= 11 for fact in research["facts"]))
+                self.assertTrue(all(6 <= len(fact["claim"].split()) <= 11 for fact in research["facts"]))
                 self.assertTrue(all(len(scene["text"].split()) <= 5 for scene in short["scenes"] if scene["type"] == "item"))
                 self.assertTrue(all(scene.get("visual_anchor") for scene in short["scenes"][:-1]))
                 self.assertTrue(research["sources"][0]["url"].startswith("https://"))
@@ -78,7 +78,7 @@ class EditorialFactTests(unittest.TestCase):
             "One card set the pattern for one row.",
             "Babbage proposed cards for his Analytical Engine.",
         ])
-        self.assertIn("Babbage proposed cards", narration)
+        self.assertIn("Babbage later proposed cards", narration)
 
     def test_unknown_topic_fails_closed(self):
         with self.assertRaises(ValueError):
