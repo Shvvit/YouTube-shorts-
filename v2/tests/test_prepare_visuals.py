@@ -326,5 +326,13 @@ class VisualSearchTests(unittest.TestCase):
         self.assertEqual(request.call_count, 2)
 
 
+    def test_leidenfrost_visuals_have_distinct_search_aliases(self):
+        variants = image_query_variants(
+            "Leidenfrost effect high speed water droplet vapor", "water droplet"
+        )
+        self.assertIn("water droplet levitating on hot plate experiment", variants)
+        self.assertIn("dancing water droplets hot pan Leidenfrost phenomenon", variants)
+        self.assertIn("Leidenfrost effect hot plate water drops science experiment", variants)
+
 if __name__ == "__main__":
     unittest.main()
