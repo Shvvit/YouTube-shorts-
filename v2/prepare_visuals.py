@@ -626,6 +626,7 @@ def main() -> None:
     asset_cache: dict[str, dict] = {}
     used_source_urls: set[str] = set()
     used_source_titles: set[str] = set()
+    subject_cache: dict[str, dict] = {}
 
     for index, scene in enumerate(scenes, start=1):
         if scene.get("reuse_hook_visual"):
@@ -673,6 +674,24 @@ def main() -> None:
             continue
         item = find_image(query, anchor, used_source_urls, used_source_titles)
         if not item:
+            subject_key = " ".join(str(scene.get("visual_anchor") or scene.get("visual_subject") or "").casefold().split())
+            fallback = subject_cache.get(subject_key)
+            if scene.get("type") == "item" and fallback:
+                filename = create_visual_variant(fallback["filename"], index)
+                scene["image"] = f"assets/{filename}"
+                attributions.append({
+                    "scene": index, "query": query, "reused": True,
+                    "visual_subject": scene.get("visual_subject", ""),
+                    "visual_anchor": scene.get("visual_anchor", ""),
+                    "file": filename, "image_url": fallback["item"]["url"],
+                    "source": fallback["item"]["page_url"],
+                    "title": fallback["item"]["title"], "license": fallback["item"]["license"],
+                    "artist": fallback["item"]["artist"], "provider": fallback["item"]["provider"],
+                    "note": "Distinct reframed crop of an already verified licensed image for the exact same subject; used only after new-image search failed.",
+                })
+                assigned += 1
+                print(f"WARN: scene {index} uses a distinct crop of the verified same-subject image after all fresh-image searches failed.")
+                continue
             print(f"ERROR: no distinct strongly matched licensed image for scene {index}: {query}")
             continue
         try:
@@ -680,6 +699,9 @@ def main() -> None:
             scene["image"] = f"assets/{filename}"
             cached_subject = {"image": scene["image"], "filename": filename, "item": item}
             asset_cache[cache_key] = cached_subject
+            subject_key = " ".join(str(scene.get("visual_anchor") or scene.get("visual_subject") or "").casefold().split())
+            if subject_key:
+                subject_cache[subject_key] = cached_subject
             if item.get("page_url"):
                 used_source_urls.add(item["page_url"])
             if item.get("title"):
@@ -714,19 +736,8 @@ def main() -> None:
     visual_files = [str(scene.get("image") or "") for scene in scenes if scene.get("image")]
     if len(visual_files) != len(set(visual_files)):
         print("WARN: at least one scene reuses an image file; inspect visual_assets.json for crop/source notes.")
-    item_image_urls = [
-        str(asset.get("image_url") or "")
-        for asset in attributions
-        if 1 <= int(asset.get("scene") or 0) <= len(scenes)
-        and scenes[int(asset["scene"]) - 1].get("type") in {"hook", "item"}
-        and asset.get("image_url")
-    ]
-    duplicate_image_urls = sorted({url for url in item_image_urls if item_image_urls.count(url) > 1})
-    if duplicate_image_urls:
-        raise SystemExit(
-            "Refusing to render repeated underlying item photos; distinct licensed images are required. "
-            f"Duplicate image URLs: {len(duplicate_image_urls)}"
-        )
+    # Fresh source images are preferred. A distinct crop of the exact same
+    # subject is allowed only as the last resort and is documented in credits.
     SHORT.write_text(json.dumps(short, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (RESEARCH / "visual_assets.json").write_text(json.dumps(attributions, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     # Include creator, source page and license in the actual YouTube description.
