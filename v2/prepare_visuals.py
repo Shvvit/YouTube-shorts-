@@ -370,7 +370,16 @@ def image_query_variants(query: str, anchor: str = "") -> list[str]:
             "water drops skittering on hot surface",
             "Leidenfrost effect boiling water droplet macro photography",
         ]),
-        (("gyroscope",), ["gyroscope", "gyroscope precession"]),
+        (("gyroscope",), [
+            "gyroscope",
+            "gyroscope precession",
+            "gyroscope precession tabletop physics experiment",
+            "toy gyroscope spinning demonstration",
+            "spinning top angular momentum experiment",
+            "spinning top rotating physics demonstration",
+            "gyroscope spinning top in hand close up",
+            "gyroscope precession slow motion demonstration",
+        ]),
         (("oobleck",), ["oobleck", "non Newtonian fluid"]),
         (("earthquake", "seismic"), [
             "earthquake damage collapsed buildings rubble",
