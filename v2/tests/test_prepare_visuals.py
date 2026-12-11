@@ -417,5 +417,21 @@ class VisualSearchTests(unittest.TestCase):
             {"scene": 2, "reused": True, "note": "Distinct reframed crop of a verified image"},
         ], maximum=1)
 
+    def test_exact_duplicate_titles_are_rejected_case_and_whitespace_insensitively(self):
+        from prepare_visuals import is_excluded_title
+
+        used = {"Bigclaw snapping shrimp"}
+        self.assertTrue(is_excluded_title("  BIGCLAW   snapping shrimp ", used))
+        self.assertFalse(is_excluded_title("Bigclaw snapping shrimp underwater macro", used))
+
+    def test_openverse_tag_search_aliases_cover_pistol_shrimp_and_gyroscope(self):
+        from prepare_visuals import image_query_variants
+
+        shrimp = image_query_variants("pistol shrimp cavitation bubble underwater", "pistol shrimp")
+        gyro = image_query_variants("spinning top refuses to fall gyroscope", "spinning top")
+        self.assertIn("snapping shrimp cavitation bubble high speed", shrimp)
+        self.assertIn("gyroscope precession tabletop physics experiment", gyro)
+
+
 if __name__ == "__main__":
     unittest.main()
