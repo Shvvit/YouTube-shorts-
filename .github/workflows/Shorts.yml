@@ -1,88 +1,16 @@
-name: Generate and upload Short
+name: RETIRED — legacy Roblox Shorts generator
 
+# This workflow is intentionally disabled. Shvvit has moved to realistic,
+# source-backed documentary Shorts. Keep this file only as historical reference.
 on:
-  schedule:
-    - cron: "17 7,13,19 * * *"   # 3 filmy dziennie (UTC), godziny orientacyjne
   workflow_dispatch:
-    inputs:
-      dry_run:
-        description: "Tylko wygeneruj wideo (bez uploadu) i dołącz je jako plik"
-        type: boolean
-        default: true
-      confirm_upload:
-        description: "Wymagane dodatkowe potwierdzenie publikacji filmu"
-        type: boolean
-        default: false
 
 permissions:
-  contents: write
-
-concurrency:
-  group: shorts
-  cancel-in-progress: false
+  contents: read
 
 jobs:
-  make-short:
+  retired:
+    if: \${{ false }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-
-      - name: Restore 3D engine cache
-        uses: actions/cache@v4
-        with:
-          path: |
-            node_modules
-            ~/.cache/ms-playwright
-          key: shorts-3d-${{ runner.os }}-three-0.170.0-playwright-1.48-v1
-
-      - name: Install system deps
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core
-
-      - name: Install Python deps
-        run: pip install -r requirements.txt
-
-      - name: Install 3D engine (three.js + Chromium)
-        run: |
-          npm install three@0.170.0 --no-audit --no-fund
-          python -m playwright install --with-deps chromium
-
-      - name: Generate (and upload) Short
-        env:
-          GROQ_TOPICS_KEY: ${{ secrets.GROQ_TOPICS_KEY }}
-          GROQ_SCRIPT_KEY: ${{ secrets.GROQ_SCRIPT_KEY }}
-          GROQ_VISUALS_KEY: ${{ secrets.GROQ_VISUALS_KEY }}
-          GROQ_REVIEW_KEY: ${{ secrets.GROQ_REVIEW_KEY }}
-          LLM_PROVIDER: groq
-          LLM_MODEL: ${{ vars.LLM_MODEL || '' }}
-          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
-          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
-          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
-          DRY_RUN: ${{ github.event_name == 'schedule' && '1' || ((github.event_name == 'workflow_dispatch' && (!inputs.confirm_upload || inputs.dry_run)) && '1' || '0') }}
-          LANGUAGE: ${{ vars.LANGUAGE || 'en' }}
-          PRIVACY_STATUS: ${{ vars.PRIVACY_STATUS || 'public' }}
-        run: python main.py
-
-      - name: Save dry-run video
-        if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.dry_run || !inputs.confirm_upload)) }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: short-preview
-          path: out/*.mp4
-          retention-days: 3
-
-      - name: Commit used topics
-        if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.confirm_upload && !inputs.dry_run) }}
-        run: |
-          git config user.name "shorts-bot"
-          git config user.email "shorts-bot@users.noreply.github.com"
-          git add used_topics.json
-          git diff --cached --quiet || (git commit -m "Update used topics" && git push)
-          
+      - run: echo "Legacy Roblox-style video generation is retired."
