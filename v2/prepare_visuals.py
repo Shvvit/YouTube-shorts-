@@ -199,7 +199,7 @@ def find_openverse_image(query: str, anchor: str = "", exclude_urls: set[str] | 
         match_score = score_match(query, title, tags, description, anchor)
         image_url = item.get("url")
         page_url = item.get("foreign_landing_url") or item.get("detail_url") or ""
-        if image_url and page_url not in (exclude_urls or set()) and not is_near_duplicate_title(title, exclude_titles or set()) and match_score >= MIN_RELEVANCE_SCORE:
+        if image_url and page_url not in (exclude_urls or set()) and match_score >= MIN_RELEVANCE_SCORE:
             candidates.append({
                 "provider": "Openverse",
                 "title": title,
@@ -245,7 +245,7 @@ def find_commons_image(query: str, anchor: str = "", exclude_urls: set[str] | No
         match_score = score_match(query, title, tags, description, anchor)
         page_url = "https://commons.wikimedia.org/wiki/" + quote(title.replace(" ", "_"))
         thumb = info.get("thumburl") or info.get("url")
-        if thumb and page_url not in (exclude_urls or set()) and not is_near_duplicate_title(title, exclude_titles or set()) and match_score >= MIN_RELEVANCE_SCORE:
+        if thumb and page_url not in (exclude_urls or set()) and match_score >= MIN_RELEVANCE_SCORE:
             candidates.append({
                 "provider": "Wikimedia Commons",
                 "title": title,
