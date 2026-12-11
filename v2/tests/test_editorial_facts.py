@@ -17,7 +17,7 @@ class EditorialFactTests(unittest.TestCase):
                 self.assertEqual([s["type"] for s in short["scenes"]],
                                  ["hook", "item", "item", "item", "end"])
                 self.assertEqual(len(research["facts"]), 3)
-                self.assertTrue(all(6 <= len(fact["claim"].split()) <= 12 for fact in research["facts"]))
+                self.assertTrue(all(6 <= len(fact["claim"].split()) <= 7 for fact in research["facts"]))
                 self.assertTrue(all(scene.get("visual_anchor") for scene in short["scenes"][:-1]))
                 self.assertTrue(research["sources"][0]["url"].startswith("https://"))
                 self.assertTrue(all(
