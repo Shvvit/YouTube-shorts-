@@ -1,4 +1,7 @@
 import unittest
+import tempfile
+from pathlib import Path
+from unittest.mock import patch
 from unittest.mock import Mock, patch
 
 from prepare_visuals import MIN_RELEVANCE_SCORE, choose_visual_layout, fallback_anchor, image_query_variants, is_near_duplicate_title, score_match
@@ -341,6 +344,25 @@ class VisualSearchTests(unittest.TestCase):
         self.assertIn("gyroscope precession tabletop physics experiment", variants)
         self.assertIn("toy gyroscope spinning demonstration", variants)
         self.assertIn("spinning top angular momentum experiment", variants)
+
+    def test_same_subject_fallback_creates_a_distinct_crop_file(self):
+        from PIL import Image, ImageDraw
+        from prepare_visuals import create_visual_variant
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "source.jpg"
+            image = Image.new("RGB", (1200, 900), "white")
+            draw = ImageDraw.Draw(image)
+            draw.rectangle((100, 100, 500, 700), fill="navy")
+            draw.rectangle((650, 200, 1100, 800), fill="orange")
+            image.save(source, format="JPEG")
+            with patch("prepare_visuals.ASSETS", root):
+                variant = create_visual_variant("source.jpg", 2)
+            self.assertTrue((root / variant).is_file())
+            self.assertNotEqual(variant, "source.jpg")
+            with Image.open(root / variant) as crop:
+                self.assertEqual(crop.size, (1200, 900))
 
 if __name__ == "__main__":
     unittest.main()
