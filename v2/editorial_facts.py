@@ -213,7 +213,8 @@ def build_editorial_output(topic_id: str, run_number: int, outro: str, trends: d
     facts = story["facts"]
     # Match each card to spoken-word time instead of stretching every story
     # to an arbitrary 20-second minimum. The hook includes its explicit 0.5s pause.
-    # Small per-card holds give viewers time to read without letting narration race ahead.
+    # Estimate spoken duration from characters (Kokoro pacing varies with word length),
+    # then add a small reading hold per card and the explicit half-second hook pause.
     narration_lines = [story["hook"].rstrip(".!?") + "."]
     spoken_facts = story.get('narration_facts', [fact for fact, _ in facts])
     if len(spoken_facts) != len(facts):
@@ -224,9 +225,9 @@ def build_editorial_output(topic_id: str, run_number: int, outro: str, trends: d
     raw_durations = []
     for line, kind in zip(narration_lines, scene_kinds):
         words = len(line.split())
-        buffer = {"hook": 0.45, "item": 0.55, "end": 0.30}[kind]
+        buffer = 0.15
         pause = 0.5 if kind == "hook" else 0.0
-        raw_durations.append(buffer + pause + words / 2.35)
+        raw_durations.append(buffer + pause + len(line) / 13.9)
     target_total = sum(raw_durations)
     scene_durations = [round(value, 2) for value in raw_durations]
     # Correct rounding drift so scene boundaries and the total duration agree.
