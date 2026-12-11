@@ -1,6 +1,5 @@
-name: Rankings & Facts — draft generator
-# Topic providers include verified public datasets across multiple subject areas.
-# Adaptive composition, readable scene timing, resilient JSX patching, and Wikipedia cross-check are validated on every branch run.
+name: Shvvit — documentary science and nature Shorts
+# Source-backed, realistic documentary Shorts. The retired Roblox generator is disabled.
 
 on:
   workflow_dispatch:
@@ -14,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: rankings-facts-v2-${{ github.sha }}
+  group: shvvit-documentary-\${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
@@ -23,9 +22,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - topic_id: animal_survival
+          - topic_id: counterintuitive_physics
           - topic_id: forgotten_inventions
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - name: Checkout project
         uses: actions/checkout@v4
@@ -54,14 +55,13 @@ jobs:
         working-directory: v2
         run: python -m unittest discover -s tests -v
 
-      - name: Generate ranking script and source report
+      - name: Generate source-backed documentary script
         working-directory: v2
         env:
-          GROQ_SCRIPT_KEY: ${{ secrets.GROQ_SCRIPT_KEY }}
-          GROQ_TOPICS_KEY: ${{ secrets.GROQ_TOPICS_KEY }}
-          GROQ_MODEL: ${{ vars.GROQ_MODEL || 'openai/gpt-oss-20b' }}
-          EDITORIAL_TOPIC_OVERRIDE: ${{ matrix.topic_id }}
-          EDITORIAL_STORY_OVERRIDE: The ancient Greek machine that modelled the sky
+          GROQ_SCRIPT_KEY: \${{ secrets.GROQ_SCRIPT_KEY }}
+          GROQ_TOPICS_KEY: \${{ secrets.GROQ_TOPICS_KEY }}
+          GROQ_MODEL: \${{ vars.GROQ_MODEL || 'openai/gpt-oss-20b' }}
+          EDITORIAL_TOPIC_OVERRIDE: \${{ matrix.topic_id }}
         run: python generate.py
 
       - name: Cross-check factual scenes against Wikipedia
@@ -91,11 +91,11 @@ jobs:
         working-directory: v2
         run: python prepare_visuals.py
 
-      - name: Render draft MP4 and review sheets
+      - name: Render documentary Short and review sheets
         working-directory: v2/renderer
         run: node render.mjs ../short.json --out ../out --concurrency 2
 
-      - name: Install lightweight FFmpeg binaries and local Piper TTS
+      - name: Install FFmpeg and local voice tools
         run: |
           python -m pip install --disable-pip-version-check piper-tts static-ffmpeg==3.0
           python - <<'PY'
@@ -145,11 +145,11 @@ jobs:
           echo "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d  models/voices-v1.0.bin" | sha256sum --check
           python kokoro_preview.py
 
-      - name: Upload draft and research for inspection
+      - name: Upload documentary Short and research
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: rankings-facts-${{ matrix.topic_id }}-draft
+          name: shvvit-documentary-\${{ matrix.topic_id }}
           path: |
             v2/out/
             v2/research/
