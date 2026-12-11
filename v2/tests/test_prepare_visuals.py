@@ -364,5 +364,30 @@ class VisualSearchTests(unittest.TestCase):
             with Image.open(root / variant) as crop:
                 self.assertEqual(crop.size, (1200, 900))
 
+    def test_species_anchor_rejects_tadpoles_and_other_frogs(self):
+        from prepare_visuals import score_match
+
+        self.assertEqual(score_match(
+            "adult wood frog winter wildlife",
+            "Wood frog tadpole",
+            ["amphibian"],
+            "Rana sylvatica tadpole",
+            "Rana sylvatica",
+        ), 0)
+        self.assertEqual(score_match(
+            "adult wood frog winter wildlife",
+            "Australian Wood Frog",
+            ["amphibian"],
+            "Litoria species",
+            "Rana sylvatica",
+        ), 0)
+        self.assertGreaterEqual(score_match(
+            "adult wood frog winter wildlife",
+            "Adult Wood Frog",
+            ["Rana sylvatica"],
+            "adult amphibian",
+            "Rana sylvatica",
+        ), 8)
+
 if __name__ == "__main__":
     unittest.main()
