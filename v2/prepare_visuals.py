@@ -248,13 +248,16 @@ def find_openverse_image(query: str, anchor: str = "", exclude_urls: set[str] | 
                 "score": match_score,
                 "filetype": str(item.get("filetype") or "jpg").casefold(),
             })
+    # Without this return, valid Openverse results were silently discarded and
+    # every successful lookup fell through to Commons.
+    return quality_checked_candidate(candidates)
 
 
 def find_commons_image(query: str, anchor: str = "", exclude_urls: set[str] | None = None, exclude_titles: set[str] | None = None) -> dict | None:
     params = {
         "action": "query", "format": "json", "generator": "search",
         "gsrsearch": f"filetype:bitmap {query}", "gsrnamespace": 6,
-        "gsrlimit": 15, "prop": "imageinfo",
+        "gsrlimit": 30, "prop": "imageinfo|categories", "cllimit": "max",
         "iiprop": "url|extmetadata|size|mime", "iiurlwidth": 1080,
     }
     payload = get_json_with_backoff(COMMONS_API, params, attempts=2)
