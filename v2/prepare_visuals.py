@@ -489,7 +489,7 @@ def fallback_anchor(anchor: str, variant_index: int) -> str:
 
 
 def find_image(query: str, anchor: str = "", exclude_urls: set[str] | None = None, exclude_titles: set[str] | None = None) -> dict | None:
-    # Bound lookup time: seven targeted queries are enough before we fail closed.
+    # Bound lookup time: ten targeted queries are enough before we fail closed.
     variants = image_query_variants(query, anchor)[:10]
     for index, variant in enumerate(variants):
         variant_anchor = fallback_anchor(anchor, index)
@@ -654,12 +654,9 @@ def main() -> None:
         # This encourages distinct licensed views of different aspects of the same subject.
         anchor = "" if scene.get("type") == "item" else str(scene.get("visual_anchor") or "")
         cached = asset_cache.get(cache_key)
-        # Item scenes always search for a distinct source image; no crop-only fallback.
-        duplicate_subject_cache = (
-            cached and scene.get("type") == "item" and anchor_key
-            and anchor_key in anchor_cache
-        )
-        if cached and scene.get("type") != "item" and not duplicate_subject_cache:
+        # Item scenes always search for a distinct source image; only non-item
+        # scenes may reuse the same verified visual query (for example, the hook loop).
+        if cached and scene.get("type") != "item":
             scene["image"] = cached["image"]
             assigned += 1
             if scene.get("type") == "hook":
