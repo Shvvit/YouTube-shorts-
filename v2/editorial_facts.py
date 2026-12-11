@@ -226,7 +226,7 @@ def build_editorial_output(topic_id: str, run_number: int, outro: str, trends: d
         words = len(line.split())
         buffer = {"hook": 0.45, "item": 0.55, "end": 0.30}[kind]
         pause = 0.5 if kind == "hook" else 0.0
-        raw_durations.append(buffer + pause + words / 2.2)
+        raw_durations.append(buffer + pause + words / 2.35)
     target_total = sum(raw_durations)
     scene_durations = [round(value, 2) for value in raw_durations]
     # Correct rounding drift so scene boundaries and the total duration agree.
