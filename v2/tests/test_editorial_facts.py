@@ -17,7 +17,8 @@ class EditorialFactTests(unittest.TestCase):
                 self.assertEqual([s["type"] for s in short["scenes"]],
                                  ["hook", "item", "item", "item", "end"])
                 self.assertEqual(len(research["facts"]), 3)
-                self.assertTrue(all(6 <= len(fact["claim"].split()) <= 6 for fact in research["facts"]))
+                self.assertTrue(all(7 <= len(fact["claim"].split()) <= 11 for fact in research["facts"]))
+                self.assertTrue(all(len(scene["text"].split()) <= 5 for scene in short["scenes"] if scene["type"] == "item"))
                 self.assertTrue(all(scene.get("visual_anchor") for scene in short["scenes"][:-1]))
                 self.assertTrue(research["sources"][0]["url"].startswith("https://"))
                 self.assertTrue(all(
@@ -35,7 +36,7 @@ class EditorialFactTests(unittest.TestCase):
                 self.assertGreater(max(durations), min(durations),
                                    "slide durations should vary with narration length")
                 self.assertTrue(all(value > 0 for value in durations))
-                self.assertGreaterEqual(len(narration.split()), 26)
+                self.assertGreaterEqual(len(narration.split()), 28)
 
     def test_every_story_has_specific_slide_titles_not_generic_fact_labels(self):
         for topic_id, topic in EDITORIAL_TOPICS.items():
