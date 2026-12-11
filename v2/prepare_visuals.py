@@ -175,31 +175,62 @@ def get_json_with_backoff(url: str, params: dict, attempts: int = 4) -> dict:
 
 
 def find_openverse_image(query: str, anchor: str = "", exclude_urls: set[str] | None = None, exclude_titles: set[str] | None = None) -> dict | None:
-    params = {
-        "q": query,
+    common = {
         "license_type": "commercial",
         "license": "by,by-sa,cc0,pdm",
         "extension": "jpg,png,webp",
+        "category": "photograph",
         "size": "large",
         "page_size": 20,
     }
-    payload = get_json_with_backoff(OPENVERSE_API, params)
+    # Openverse full-text search heavily weights titles. A second tag-only query
+    # finds photographs whose useful subject terms are indexed as tags instead.
+    tag_aliases = {
+        "pistol shrimp": "pistol shrimp,snapping shrimp,Alpheus,Alpheidae",
+        "spinning top": "spinning top,gyroscope,angular momentum,precession",
+        "wood frog": "wood frog,Rana sylvatica",
+        "tardigrade": "tardigrade,water bear",
+        "antikythera mechanism": "Antikythera mechanism,Antikythera",
+    }
+    searches = [
+        {**common, "q": query},
+        {**common, "tags": tag_aliases.get(anchor.casefold(), anchor or query)},
+    ]
+    payloads = []
+    seen_ids = set()
+    for params in searches:
+        try:
+            payload = get_json_with_backoff(OPENVERSE_API, params)
+        except requests.RequestException:
+            if not payloads:
+                raise
+            continue
+        for result in payload.get("results", []):
+            identity = result.get("id") or result.get("url")
+            if identity and identity not in seen_ids:
+                seen_ids.add(identity)
+                payloads.append(result)
     candidates = []
-    for item in payload.get("results", []):
+    excluded_pages = exclude_urls or set()
+    excluded_titles = {" ".join(str(value).casefold().split()) for value in (exclude_titles or set())}
+    for item in payloads:
         license_name = str(item.get("license", "")).casefold()
         if license_name not in ALLOWED_LICENSES:
             continue
         if min(int(item.get("width") or 0), int(item.get("height") or 0)) < 720:
             continue
         title = str(item.get("title") or "")
-        if re.search(r"\b(logo|icon|clipart|vector|illustration|diagram|poster)\b", title, re.I):
+        normalized_title = " ".join(title.casefold().split())
+        if normalized_title in excluded_titles:
+            continue
+        if re.search(r"\\b(logo|icon|clipart|vector|illustration|diagram|poster)\\b", title, re.I):
             continue
         tags = [str(tag.get("name", "")) for tag in item.get("tags", []) if isinstance(tag, dict)]
         description = str(item.get("attribution") or "")
         match_score = score_match(query, title, tags, description, anchor)
         image_url = item.get("url")
         page_url = item.get("foreign_landing_url") or item.get("detail_url") or ""
-        if image_url and page_url not in (exclude_urls or set()) and match_score >= MIN_RELEVANCE_SCORE:
+        if image_url and page_url not in excluded_pages and match_score >= MIN_RELEVANCE_SCORE:
             candidates.append({
                 "provider": "Openverse",
                 "title": title,
@@ -212,9 +243,6 @@ def find_openverse_image(query: str, anchor: str = "", exclude_urls: set[str] | 
                 "score": match_score,
                 "filetype": str(item.get("filetype") or "jpg").casefold(),
             })
-    if not candidates:
-        return None
-    return quality_checked_candidate(candidates)
 
 
 def find_commons_image(query: str, anchor: str = "", exclude_urls: set[str] | None = None, exclude_titles: set[str] | None = None) -> dict | None:
@@ -238,7 +266,11 @@ def find_commons_image(query: str, anchor: str = "", exclude_urls: set[str] | No
         if min(int(info.get("width") or 0), int(info.get("height") or 0)) < 640:
             continue
         title = page.get("title", "")
-        if re.search(r"\b(logo|icon|clipart|vector|illustration|diagram|poster)\b", title, re.I):
+        normalized_title = " ".join(str(title).casefold().split())
+        excluded_titles = {" ".join(str(value).casefold().split()) for value in (exclude_titles or set())}
+        if normalized_title in excluded_titles:
+            continue
+        if re.search(r"\\b(logo|icon|clipart|vector|illustration|diagram|poster)\\b", title, re.I):
             continue
         description = re.sub(r"<[^>]+>", " ", (meta.get("ImageDescription") or {}).get("value", ""))
         tags = [str(x) for x in (page.get("categories") or [])]
@@ -512,7 +544,7 @@ def fallback_anchor(anchor: str, variant_index: int) -> str:
 
 def find_image(query: str, anchor: str = "", exclude_urls: set[str] | None = None, exclude_titles: set[str] | None = None) -> dict | None:
     # Bound lookup time: ten targeted queries are enough before we fail closed.
-    variants = image_query_variants(query, anchor)[:10]
+    variants = image_query_variants(query, anchor)[:18]
     for index, variant in enumerate(variants):
         variant_anchor = fallback_anchor(anchor, index)
         if index:
