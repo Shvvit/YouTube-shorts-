@@ -59,6 +59,7 @@ def score_match(query: str, title: str, tags: list[str], description: str = "", 
         "wright flyer": [("wright", "flyer"), ("wright", "brothers")],
         "water droplet": [("water", "droplet"), ("leidenfrost",)],
         "spinning top": [("spinning", "top"), ("gyroscope",)],
+        "oobleck": [("oobleck",), ("cornstarch", "water"), ("non", "newtonian", "fluid")],
     }
     if anchor_key in {"wood frog", "rana sylvatica"} and ({"australian", "tadpole", "metamorph", "larva", "larvae", "egg"} & title_tokens):
         return 0
@@ -655,7 +656,7 @@ def main() -> None:
             cache_key += "|" + " ".join(str(scene.get("visual_subject") or scene.get("title") or "").casefold().split())
         # Each factual slide searches by its own visual query, not one shared story anchor.
         # This encourages distinct licensed views of different aspects of the same subject.
-        anchor = "" if scene.get("type") == "item" else str(scene.get("visual_anchor") or "")
+        anchor = str(scene.get("visual_anchor") or "")
         cached = asset_cache.get(cache_key)
         # Item scenes always search for a distinct source image; only non-item
         # scenes may reuse the same verified visual query (for example, the hook loop).
