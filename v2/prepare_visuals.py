@@ -137,21 +137,40 @@ def quality_checked_candidate(candidates: list[dict], limit: int = 12) -> dict |
     return None
 
 
-def get_json_with_backoff(url: str, params: dict, attempts: int = 3) -> dict:
+def get_json_with_backoff(url: str, params: dict, attempts: int = 4) -> dict:
+    """Retry transient catalog outages and rate limits before falling back to Commons."""
+    last_error: Exception | None = None
     for attempt in range(attempts):
-        response = requests.get(url, params=params, headers=HEADERS, timeout=(5, 15))
-        if response.status_code == 429:
-            retry_after = response.headers.get("Retry-After", "")
-            try:
-                delay = min(30, max(3, int(retry_after)))
-            except ValueError:
-                delay = min(30, 3 * (2 ** attempt))
-            print(f"Rate limited by {url}; retrying in {delay}s.")
+        try:
+            response = requests.get(url, params=params, headers=HEADERS, timeout=(5, 15))
+            if response.status_code == 429:
+                retry_after = response.headers.get("Retry-After", "")
+                try:
+                    delay = min(20, max(2, int(retry_after)))
+                except ValueError:
+                    delay = min(20, 2 * (2 ** attempt))
+                last_error = requests.HTTPError(f"HTTP 429 from {url}")
+                print(f"Rate limited by {url}; retrying in {delay}s.")
+                time.sleep(delay)
+                continue
+            if response.status_code in {500, 502, 503, 504}:
+                last_error = requests.HTTPError(f"HTTP {response.status_code} from {url}")
+                delay = min(12, 2 * (2 ** attempt))
+                print(f"Temporary catalog error ({response.status_code}) from {url}; retrying in {delay}s.")
+                time.sleep(delay)
+                continue
+            response.raise_for_status()
+            return response.json()
+        except (requests.Timeout, requests.ConnectionError) as exc:
+            last_error = exc
+            if attempt + 1 >= attempts:
+                break
+            delay = min(12, 2 * (2 ** attempt))
+            print(f"Temporary network failure from {url}: {exc}; retrying in {delay}s.")
             time.sleep(delay)
-            continue
-        response.raise_for_status()
-        return response.json()
-    raise requests.HTTPError(f"Rate limit persisted after {attempts} attempts: {url}")
+    raise requests.RequestException(
+        f"Catalog unavailable after {attempts} attempts: {url}: {last_error}"
+    )
 
 
 def find_openverse_image(query: str, anchor: str = "", exclude_urls: set[str] | None = None, exclude_titles: set[str] | None = None) -> dict | None:
@@ -453,7 +472,7 @@ def fallback_anchor(anchor: str, variant_index: int) -> str:
 
 def find_image(query: str, anchor: str = "", exclude_urls: set[str] | None = None, exclude_titles: set[str] | None = None) -> dict | None:
     # Bound lookup time: seven targeted queries are enough before we fail closed.
-    variants = image_query_variants(query, anchor)[:7]
+    variants = image_query_variants(query, anchor)[:10]
     for index, variant in enumerate(variants):
         variant_anchor = fallback_anchor(anchor, index)
         if index:
