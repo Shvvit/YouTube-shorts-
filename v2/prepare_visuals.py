@@ -627,6 +627,8 @@ def main() -> None:
     used_source_urls: set[str] = set()
     used_source_titles: set[str] = set()
     subject_cache: dict[str, dict] = {}
+    pending_missing: list[tuple[int, dict, str]] = []
+    pending_hook_reuse: list[tuple[int, dict]] = []
 
     for index, scene in enumerate(scenes, start=1):
         if scene.get("reuse_hook_visual"):
@@ -639,7 +641,7 @@ def main() -> None:
                     "note": "Reuses the matching opening hero image for a clean loop.",
                 })
             else:
-                print(f"WARN: no hook visual available to reuse for scene {index}.")
+                pending_hook_reuse.append((index, scene))
             continue
 
         query = scene.pop("image_query", None)
@@ -692,7 +694,8 @@ def main() -> None:
                 assigned += 1
                 print(f"WARN: scene {index} uses a distinct crop of the verified same-subject image after all fresh-image searches failed.")
                 continue
-            print(f"ERROR: no distinct strongly matched licensed image for scene {index}: {query}")
+            pending_missing.append((index, scene, query))
+            print(f"WARN: scene {index} has no fresh image yet; will retry with an exact-subject crop after all scene searches.")
             continue
         try:
             filename = download_image(item, index)
@@ -723,6 +726,44 @@ def main() -> None:
         except (requests.RequestException, ValueError, KeyError) as exc:
             print(f"ERROR: image download failed for scene {index}: {exc}")
         time.sleep(1.0)
+
+    # Resolve scenes that had no fresh image only after all searches have run.
+    # This lets an early hook reuse a verified same-subject item image, and vice versa.
+    for index, scene, query in pending_missing:
+        subject_key = " ".join(str(scene.get("visual_anchor") or scene.get("visual_subject") or "").casefold().split())
+        fallback = subject_cache.get(subject_key)
+        if scene.get("type") in {"hook", "item"} and fallback:
+            filename = create_visual_variant(fallback["filename"], index)
+            scene["image"] = f"assets/{filename}"
+            attributions.append({
+                "scene": index, "query": query, "reused": True,
+                "visual_subject": scene.get("visual_subject", ""),
+                "visual_anchor": scene.get("visual_anchor", ""),
+                "file": filename, "image_url": fallback["item"]["url"],
+                "source": fallback["item"]["page_url"],
+                "title": fallback["item"]["title"], "license": fallback["item"]["license"],
+                "artist": fallback["item"]["artist"], "provider": fallback["item"]["provider"],
+                "note": "Distinct reframed crop of an already verified licensed image for the exact same subject; used only after new-image search failed.",
+            })
+            if scene.get("type") == "hook":
+                hook_asset = scene["image"]
+                hook_image_url = fallback["item"]["url"]
+            assigned += 1
+            print(f"WARN: scene {index} uses a distinct crop of the verified same-subject image after all fresh-image searches failed.")
+        else:
+            print(f"ERROR: no distinct strongly matched licensed image for scene {index}: {query}")
+
+    for index, scene in pending_hook_reuse:
+        if hook_asset:
+            scene["image"] = hook_asset
+            assigned += 1
+            attributions.append({
+                "scene": index, "reused": True, "file": hook_asset, "image_url": hook_image_url,
+                "visual_subject": scene.get("visual_subject", ""),
+                "note": "Reuses the matching opening hero image for a clean loop.",
+            })
+        else:
+            print(f"ERROR: no hook visual available to reuse for scene {index}.")
 
     # Every item searches for its own licensed photo (the hook may loop at the end).
     # Prefer different source files; a reframed crop is only a last resort when the
