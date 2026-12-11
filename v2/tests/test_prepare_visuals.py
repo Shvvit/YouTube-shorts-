@@ -389,5 +389,16 @@ class VisualSearchTests(unittest.TestCase):
             "Rana sylvatica",
         ), 8)
 
+    def test_pistol_shrimp_anchor_accepts_family_name(self):
+        from prepare_visuals import score_match
+
+        self.assertGreaterEqual(score_match(
+            "Alpheidae snapping shrimp underwater macro",
+            "Alpheidae",
+            ["snapping shrimp"],
+            "marine crustacean",
+            "pistol shrimp",
+        ), 8)
+
 if __name__ == "__main__":
     unittest.main()
