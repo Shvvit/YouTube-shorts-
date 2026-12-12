@@ -17,7 +17,7 @@ RESEARCH = ROOT / "research"
 def localized_description(original: str, topic: str, language: str) -> str:
     """Localize the description heading while retaining every source and credit URL."""
     lines = original.splitlines()
-    date_match = re.search(r"\\((\\d{4}-\\d{2}-\\d{2})\\)", lines[0]) if lines else None
+    date_match = re.search(r"\((\d{4}-\d{2}-\d{2})\)", lines[0]) if lines else None
     date = date_match.group(1) if date_match else ""
     if language == "ru":
         heading = f"{topic} ({date})" if date else topic
@@ -42,7 +42,7 @@ def localized_description(original: str, topic: str, language: str) -> str:
             output.append(hashtags)
         else:
             output.append(line)
-    return "\\n".join(output).rstrip() + "\\n"
+    return "\n".join(output).rstrip() + "\n"
 
 
 def main(language: str) -> None:
@@ -62,6 +62,10 @@ def main(language: str) -> None:
         json.dumps(localized_research, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     (locale_dir / "narration.txt").write_text(localized_narration + "\n", encoding="utf-8")
+    (locale_dir / "description.txt").write_text(
+        localized_description(description, localized_research.get("topic", ""), language),
+        encoding="utf-8",
+    )
     # The renderer and voice stage consume these locale-specific files.
     (ROOT / "short.json").write_text(
         json.dumps(localized_short, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
