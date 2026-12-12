@@ -79,23 +79,27 @@ def translate_short(short: dict, narration: str, language: str, *,
         "Each scenes entry must contain the same text/title keys as its input entry. "
         "Input JSON: " + json.dumps(payload, ensure_ascii=False)
     )
-    response = session.post(
-        API_URL,
-        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
-        json={
-            "model": model or os.getenv("GROQ_MODEL", "openai/gpt-oss-20b"),
-            "temperature": 0.1,
-            "max_completion_tokens": 1400,
-            "response_format": {"type": "json_object"},
-            "include_reasoning": False,
-            "reasoning_effort": "low",
-            "messages": [
-                {"role": "system", "content": "You are a precise audiovisual localization translator. Output valid JSON only."},
-                {"role": "user", "content": prompt},
-            ],
-        },
-        timeout=(10, 60),
-    )
+    request_body = {
+        "model": model or os.getenv("GROQ_MODEL", "openai/gpt-oss-20b"),
+        "temperature": 0.1,
+        "max_completion_tokens": 1400,
+        "response_format": {"type": "json_object"},
+        "include_reasoning": False,
+        "reasoning_effort": "low",
+        "messages": [
+            {"role": "system", "content": "You are a precise audiovisual localization translator. Output valid JSON only."},
+            {"role": "user", "content": prompt},
+        ],
+    }
+    headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+    response = session.post(API_URL, headers=headers, json=request_body, timeout=(10, 60))
+    if response.status_code == 400:
+        # Some Groq model deployments reject optional JSON/reasoning controls.
+        # Retry once with the portable chat-completions request shape.
+        fallback_body = dict(request_body)
+        for optional in ("temperature", "response_format", "include_reasoning", "reasoning_effort"):
+            fallback_body.pop(optional, None)
+        response = session.post(API_URL, headers=headers, json=fallback_body, timeout=(10, 60))
     if response.status_code != 200:
         raise RuntimeError(f"Groq localization HTTP {response.status_code}: {response.text[:800]}")
     content = response.json()["choices"][0]["message"]["content"]
