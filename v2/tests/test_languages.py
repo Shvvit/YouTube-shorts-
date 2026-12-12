@@ -25,6 +25,14 @@ class LanguageTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "numeric tokens"):
             validate_translation(self.short, translated)
 
+    def test_validation_rejects_long_localized_item_caption(self):
+        translated = {"scenes": [
+            {"type": "hook", "text": "Pięć planet jest widocznych."},
+            {"type": "item", "title": "PLANETA 1", "text": "To jest bardzo daleko od naszej planety."},
+        ]}
+        with self.assertRaisesRegex(ValueError, "exceeds five words"):
+            validate_translation(self.short, translated)
+
     def test_validation_rejects_scene_reordering(self):
         translated = {"scenes": [
             {"type": "item", "text": "Planeta."},
@@ -66,7 +74,7 @@ class LanguageTests(unittest.TestCase):
         translated = {
             "scenes": [
                 {"text": "Видно пять планет."},
-                {"title": "ПЛАНЕТА 1", "text": "Она находится в 150 миллионах км."},
+                {"title": "ПЛАНЕТА 1", "text": "Она в 150 миллионах км."},
             ],
             "narration": "Видно пять планет. [PAUSE:500] Она находится в 150 миллионах км.",
         }
