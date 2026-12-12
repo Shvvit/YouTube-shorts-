@@ -85,7 +85,10 @@ def translate_short(short: dict, narration: str, language: str, *,
         json={
             "model": model or os.getenv("GROQ_MODEL", "openai/gpt-oss-20b"),
             "temperature": 0.1,
+            "max_completion_tokens": 1400,
             "response_format": {"type": "json_object"},
+            "include_reasoning": False,
+            "reasoning_effort": "low",
             "messages": [
                 {"role": "system", "content": "You are a precise audiovisual localization translator. Output valid JSON only."},
                 {"role": "user", "content": prompt},
@@ -93,7 +96,8 @@ def translate_short(short: dict, narration: str, language: str, *,
         },
         timeout=(10, 60),
     )
-    response.raise_for_status()
+    if response.status_code != 200:
+        raise RuntimeError(f"Groq localization HTTP {response.status_code}: {response.text[:800]}")
     content = response.json()["choices"][0]["message"]["content"]
     localized = json.loads(content)
     result = deepcopy(short)
