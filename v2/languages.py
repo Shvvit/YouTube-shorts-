@@ -125,7 +125,7 @@ def translate_short(short: dict, narration: str, language: str, *,
         if "exceeds five words" in str(exc) and not _short_caption_retry:
             return translate_short(short, narration, language, api_key=key, model=model, session=session, _short_caption_retry=True)
         raise
-    if re.findall(r"\\[PAUSE:\\d{2,4}\\]", narration) != re.findall(r"\\[PAUSE:\\d{2,4}\\]", translated_narration):
+    if re.findall(r"\[PAUSE:\d{2,4}\]", narration) != re.findall(r"\[PAUSE:\d{2,4}\]", translated_narration):
         raise ValueError("Translation changed narration pause markers.")
     if _numeric_tokens(narration) != _numeric_tokens(translated_narration):
         raise ValueError("Translation changed numeric tokens in narration.")
