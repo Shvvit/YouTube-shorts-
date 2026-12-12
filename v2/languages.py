@@ -51,6 +51,8 @@ def validate_translation(original: dict, translated: dict) -> None:
                     raise ValueError(f"Missing translated {field} at scene {index}.")
                 if _numeric_tokens(source[field]) != _numeric_tokens(value):
                     raise ValueError(f"Translation changed numeric tokens in scene {index}/{field}.")
+                if field == "text" and source.get("type") == "item" and len(value.split()) > 5:
+                    raise ValueError(f"Translated item caption exceeds five words at scene {index}.")
 
 
 def translate_short(short: dict, narration: str, language: str, *,
@@ -65,7 +67,7 @@ def translate_short(short: dict, narration: str, language: str, *,
         raise RuntimeError("GROQ_SCRIPT_KEY or GROQ_TOPICS_KEY is required for localization.")
     payload = {
         "scenes": [
-            {field: scene[field] for field in ("text", "title") if isinstance(scene.get(field), str)}
+            {**{field: scene[field] for field in ("text", "title") if isinstance(scene.get(field), str)}, "scene_type": scene.get("type", "")}
             for scene in short.get("scenes", [])
         ],
         "narration": narration,
@@ -75,7 +77,7 @@ def translate_short(short: dict, narration: str, language: str, *,
         "Return JSON only with keys scenes and narration. Keep exactly the same scene count "
         "and order. Translate only supplied text; do not add, remove, explain, or correct facts. "
         "Preserve every number, unit, named entity, and [PAUSE:...] marker exactly. "
-        "Keep scene text concise and natural for a native speaker. "
+        "Keep scene text concise and natural for a native speaker. For every item scene, keep the caption text to at most 5 words, preferably 2–4. "
         "Each scenes entry must contain the same text/title keys as its input entry. "
         "Input JSON: " + json.dumps(payload, ensure_ascii=False)
     )
