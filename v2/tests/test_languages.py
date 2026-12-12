@@ -130,6 +130,31 @@ class LanguageTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "pause markers"):
             translate_short(self.short, self.narration, "ru", api_key="test-key", session=session)
 
+    def test_footer_and_comparison_label_are_localized(self):
+        source = {
+            "footer": "Sources in description 2026",
+            "scenes": [
+                {"type": "item", "title": "PLANET 1", "text": "150 million km",
+                 "comparison": {"label": "SHARE OF #1", "valueLabel": "50%", "ratio": 0.5}},
+            ],
+        }
+        localized = {
+            "footer": "Источники в описании 2026",
+            "scenes": [
+                {"title": "ПЛАНЕТА 1", "text": "150 миллионов км", "comparison_label": "ДОЛЯ ОТ #1"},
+            ],
+            "narration": "Планета находится в 150 миллионах км.",
+        }
+        response = Mock()
+        response.status_code = 200
+        response.json.return_value = {"choices": [{"message": {"content": __import__("json").dumps(localized, ensure_ascii=False)}}]}
+        session = Mock()
+        session.post.return_value = response
+        result, _ = translate_short(source, "Planet is 150 million km away.", "ru", api_key="test-key", session=session)
+        self.assertEqual(result["footer"], localized["footer"])
+        self.assertEqual(result["scenes"][0]["comparison"]["label"], "ДОЛЯ ОТ #1")
+        self.assertEqual(result["scenes"][0]["comparison"]["valueLabel"], "50%")
+
     def test_russian_translation_preserves_structure_numbers_and_pause(self):
         translated = {
             "scenes": [
