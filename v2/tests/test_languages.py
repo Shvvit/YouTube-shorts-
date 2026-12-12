@@ -17,6 +17,14 @@ class LanguageTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             language_profile("xx")
 
+    def test_video_title_is_localized_and_numeric_tokens_are_preserved(self):
+        original = {"title": "The frog that freezes solid", "scenes": self.short["scenes"]}
+        valid = {"title": "Лягушка, которая замерзает", "scenes": self.short["scenes"]}
+        validate_translation(original, valid)
+        invalid = {"title": "Лягушка номер 2", "scenes": self.short["scenes"]}
+        with self.assertRaisesRegex(ValueError, "video title"):
+            validate_translation(original, invalid)
+
     def test_validation_rejects_changed_numeric_claim(self):
         translated = {"scenes": [
             {"type": "hook", "text": "Pięć planet jest widocznych."},
