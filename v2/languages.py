@@ -57,7 +57,7 @@ def validate_translation(original: dict, translated: dict) -> None:
 
 def translate_short(short: dict, narration: str, language: str, *,
                     api_key: str | None = None, model: str | None = None,
-                    session=requests) -> tuple[dict, str]:
+                    session=requests, _short_caption_retry: bool = False) -> tuple[dict, str]:
     """Translate display copy and narration while preserving facts and scene structure."""
     profile = language_profile(language)
     if language.lower() == "en":
@@ -77,7 +77,7 @@ def translate_short(short: dict, narration: str, language: str, *,
         "Return JSON only with keys scenes and narration. Keep exactly the same scene count "
         "and order. Translate only supplied text; do not add, remove, explain, or correct facts. "
         "Preserve every number, unit, named entity, and [PAUSE:...] marker exactly. "
-        "Keep scene text concise and natural for a native speaker. For every item scene, keep the caption text to at most 5 words, preferably 2–4. "
+        "Keep scene text concise and natural for a native speaker. For every item scene, keep the caption text to at most 5 words, preferably 2–4. " + ("This is a strict retry: rewrite any item caption with 5 words or fewer; never exceed the limit." if _short_caption_retry else "") + " "
         "Each scenes entry must contain the same text/title keys as its input entry. "
         "Input JSON: " + json.dumps(payload, ensure_ascii=False)
     )
@@ -119,7 +119,12 @@ def translate_short(short: dict, narration: str, language: str, *,
     translated_narration = localized.get("narration")
     if not isinstance(translated_narration, str) or not translated_narration.strip():
         raise ValueError("Translation returned empty narration.")
-    validate_translation(short, result)
+    try:
+        validate_translation(short, result)
+    except ValueError as exc:
+        if "exceeds five words" in str(exc) and not _short_caption_retry:
+            return translate_short(short, narration, language, api_key=key, model=model, session=session, _short_caption_retry=True)
+        raise
     if narration.count("[PAUSE:") != translated_narration.count("[PAUSE:"):
         raise ValueError("Translation changed narration pause markers.")
     return result, translated_narration
