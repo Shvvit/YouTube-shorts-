@@ -35,18 +35,18 @@ class LanguageTests(unittest.TestCase):
 
     def test_timeline_scales_with_translation_length_and_keeps_pause_out_of_ratio(self):
         translated = {"scenes": [
-            {"type": "hook", "text": "Короткий хук", "seconds": 2.0},
-            {"type": "end", "text": "Подписывайтесь", "seconds": 3.0},
+            {"type": "hook", "text": "Короткий хук", "seconds": 5.0},
+            {"type": "end", "text": "Подписывайтесь", "seconds": 6.0},
         ]}
         result = scale_timeline_for_translation(
-            {"scenes": [{"seconds": 2.0}, {"seconds": 3.0}]},
+            {"scenes": [{"seconds": 5.0}, {"seconds": 6.0}]},
             translated,
             "Hello. [PAUSE:500] Goodbye.",
             "Привет. [PAUSE:500] Пока.",
         )
-        self.assertLess(sum(s["seconds"] for s in result["scenes"]), 5.0)
-        self.assertGreater(sum(s["seconds"] for s in result["scenes"]), 3.5)
-        self.assertEqual(translated["scenes"][0]["seconds"], 2.0)
+        self.assertLess(sum(s["seconds"] for s in result["scenes"]), 11.0)
+        self.assertGreater(sum(s["seconds"] for s in result["scenes"]), 8.0)
+        self.assertEqual(translated["scenes"][0]["seconds"], 5.0)
 
     def test_timeline_rejects_extreme_translation_expansion(self):
         with self.assertRaisesRegex(ValueError, "too much"):
