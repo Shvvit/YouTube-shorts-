@@ -57,12 +57,12 @@ def main() -> None:
     # Editorial composition: item scenes use a clean ambient canvas, a left text column,
     # and a separate framed photo panel on the right instead of a full-screen photo wash.
     safe_old = 'const Safe: React.FC<{ children: React.ReactNode; align?: "center" | "left"; footer?: Block; top?: boolean }> = ({ children, align = "center", footer, top }) => ('
-    safe_new = 'const Safe: React.FC<{ children: React.ReactNode; align?: "center" | "left"; footer?: Block; top?: boolean; compact?: boolean; stacked?: boolean }> = ({ children, align = "center", footer, top, compact, stacked }) => ('
+    safe_new = 'const Safe: React.FC<{ children: React.ReactNode; align?: "center" | "left"; footer?: Block; top?: boolean; compact?: boolean; stacked?: boolean; cinematic?: boolean }> = ({ children, align = "center", footer, top, compact, stacked, cinematic }) => ('
     if safe_old in source:
         source = source.replace(safe_old, safe_new, 1)
     if 'right: compact ? "48%" : SAFE.right' not in source:
         source = source.replace('      right: SAFE.right,\n      top: SAFE.top,', '      right: compact ? "44%" : SAFE.right,\n      top: SAFE.top,\n      bottom: stacked ? "42%" : undefined,', 1)
-    source = source.replace('<Safe align="left" footer={footer} top>', '<Safe align="left" footer={scene.type === "item" ? undefined : footer} top compact={(scene as any).visualLayout === "side"} stacked={(scene as any).visualLayout === "bottom"}>', 1)
+    source = source.replace('<Safe align="left" footer={footer} top>', '<Safe align={scene.type === "item" ? "center" : "left"} footer={scene.type === "item" ? undefined : footer} top compact={(scene as any).visualLayout === "side"} stacked={(scene as any).visualLayout === "bottom"} cinematic={scene.type === "item"}>', 1)
     source = source.replace('{scene.image || !props.background ? <Backdrop theme={theme} src={scene.image} frames={l.frames} seed={seed} /> : null}', '{scene.image || !props.background ? <Backdrop theme={theme} src={scene.type === "item" ? undefined : scene.image} frames={l.frames} seed={seed} /> : null}', 1)
     panel = '''      {scene.type === "item" && scene.image && (scene as any).visualLayout !== "none" ? (
         <div
@@ -88,8 +88,8 @@ def main() -> None:
     if 'right: "6%"' not in source:
         if marker not in source:
             raise SystemExit("Could not locate SceneView content layer for photo-panel composition.")
-        source = source.replace(marker, panel + marker, 1)
-    required = ['compact?: boolean', 'stacked?: boolean', 'right: compact ? "44%" : SAFE.right', '(scene as any).visualLayout === "bottom"', 'scene.type === "item" ? undefined : scene.image']
+        source = source.replace(marker, marker, 1)
+    required = ['compact?: boolean', 'stacked?: boolean', 'cinematic?: boolean', 'cinematic ? "8%"', 'cinematic ? "54%"']
     missing = [item for item in required if item not in source]
     if missing:
         raise SystemExit(f"Editorial photo-panel composition incomplete: {missing}")
@@ -109,7 +109,7 @@ def main() -> None:
     if 'maxWidth={(scene as any).visualLayout === "bottom" ? 850 : 470}' not in source:
         source = source.replace(
             '<Words block={l.blocks.title} theme={theme} start={tm.textStart} stagger={tm.st} align="left" highlightStyle={hs} />',
-            '<Words block={l.blocks.title} theme={theme} start={tm.textStart} stagger={tm.st} align="left" highlightStyle={hs} maxWidth={(scene as any).visualLayout === "bottom" ? 850 : 410} />',
+            '<Words block={l.blocks.title} theme={theme} start={tm.textStart} stagger={tm.st} align="left" highlightStyle={hs} maxWidth={scene.type === "item" ? 850 : 410} />',
             1,
         )
         source = source.replace(
@@ -118,7 +118,9 @@ def main() -> None:
             1,
         )
         SHORT.write_text(source, encoding="utf-8")
-    print("Applied moving B-roll, adaptive photo layout, and text-column fitting.")
+    source = source.replace('background: theme.bg, opacity: 0.66', 'background: "linear-gradient(180deg, rgba(0,0,0,0.10) 0%, rgba(0,0,0,0.06) 38%, rgba(0,0,0,0.82) 100%)", opacity: 1', 1)
+    SHORT.write_text(source, encoding="utf-8")
+    print("Applied full-bleed documentary imagery, cinematic caption zones, and motion.")
 
 
 if __name__ == "__main__":
