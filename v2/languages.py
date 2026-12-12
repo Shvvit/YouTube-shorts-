@@ -115,10 +115,30 @@ def translate_short(short: dict, narration: str, language: str, *,
     return result, translated_narration
 
 
+def scale_timeline_for_translation(original: dict, translated: dict, original_narration: str,
+                                  translated_narration: str) -> dict:
+    """Scale scene timing to translated narration length without changing scene order."""
+    clean = lambda value: re.sub(r"\\[PAUSE:\\d{2,4}\\]", "", value)
+    source_length = max(1, len(clean(original_narration)))
+    target_length = len(clean(translated_narration))
+    ratio = target_length / source_length
+    if not 0.75 <= ratio <= 1.35:
+        raise ValueError(f"Translation changes narration length too much for safe timing ({ratio:.2f}x).")
+    result = deepcopy(translated)
+    for scene in result.get("scenes", []):
+        if isinstance(scene.get("seconds"), (int, float)):
+            scene["seconds"] = round(float(scene["seconds"]) * ratio, 2)
+    total = sum(float(scene.get("seconds", 0)) for scene in result.get("scenes", []))
+    if not 8 <= total <= 60:
+        raise ValueError(f"Localized video duration would be outside 8–60 seconds ({total:.2f}s).")
+    return result
+
+
 def localize_outputs(short: dict, research: dict, narration: str, language: str):
     """Build a localized draft bundle; source report and citations remain unchanged."""
     profile = language_profile(language)
     localized_short, localized_narration = translate_short(short, narration, language)
+    localized_short = scale_timeline_for_translation(short, localized_short, narration, localized_narration)
     localized_research = deepcopy(research)
     localized_research["language"] = language
     localized_research["language_name"] = profile["name"]
