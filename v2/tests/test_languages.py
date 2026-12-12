@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import Mock
 
-from languages import language_profile, translate_short, validate_translation
+from languages import language_profile, scale_timeline_for_translation, translate_short, validate_translation
 
 
 class LanguageTests(unittest.TestCase):
@@ -33,6 +33,29 @@ class LanguageTests(unittest.TestCase):
         ]}
         with self.assertRaisesRegex(ValueError, "scene type"):
             validate_translation(self.short, translated)
+
+    def test_timeline_scales_with_translation_length_and_keeps_pause_out_of_ratio(self):
+        translated = {"scenes": [
+            {"type": "hook", "text": "Короткий хук", "seconds": 2.0},
+            {"type": "end", "text": "Подписывайтесь", "seconds": 3.0},
+        ]}
+        result = scale_timeline_for_translation(
+            {"scenes": [{"seconds": 2.0}, {"seconds": 3.0}]},
+            translated,
+            "Hi. [PAUSE:500] Bye.",
+            "Привет. [PAUSE:500] Пока.",
+        )
+        self.assertAlmostEqual(sum(s["seconds"] for s in result["scenes"]), 5.0)
+        self.assertEqual(translated["scenes"][0]["seconds"], 2.0)
+
+    def test_timeline_rejects_extreme_translation_expansion(self):
+        with self.assertRaisesRegex(ValueError, "too much"):
+            scale_timeline_for_translation(
+                {"scenes": [{"seconds": 10.0}]},
+                {"scenes": [{"seconds": 10.0}]},
+                "A short line.",
+                "Это чрезвычайно длинный перевод, который намного длиннее исходного текста и не поместится.",
+            )
 
     def test_english_is_identity_and_does_not_call_api(self):
         result, narration = translate_short(self.short, self.narration, "en")
