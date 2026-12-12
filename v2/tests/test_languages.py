@@ -35,8 +35,12 @@ class LanguageTests(unittest.TestCase):
             language_profile("xx")
 
     def test_video_title_is_localized_and_numeric_tokens_are_preserved(self):
-        original = {"title": "The frog that freezes solid", "scenes": self.short["scenes"]}
-        valid = {"title": "Лягушка, которая замерзает", "scenes": self.short["scenes"]}
+        concise_scenes = [
+            {"type": "hook", "text": "Five planets visible.", "seconds": 2.0},
+            {"type": "item", "title": "PLANET 1", "text": "150 million km away.", "rank": 1, "seconds": 2.0},
+        ]
+        original = {"title": "The frog that freezes solid", "scenes": concise_scenes}
+        valid = {"title": "Лягушка, которая замерзает", "scenes": concise_scenes}
         validate_translation(original, valid)
         invalid = {"title": "Лягушка номер 2", "scenes": self.short["scenes"]}
         with self.assertRaisesRegex(ValueError, "video title"):
