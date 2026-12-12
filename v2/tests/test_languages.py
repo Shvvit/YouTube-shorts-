@@ -2,6 +2,7 @@ import unittest
 from unittest.mock import Mock
 
 from languages import language_profile, scale_timeline_for_translation, translate_short, validate_translation
+from localize import localized_description
 
 
 class LanguageTests(unittest.TestCase):
@@ -11,6 +12,22 @@ class LanguageTests(unittest.TestCase):
             {"type": "item", "title": "PLANET 1", "text": "It is 150 million km away.", "rank": 1, "seconds": 2.0},
         ], "format": "science"}
         self.narration = "Five planets are visible. [PAUSE:500] It is 150 million km away."
+
+    def test_russian_description_localizes_headings_and_keeps_source_urls(self):
+        original = (
+            "The frog that freezes solid (2026-12-12)\\n\\n"
+            "Data source: Curated zoology sources.\\n\\n"
+            "Sources:\\n#1 NPS: https://www.nps.gov/kova/learn/nature/wood-frog.htm\\n\\n"
+            "Visual credits (reuse licenses):\\n- Photo — CC0 — https://example.org/photo\\n"
+            "#shorts #facts #ranking\\n"
+        )
+        result = localized_description(original, "Лягушка, которая замерзает", "ru")
+        self.assertIn("Лягушка, которая замерзает (2026-12-12)", result)
+        self.assertIn("Источник данных:", result)
+        self.assertIn("Источники:", result)
+        self.assertIn("https://www.nps.gov/kova/learn/nature/wood-frog.htm", result)
+        self.assertIn("https://example.org/photo", result)
+        self.assertIn("#shorts #факты #наука", result)
 
     def test_supported_language_profiles(self):
         self.assertEqual(language_profile("ru")["name"], "Russian")
