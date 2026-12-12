@@ -60,10 +60,14 @@ def main() -> None:
     safe_new = 'const Safe: React.FC<{ children: React.ReactNode; align?: "center" | "left"; footer?: Block; top?: boolean; compact?: boolean; stacked?: boolean; cinematic?: boolean }> = ({ children, align = "center", footer, top, compact, stacked, cinematic }) => ('
     if safe_old in source:
         source = source.replace(safe_old, safe_new, 1)
-    if 'right: compact ? "48%" : SAFE.right' not in source:
-        source = source.replace('      right: SAFE.right,\n      top: SAFE.top,', '      right: compact ? "44%" : SAFE.right,\n      top: SAFE.top,\n      bottom: stacked ? "42%" : undefined,', 1)
+    source = source.replace(
+        '      left: align === "center" ? SAFE.right : SAFE.left,\n      right: compact ? "44%" : SAFE.right,\n      top: SAFE.top,\n      bottom: SAFE.bottom + (footer ? footer.lines.length * footer.fontSize * 1.25 + 24 : 0),',
+        '      left: cinematic ? "8%" : align === "center" ? SAFE.right : SAFE.left,\n      right: cinematic ? "8%" : compact ? "44%" : SAFE.right,\n      top: cinematic ? "54%" : SAFE.top,\n      bottom: cinematic ? "10%" : stacked ? "42%" : SAFE.bottom + (footer ? footer.lines.length * footer.fontSize * 1.25 + 24 : 0),',
+        1,
+    )
+    source = source.replace('justifyContent: top ? "flex-start" : "center",', 'justifyContent: cinematic ? "flex-end" : top ? "flex-start" : "center",', 1)
     source = source.replace('<Safe align="left" footer={footer} top>', '<Safe align={scene.type === "item" ? "center" : "left"} footer={scene.type === "item" ? undefined : footer} top compact={(scene as any).visualLayout === "side"} stacked={(scene as any).visualLayout === "bottom"} cinematic={scene.type === "item"}>', 1)
-    source = source.replace('{scene.image || !props.background ? <Backdrop theme={theme} src={scene.image} frames={l.frames} seed={seed} /> : null}', '{scene.image || !props.background ? <Backdrop theme={theme} src={scene.type === "item" ? undefined : scene.image} frames={l.frames} seed={seed} /> : null}', 1)
+    source = source.replace('{scene.image || !props.background ? <Backdrop theme={theme} src={scene.type === "item" ? undefined : scene.image} frames={l.frames} seed={seed} /> : null}', '{scene.image || !props.background ? <Backdrop theme={theme} src={scene.image} frames={l.frames} seed={seed} /> : null}', 1)
     panel = '''      {scene.type === "item" && scene.image && (scene as any).visualLayout !== "none" ? (
         <div
           style={{
@@ -89,7 +93,7 @@ def main() -> None:
         if marker not in source:
             raise SystemExit("Could not locate SceneView content layer for photo-panel composition.")
         source = source.replace(marker, marker, 1)
-    required = ['compact?: boolean', 'stacked?: boolean', 'cinematic?: boolean', 'cinematic ? "8%"', 'cinematic ? "54%"']
+    required = ['compact?: boolean', 'stacked?: boolean', 'cinematic?: boolean', 'cinematic ? "8%"', 'cinematic ? "54%"', 'justifyContent: cinematic ? "flex-end"']
     missing = [item for item in required if item not in source]
     if missing:
         raise SystemExit(f"Editorial photo-panel composition incomplete: {missing}")
@@ -118,7 +122,7 @@ def main() -> None:
             1,
         )
         SHORT.write_text(source, encoding="utf-8")
-    source = source.replace('background: theme.bg, opacity: 0.66', 'background: "linear-gradient(180deg, rgba(0,0,0,0.10) 0%, rgba(0,0,0,0.06) 38%, rgba(0,0,0,0.82) 100%)", opacity: 1', 1)
+    source = source.replace('background: theme.bg, opacity: 0.66', 'background: "linear-gradient(180deg, rgba(0,0,0,0.12) 0%, rgba(0,0,0,0.04) 35%, rgba(0,0,0,0.84) 100%)", opacity: 1', 1)
     SHORT.write_text(source, encoding="utf-8")
     print("Applied full-bleed documentary imagery, cinematic caption zones, and motion.")
 
