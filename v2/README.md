@@ -53,3 +53,12 @@ Draft-only: never uploads or publishes. Inspect research/review.md and research/
 - Antikythera scenes must depict a reconstruction, replica or model of the complete mechanism, not only an unrelated ancient artifact or corroded fragment.
 - Each factual item scene first searches for its own distinct licensed source image. If no fresh match exists, it may use a separately reframed crop of an already verified image for the exact same subject; the credit report records this fallback. Unrelated imagery is never substituted.
 - Ranking narration's `[PAUSE:500]` marker inserts exactly 500 ms of digital silence in Kokoro and Piper paths; a unit test checks the sample count.
+
+
+## Multilingual production
+
+The documentary workflow currently builds separate English and Russian drafts for each pinned topic. English uses the Kokoro voice when available; Russian uses the local Piper `ru_RU-ruslan-medium` voice. Locale-specific scripts and narration are retained under `locales/<language-code>/`.
+
+Localization is constrained: scene count and order remain fixed, visual anchors and source URLs are not translated, numeric tokens and exact pause markers must remain unchanged, and item captions are limited to five words. A caption that is too long gets one stricter translation retry; a second failure blocks the render. Scene durations are scaled to the translated narration, then the audio/video timing check still has to pass.
+
+Machine translations are explicitly marked as requiring native-speaker review. They are drafts only; no workflow publishes to YouTube. New languages should be enabled only after a real voice model, pronunciation, caption fit, and complete rendered output have passed CI.
