@@ -92,6 +92,28 @@ class LanguageTests(unittest.TestCase):
         fallback_body = session.post.call_args.kwargs["json"]
         self.assertNotIn("response_format", fallback_body)
 
+    def test_long_caption_gets_one_stricter_translation_retry(self):
+        def mock_response(text):
+            payload = {
+                "scenes": [
+                    {"text": "Видно пять планет."},
+                    {"title": "ПЛАНЕТА 1", "text": text},
+                ],
+                "narration": "Видно пять планет. [PAUSE:500] Она в 150 миллионах км.",
+            }
+            response = Mock()
+            response.status_code = 200
+            response.json.return_value = {"choices": [{"message": {"content": __import__("json").dumps(payload, ensure_ascii=False)}}]}
+            return response
+        session = Mock()
+        session.post.side_effect = [
+            mock_response("Она находится в 150 миллионах километров от нас."),
+            mock_response("Она в 150 миллионах км."),
+        ]
+        result, _ = translate_short(self.short, self.narration, "ru", api_key="test-key", session=session)
+        self.assertEqual(result["scenes"][1]["text"], "Она в 150 миллионах км.")
+        self.assertEqual(session.post.call_count, 2)
+
     def test_russian_translation_preserves_structure_numbers_and_pause(self):
         translated = {
             "scenes": [
