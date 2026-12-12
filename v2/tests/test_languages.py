@@ -76,7 +76,7 @@ class LanguageTests(unittest.TestCase):
                 {"text": "Видно пять планет."},
                 {"title": "ПЛАНЕТА 1", "text": "Она в 150 миллионах км."},
             ],
-            "narration": "Видно пять планет. [PAUSE:500] Она находится в 150 миллионах км.",
+            "narration": "Видно пять планет. [PAUSE:500] Она в 150 миллионах км.",
         }
         rejected = Mock()
         rejected.status_code = 400
@@ -96,9 +96,9 @@ class LanguageTests(unittest.TestCase):
         translated = {
             "scenes": [
                 {"text": "Видно пять планет."},
-                {"title": "ПЛАНЕТА 1", "text": "Она находится в 150 миллионах км."},
+                {"title": "ПЛАНЕТА 1", "text": "Она в 150 миллионах км."},
             ],
-            "narration": "Видно пять планет. [PAUSE:500] Она находится в 150 миллионах км.",
+            "narration": "Видно пять планет. [PAUSE:500] Она в 150 миллионах км.",
         }
         response = Mock()
         response.status_code = 200
