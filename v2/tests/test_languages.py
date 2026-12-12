@@ -8,7 +8,7 @@ class LanguageTests(unittest.TestCase):
     def setUp(self):
         self.short = {"scenes": [
             {"type": "hook", "text": "Five planets are visible.", "seconds": 2.0},
-            {"type": "item", "title": "PLANET 1", "text": "It is 150 million km away.", "rank": 1},
+            {"type": "item", "title": "PLANET 1", "text": "It is 150 million km away.", "rank": 1, "seconds": 2.0},
         ], "format": "science"}
         self.narration = "Five planets are visible. [PAUSE:500] It is 150 million km away."
 
