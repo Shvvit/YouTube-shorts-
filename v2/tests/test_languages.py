@@ -42,7 +42,7 @@ class LanguageTests(unittest.TestCase):
         original = {"title": "The frog that freezes solid", "scenes": concise_scenes}
         valid = {"title": "Лягушка, которая замерзает", "scenes": concise_scenes}
         validate_translation(original, valid)
-        invalid = {"title": "Лягушка номер 2", "scenes": self.short["scenes"]}
+        invalid = {"title": "Лягушка номер 2", "scenes": concise_scenes}
         with self.assertRaisesRegex(ValueError, "video title"):
             validate_translation(original, invalid)
 
