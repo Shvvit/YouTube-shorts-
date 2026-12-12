@@ -118,7 +118,7 @@ def translate_short(short: dict, narration: str, language: str, *,
 def scale_timeline_for_translation(original: dict, translated: dict, original_narration: str,
                                   translated_narration: str) -> dict:
     """Scale scene timing to translated narration length without changing scene order."""
-    clean = lambda value: re.sub(r"\\[PAUSE:\\d{2,4}\\]", "", value)
+    clean = lambda value: re.sub(r"\[PAUSE:\d{2,4}\]", "", value)
     source_length = max(1, len(clean(original_narration)))
     target_length = len(clean(translated_narration))
     ratio = target_length / source_length
