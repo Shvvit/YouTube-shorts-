@@ -13,8 +13,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: shvvit-documentary-${{ github.sha }}
-  cancel-in-progress: false
+  group: shvvit-documentary-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test-and-render:
