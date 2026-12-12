@@ -28,7 +28,7 @@ class LanguageTests(unittest.TestCase):
     def test_validation_rejects_long_localized_item_caption(self):
         translated = {"scenes": [
             {"type": "hook", "text": "Pięć planet jest widocznych."},
-            {"type": "item", "title": "PLANETA 1", "text": "To jest bardzo daleko od naszej planety."},
+            {"type": "item", "title": "PLANETA 1", "text": "To jest 150 bardzo daleko od naszej planety."},
         ]}
         with self.assertRaisesRegex(ValueError, "exceeds five words"):
             validate_translation(self.short, translated)
