@@ -23,10 +23,10 @@ jobs:
       matrix:
         include:
           - topic_id: animal_survival
-            story_override: "The tiny animal that survives extreme conditions"
+            story_override: "The frog that freezes solid"
             language: en
           - topic_id: animal_survival
-            story_override: "The tiny animal that survives extreme conditions"
+            story_override: "The frog that freezes solid"
             language: ru
           - topic_id: counterintuitive_physics
             story_override: "The strange fluid that thickens when hit"
@@ -184,6 +184,7 @@ jobs:
           path: |
             v2/out/
             v2/research/
+            v2/locales/
             v2/short.json
           if-no-files-found: warn
           retention-days: 7
