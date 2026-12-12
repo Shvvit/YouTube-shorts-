@@ -15,10 +15,6 @@ import requests
 LANGUAGES = {
     "en": {"name": "English", "piper_model": "en_US-amy-medium", "piper_lang": "en-us"},
     "ru": {"name": "Russian", "piper_model": "ru_RU-ruslan-medium", "piper_lang": "ru"},
-    "pl": {"name": "Polish", "piper_model": "pl_PL-gosia-medium", "piper_lang": "pl"},
-    "es": {"name": "Spanish", "piper_model": "es_ES-sharvard-medium", "piper_lang": "es"},
-    "de": {"name": "German", "piper_model": "de_DE-thorsten-medium", "piper_lang": "de"},
-    "fr": {"name": "French", "piper_model": "fr_FR-siwis-medium", "piper_lang": "fr"},
 }
 
 API_URL = "https://api.groq.com/openai/v1/chat/completions"
