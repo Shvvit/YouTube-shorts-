@@ -62,6 +62,28 @@ class LanguageTests(unittest.TestCase):
         self.assertEqual(result, self.short)
         self.assertEqual(narration, self.narration)
 
+    def test_api_retries_without_optional_controls_after_bad_request(self):
+        translated = {
+            "scenes": [
+                {"text": "Видно пять планет."},
+                {"title": "ПЛАНЕТА 1", "text": "Она находится в 150 миллионах км."},
+            ],
+            "narration": "Видно пять планет. [PAUSE:500] Она находится в 150 миллионах км.",
+        }
+        rejected = Mock()
+        rejected.status_code = 400
+        rejected.text = "unsupported response format"
+        accepted = Mock()
+        accepted.status_code = 200
+        accepted.json.return_value = {"choices": [{"message": {"content": __import__("json").dumps(translated, ensure_ascii=False)}}]}
+        session = Mock()
+        session.post.side_effect = [rejected, accepted]
+        result, _ = translate_short(self.short, self.narration, "ru", api_key="test-key", session=session)
+        self.assertEqual(result["scenes"][1]["text"], translated["scenes"][1]["text"])
+        self.assertEqual(session.post.call_count, 2)
+        fallback_body = session.post.call_args.kwargs["json"]
+        self.assertNotIn("response_format", fallback_body)
+
     def test_russian_translation_preserves_structure_numbers_and_pause(self):
         translated = {
             "scenes": [
