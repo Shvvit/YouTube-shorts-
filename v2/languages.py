@@ -99,7 +99,7 @@ def translate_short(short: dict, narration: str, language: str, *,
         "Return JSON only with keys scenes, narration, and title when title is supplied. Keep exactly the same scene count "
         "and order. Translate only supplied text; do not add, remove, explain, or correct facts. "
         "Preserve every number, unit, named entity, and [PAUSE:...] marker exactly. "
-        "Keep scene text concise and natural for a native speaker. For every item scene, keep the caption text to at most 5 words, preferably 2–4. " + (f"STRICT BREVITY RETRY {_short_caption_retry}: use a short natural label of 2–4 words for each item scene. Never put narration into a caption." if _short_caption_retry else "") + " "
+        "Keep scene text concise and natural for a native speaker. For every item scene, keep caption text to at most 5 whitespace-separated words, preferably 2–3 short words. Captions are labels, not sentences. Never include filler words. " + (f"STRICT BREVITY RETRY {_short_caption_retry}: rewrite every item caption as the shortest natural label possible (2–3 words preferred, 5 words maximum). Remove articles, filler, explanations, and sentence structure. Never put narration into a caption." if _short_caption_retry else "") + " "
         "Translate the video title, footer, and any comparison_label too. Keep the video title under 100 characters. Each scenes entry must contain the same text/title keys as its input entry, plus comparison_label when present. "
         "Input JSON: " + json.dumps(payload, ensure_ascii=False)
     )
@@ -150,7 +150,7 @@ def translate_short(short: dict, narration: str, language: str, *,
     try:
         validate_translation(short, result)
     except ValueError as exc:
-        if "exceeds five words" in str(exc) and _short_caption_retry < 2:
+        if "exceeds five words" in str(exc) and _short_caption_retry < 4:
             return translate_short(short, narration, language, api_key=key, model=model, session=session, _short_caption_retry=_short_caption_retry + 1)
         raise
     if re.findall(r"\[PAUSE:\d{2,4}\]", narration) != re.findall(r"\[PAUSE:\d{2,4}\]", translated_narration):
