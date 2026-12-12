@@ -1,0 +1,132 @@
+"""Safe localization helpers for source-backed Shorts.
+
+Translation may change language, never the underlying facts, scene order, or numeric
+claims. Source data and visual metadata are deliberately kept immutable.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+from copy import deepcopy
+
+import requests
+
+LANGUAGES = {
+    "en": {"name": "English", "piper_model": "en_US-amy-medium", "piper_lang": "en-us"},
+    "ru": {"name": "Russian", "piper_model": "ru_RU-ruslan-medium", "piper_lang": "ru"},
+    "pl": {"name": "Polish", "piper_model": "pl_PL-gosia-medium", "piper_lang": "pl"},
+    "es": {"name": "Spanish", "piper_model": "es_ES-sharvard-medium", "piper_lang": "es"},
+    "de": {"name": "German", "piper_model": "de_DE-thorsten-medium", "piper_lang": "de"},
+    "fr": {"name": "French", "piper_model": "fr_FR-siwis-medium", "piper_lang": "fr"},
+}
+
+API_URL = "https://api.groq.com/openai/v1/chat/completions"
+NUMBER_PATTERN = re.compile(r"(?<![A-Za-z])\d+(?:[.,]\d+)?%?(?![A-Za-z])")
+
+
+def language_profile(language: str) -> dict:
+    """Return a supported locale profile; fail closed for unknown languages."""
+    code = str(language).strip().lower()
+    if code not in LANGUAGES:
+        raise ValueError(f"Unsupported language: {language}")
+    return dict(LANGUAGES[code])
+
+
+def _numeric_tokens(value: str) -> list[str]:
+    return [token.replace(",", ".") for token in NUMBER_PATTERN.findall(value)]
+
+
+def validate_translation(original: dict, translated: dict) -> None:
+    """Require one-to-one scene mapping and preserve all visible numeric tokens."""
+    source_scenes = original.get("scenes")
+    target_scenes = translated.get("scenes")
+    if not isinstance(source_scenes, list) or not isinstance(target_scenes, list):
+        raise ValueError("Localization requires scene arrays.")
+    if len(source_scenes) != len(target_scenes):
+        raise ValueError("Translation changed the number of scenes.")
+    for index, (source, target) in enumerate(zip(source_scenes, target_scenes)):
+        if source.get("type") != target.get("type"):
+            raise ValueError(f"Translation changed scene type at index {index}.")
+        for field in ("text", "title"):
+            if field in source:
+                value = target.get(field)
+                if not isinstance(value, str) or not value.strip():
+                    raise ValueError(f"Missing translated {field} at scene {index}.")
+                if _numeric_tokens(source[field]) != _numeric_tokens(value):
+                    raise ValueError(f"Translation changed numeric tokens in scene {index}/{field}.")
+
+
+def translate_short(short: dict, narration: str, language: str, *,
+                    api_key: str | None = None, model: str | None = None,
+                    session=requests) -> tuple[dict, str]:
+    """Translate display copy and narration while preserving facts and scene structure."""
+    profile = language_profile(language)
+    if language.lower() == "en":
+        return deepcopy(short), narration
+    key = api_key or os.getenv("GROQ_SCRIPT_KEY") or os.getenv("GROQ_TOPICS_KEY")
+    if not key:
+        raise RuntimeError("GROQ_SCRIPT_KEY or GROQ_TOPICS_KEY is required for localization.")
+    payload = {
+        "scenes": [
+            {field: scene[field] for field in ("text", "title") if isinstance(scene.get(field), str)}
+            for scene in short.get("scenes", [])
+        ],
+        "narration": narration,
+    }
+    prompt = (
+        "Translate this YouTube Shorts copy into " + profile["name"] + ". "
+        "Return JSON only with keys scenes and narration. Keep exactly the same scene count "
+        "and order. Translate only supplied text; do not add, remove, explain, or correct facts. "
+        "Preserve every number, unit, named entity, and [PAUSE:...] marker exactly. "
+        "Keep scene text concise and natural for a native speaker. "
+        "Each scenes entry must contain the same text/title keys as its input entry. "
+        "Input JSON: " + json.dumps(payload, ensure_ascii=False)
+    )
+    response = session.post(
+        API_URL,
+        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+        json={
+            "model": model or os.getenv("GROQ_MODEL", "openai/gpt-oss-20b"),
+            "temperature": 0.1,
+            "response_format": {"type": "json_object"},
+            "messages": [
+                {"role": "system", "content": "You are a precise audiovisual localization translator. Output valid JSON only."},
+                {"role": "user", "content": prompt},
+            ],
+        },
+        timeout=(10, 60),
+    )
+    response.raise_for_status()
+    content = response.json()["choices"][0]["message"]["content"]
+    localized = json.loads(content)
+    result = deepcopy(short)
+    translated_scenes = localized.get("scenes")
+    if not isinstance(translated_scenes, list) or len(translated_scenes) != len(result.get("scenes", [])):
+        raise ValueError("Translation returned an invalid scene list.")
+    for index, translated_scene in enumerate(translated_scenes):
+        if not isinstance(translated_scene, dict):
+            raise ValueError(f"Invalid translated scene {index}.")
+        for field in ("text", "title"):
+            if field in result["scenes"][index]:
+                result["scenes"][index][field] = translated_scene.get(field)
+    translated_narration = localized.get("narration")
+    if not isinstance(translated_narration, str) or not translated_narration.strip():
+        raise ValueError("Translation returned empty narration.")
+    validate_translation(short, result)
+    if narration.count("[PAUSE:") != translated_narration.count("[PAUSE:"):
+        raise ValueError("Translation changed narration pause markers.")
+    return result, translated_narration
+
+
+def localize_outputs(short: dict, research: dict, narration: str, language: str):
+    """Build a localized draft bundle; source report and citations remain unchanged."""
+    profile = language_profile(language)
+    localized_short, localized_narration = translate_short(short, narration, language)
+    localized_research = deepcopy(research)
+    localized_research["language"] = language
+    localized_research["language_name"] = profile["name"]
+    localized_research["source_language"] = "en"
+    localized_research["translation_status"] = "machine_translated_requires_native_review" if language != "en" else "original"
+    localized_research["sources"] = deepcopy(research.get("sources", []))
+    return localized_short, localized_research, localized_narration
