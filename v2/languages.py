@@ -53,6 +53,18 @@ def validate_translation(original: dict, translated: dict) -> None:
                     raise ValueError(f"Translation changed numeric tokens in scene {index}/{field}.")
                 if field == "text" and source.get("type") == "item" and len(value.split()) > 5:
                     raise ValueError(f"Translated item caption exceeds five words at scene {index}.")
+        source_label = (source.get("comparison") or {}).get("label")
+        target_label = (target.get("comparison") or {}).get("label")
+        if source_label and (not isinstance(target_label, str) or not target_label.strip()):
+            raise ValueError(f"Missing translated comparison label at scene {index}.")
+        if source_label and _numeric_tokens(source_label) != _numeric_tokens(target_label):
+            raise ValueError(f"Translation changed numeric tokens in comparison label at scene {index}.")
+    if original.get("footer"):
+        footer = translated.get("footer")
+        if not isinstance(footer, str) or not footer.strip():
+            raise ValueError("Missing translated footer.")
+        if _numeric_tokens(original["footer"]) != _numeric_tokens(footer):
+            raise ValueError("Translation changed numeric tokens in footer.")
 
 
 def translate_short(short: dict, narration: str, language: str, *,
@@ -67,9 +79,12 @@ def translate_short(short: dict, narration: str, language: str, *,
         raise RuntimeError("GROQ_SCRIPT_KEY or GROQ_TOPICS_KEY is required for localization.")
     payload = {
         "scenes": [
-            {**{field: scene[field] for field in ("text", "title") if isinstance(scene.get(field), str)}, "scene_type": scene.get("type", "")}
+            {**{field: scene[field] for field in ("text", "title") if isinstance(scene.get(field), str)},
+             "scene_type": scene.get("type", ""),
+             **({"comparison_label": scene["comparison"]["label"]} if scene.get("comparison", {}).get("label") else {})}
             for scene in short.get("scenes", [])
         ],
+        "footer": short.get("footer", ""),
         "narration": narration,
     }
     prompt = (
@@ -78,7 +93,7 @@ def translate_short(short: dict, narration: str, language: str, *,
         "and order. Translate only supplied text; do not add, remove, explain, or correct facts. "
         "Preserve every number, unit, named entity, and [PAUSE:...] marker exactly. "
         "Keep scene text concise and natural for a native speaker. For every item scene, keep the caption text to at most 5 words, preferably 2–4. " + ("This is a strict retry: rewrite any item caption with 5 words or fewer; never exceed the limit." if _short_caption_retry else "") + " "
-        "Each scenes entry must contain the same text/title keys as its input entry. "
+        "Translate the footer and any comparison_label too. Each scenes entry must contain the same text/title keys as its input entry, plus comparison_label when present. "
         "Input JSON: " + json.dumps(payload, ensure_ascii=False)
     )
     request_body = {
@@ -116,6 +131,10 @@ def translate_short(short: dict, narration: str, language: str, *,
         for field in ("text", "title"):
             if field in result["scenes"][index]:
                 result["scenes"][index][field] = translated_scene.get(field)
+        if result["scenes"][index].get("comparison", {}).get("label"):
+            result["scenes"][index]["comparison"]["label"] = translated_scene.get("comparison_label")
+    if result.get("footer"):
+        result["footer"] = localized.get("footer")
     translated_narration = localized.get("narration")
     if not isinstance(translated_narration, str) or not translated_narration.strip():
         raise ValueError("Translation returned empty narration.")
