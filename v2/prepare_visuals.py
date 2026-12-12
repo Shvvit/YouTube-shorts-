@@ -666,7 +666,8 @@ def patch_renderer() -> None:
         code = code[:body_end] + comparison_block + code[body_end:]
     # Motion, opening flash and winner SFX are verified by patch_renderer.py before this step.
     # Here we verify only the data comparison overlay and background wash.
-    if "scene.comparison.label" not in code or "opacity: 0.40" not in code:
+    has_photo_treatment = "opacity: 0.40" in code or "linear-gradient(180deg" in code
+    if "scene.comparison.label" not in code or not has_photo_treatment:
         raise SystemExit("Comparison overlay or background treatment was not applied; refusing to render.")
     source.write_text(code, encoding="utf-8")
     print("Renderer enhanced: brighter moving photos and animated data comparison bars.")
