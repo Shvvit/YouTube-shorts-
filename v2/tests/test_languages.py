@@ -155,6 +155,29 @@ class LanguageTests(unittest.TestCase):
         self.assertEqual(result["scenes"][0]["comparison"]["label"], "ДОЛЯ ОТ #1")
         self.assertEqual(result["scenes"][0]["comparison"]["valueLabel"], "50%")
 
+    def test_long_caption_retries_at_most_twice_then_fails_closed(self):
+        def response(text):
+            payload = {
+                "scenes": [
+                    {"text": "Видно пять планет."},
+                    {"title": "ПЛАНЕТА 1", "text": text},
+                ],
+                "narration": "Видно пять планет. [PAUSE:500] Она в 150 миллионах км.",
+            }
+            item = Mock()
+            item.status_code = 200
+            item.json.return_value = {"choices": [{"message": {"content": __import__("json").dumps(payload, ensure_ascii=False)}}]}
+            return item
+        session = Mock()
+        session.post.side_effect = [
+            response("Она находится в 150 миллионах километров от нас."),
+            response("Она находится в 150 миллионах километров от нас."),
+            response("Она находится в 150 миллионах километров от нас."),
+        ]
+        with self.assertRaisesRegex(ValueError, "exceeds five words"):
+            translate_short(self.short, self.narration, "ru", api_key="test-key", session=session)
+        self.assertEqual(session.post.call_count, 3)
+
     def test_russian_translation_preserves_structure_numbers_and_pause(self):
         translated = {
             "scenes": [
