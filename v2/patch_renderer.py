@@ -112,12 +112,12 @@ def main() -> None:
         words_path.write_text(words, encoding="utf-8")
     if 'maxWidth={(scene as any).visualLayout === "bottom" ? 850 : 470}' not in source:
         source = source.replace(
-            '<Words block={l.blocks.title} theme={theme} start={tm.textStart} stagger={tm.st} align="left" highlightStyle={hs} />',
+            '<Words block={l.blocks.title} theme={theme} start={tm.textStart} stagger={tm.st} align={scene.type === "item" ? "center" : "left"} highlightStyle={hs} />',
             '<Words block={l.blocks.title} theme={theme} start={tm.textStart} stagger={tm.st} align="left" highlightStyle={hs} maxWidth={scene.type === "item" ? 850 : 410} />',
             1,
         )
         source = source.replace(
-            '<Words block={l.blocks.body} theme={theme} start={tm.textStart + 6} stagger={1} align="left" small opacity={0.85} />',
+            '<Words block={l.blocks.body} theme={theme} start={tm.textStart + 6} stagger={1} align={scene.type === "item" ? "center" : "left"} small opacity={0.92} />',
             '<Words block={l.blocks.body} theme={theme} start={tm.textStart + 6} stagger={1} align="left" small opacity={0.85} maxWidth={470} />',
             1,
         )
