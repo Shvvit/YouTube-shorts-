@@ -184,7 +184,7 @@ class LanguageTests(unittest.TestCase):
         self.assertEqual(result["scenes"][0]["comparison"]["label"], "ДОЛЯ ОТ #1")
         self.assertEqual(result["scenes"][0]["comparison"]["valueLabel"], "50%")
 
-    def test_long_caption_retries_at_most_twice_then_fails_closed(self):
+    def test_long_caption_retries_at_most_four_times_then_fails_closed(self):
         def response(text):
             payload = {
                 "scenes": [
@@ -202,10 +202,12 @@ class LanguageTests(unittest.TestCase):
             response("Она находится в 150 миллионах километров от нас."),
             response("Она находится в 150 миллионах километров от нас."),
             response("Она находится в 150 миллионах километров от нас."),
+            response("Она находится в 150 миллионах километров от нас."),
+            response("Она находится в 150 миллионах километров от нас."),
         ]
         with self.assertRaisesRegex(ValueError, "exceeds five words"):
             translate_short(self.short, self.narration, "ru", api_key="test-key", session=session)
-        self.assertEqual(session.post.call_count, 3)
+        self.assertEqual(session.post.call_count, 5)
 
     def test_russian_translation_preserves_structure_numbers_and_pause(self):
         translated = {
