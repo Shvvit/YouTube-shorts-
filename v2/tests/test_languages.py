@@ -114,6 +114,22 @@ class LanguageTests(unittest.TestCase):
         self.assertEqual(result["scenes"][1]["text"], "Она в 150 миллионах км.")
         self.assertEqual(session.post.call_count, 2)
 
+    def test_translation_rejects_changed_pause_duration(self):
+        translated = {
+            "scenes": [
+                {"text": "Видно пять планет."},
+                {"title": "ПЛАНЕТА 1", "text": "Она в 150 миллионах км."},
+            ],
+            "narration": "Видно пять планет. [PAUSE:300] Она в 150 миллионах км.",
+        }
+        response = Mock()
+        response.status_code = 200
+        response.json.return_value = {"choices": [{"message": {"content": __import__("json").dumps(translated, ensure_ascii=False)}}]}
+        session = Mock()
+        session.post.return_value = response
+        with self.assertRaisesRegex(ValueError, "pause markers"):
+            translate_short(self.short, self.narration, "ru", api_key="test-key", session=session)
+
     def test_russian_translation_preserves_structure_numbers_and_pause(self):
         translated = {
             "scenes": [
