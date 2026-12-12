@@ -42,7 +42,7 @@ class LanguageTests(unittest.TestCase):
         result = scale_timeline_for_translation(
             {"scenes": [{"seconds": 2.0}, {"seconds": 3.0}]},
             translated,
-            "Hi. [PAUSE:500] Bye.",
+            "Hello. [PAUSE:500] Goodbye.",
             "Привет. [PAUSE:500] Пока.",
         )
         self.assertAlmostEqual(sum(s["seconds"] for s in result["scenes"]), 5.0)
