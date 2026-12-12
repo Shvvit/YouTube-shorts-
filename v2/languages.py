@@ -69,7 +69,7 @@ def validate_translation(original: dict, translated: dict) -> None:
 
 def translate_short(short: dict, narration: str, language: str, *,
                     api_key: str | None = None, model: str | None = None,
-                    session=requests, _short_caption_retry: bool = False) -> tuple[dict, str]:
+                    session=requests, _short_caption_retry: int = 0) -> tuple[dict, str]:
     """Translate display copy and narration while preserving facts and scene structure."""
     profile = language_profile(language)
     if language.lower() == "en":
@@ -92,7 +92,7 @@ def translate_short(short: dict, narration: str, language: str, *,
         "Return JSON only with keys scenes and narration. Keep exactly the same scene count "
         "and order. Translate only supplied text; do not add, remove, explain, or correct facts. "
         "Preserve every number, unit, named entity, and [PAUSE:...] marker exactly. "
-        "Keep scene text concise and natural for a native speaker. For every item scene, keep the caption text to at most 5 words, preferably 2–4. " + ("This is a strict retry: rewrite any item caption with 5 words or fewer; never exceed the limit." if _short_caption_retry else "") + " "
+        "Keep scene text concise and natural for a native speaker. For every item scene, keep the caption text to at most 5 words, preferably 2–4. " + (f"STRICT BREVITY RETRY {_short_caption_retry}: use a short natural label of 2–4 words for each item scene. Never put narration into a caption." if _short_caption_retry else "") + " "
         "Translate the footer and any comparison_label too. Each scenes entry must contain the same text/title keys as its input entry, plus comparison_label when present. "
         "Input JSON: " + json.dumps(payload, ensure_ascii=False)
     )
@@ -141,8 +141,8 @@ def translate_short(short: dict, narration: str, language: str, *,
     try:
         validate_translation(short, result)
     except ValueError as exc:
-        if "exceeds five words" in str(exc) and not _short_caption_retry:
-            return translate_short(short, narration, language, api_key=key, model=model, session=session, _short_caption_retry=True)
+        if "exceeds five words" in str(exc) and _short_caption_retry < 2:
+            return translate_short(short, narration, language, api_key=key, model=model, session=session, _short_caption_retry=_short_caption_retry + 1)
         raise
     if re.findall(r"\[PAUSE:\d{2,4}\]", narration) != re.findall(r"\[PAUSE:\d{2,4}\]", translated_narration):
         raise ValueError("Translation changed narration pause markers.")
