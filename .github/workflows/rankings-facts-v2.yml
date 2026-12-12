@@ -24,10 +24,22 @@ jobs:
         include:
           - topic_id: animal_survival
             story_override: "The tiny animal that survives extreme conditions"
+            language: en
+          - topic_id: animal_survival
+            story_override: "The tiny animal that survives extreme conditions"
+            language: ru
           - topic_id: counterintuitive_physics
             story_override: "The strange fluid that thickens when hit"
+            language: en
+          - topic_id: counterintuitive_physics
+            story_override: "The strange fluid that thickens when hit"
+            language: ru
           - topic_id: forgotten_inventions
             story_override: "The loom that helped inspire computer programming"
+            language: en
+          - topic_id: forgotten_inventions
+            story_override: "The loom that helped inspire computer programming"
+            language: ru
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -67,6 +79,14 @@ jobs:
           EDITORIAL_TOPIC_OVERRIDE: ${{ matrix.topic_id }}
           EDITORIAL_STORY_OVERRIDE: ${{ matrix.story_override }}
         run: python generate.py
+
+      - name: Localize script and narration
+        working-directory: v2
+        env:
+          GROQ_SCRIPT_KEY: ${{ secrets.GROQ_SCRIPT_KEY }}
+          GROQ_TOPICS_KEY: ${{ secrets.GROQ_TOPICS_KEY }}
+          GROQ_MODEL: ${{ vars.GROQ_MODEL || 'openai/gpt-oss-20b' }}
+        run: python localize.py "${{ matrix.language }}"
 
       - name: Cross-check factual scenes against Wikipedia
         working-directory: v2
@@ -117,8 +137,13 @@ jobs:
           PY
           export PATH="$RUNNER_TEMP/ffmpeg-bin:$PATH"
           mkdir -p v2/models
-          curl --fail --location --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/amy/medium/en_US-amy-medium.onnx?download=true" -o v2/models/en_US-amy-medium.onnx
-          curl --fail --location --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/amy/medium/en_US-amy-medium.onnx.json?download=true" -o v2/models/en_US-amy-medium.onnx.json
+          if [[ "${{ matrix.language }}" == "ru" ]]; then
+            VOICE_PATH="ru/ru_RU/ruslan/medium/ru_RU-ruslan-medium"
+          else
+            VOICE_PATH="en/en_US/amy/medium/en_US-amy-medium"
+          fi
+          curl --fail --location --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/${VOICE_PATH}.onnx?download=true" -o "v2/models/$(basename "$VOICE_PATH").onnx"
+          curl --fail --location --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/${VOICE_PATH}.onnx.json?download=true" -o "v2/models/$(basename "$VOICE_PATH").onnx.json"
           ffmpeg -version
           ffprobe -version
           piper --help
@@ -130,6 +155,8 @@ jobs:
 
       - name: Generate and mix voiceover
         working-directory: v2
+        env:
+          SHORTS_LANGUAGE: ${{ matrix.language }}
         run: python voiceover.py
 
       - name: Verify final MP4 metadata and streams
@@ -153,7 +180,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: shvvit-documentary-${{ matrix.topic_id }}
+          name: shvvit-documentary-${{ matrix.topic_id }}-${{ matrix.language }}
           path: |
             v2/out/
             v2/research/
