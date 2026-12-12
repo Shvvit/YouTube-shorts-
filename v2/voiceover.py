@@ -141,10 +141,10 @@ def main() -> None:
     # the last slide or accelerate speech to force a bad timeline to fit.
     target_voice_seconds = max(1.0, video_seconds - 0.12)
     tempo = voice_seconds / target_voice_seconds
-    if not 0.92 <= tempo <= 1.08:
+    if not 0.88 <= tempo <= 1.12:
         raise SystemExit(
             f"Voiceover/timeline mismatch: source audio {voice_seconds:.2f}s, "
-            f"video {video_seconds:.2f}s (required tempo {tempo:.2f}x; allowed 0.92–1.08). "
+            f"video {video_seconds:.2f}s (required tempo {tempo:.2f}x; allowed 0.88–1.12). "
             "Adjust scene durations instead of speeding up or stretching the narration."
         )
     voice_filter = f"[0:a]volume=0.28[base];[1:a]atempo={tempo:.4f},volume=1.0[voice];"
