@@ -3,17 +3,22 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
 
 from pathlib import Path
 
+from languages import language_profile
+
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "out"
 RESEARCH = ROOT / "research"
-MODEL = ROOT / "models" / "en_US-amy-medium.onnx"
-CONFIG = ROOT / "models" / "en_US-amy-medium.onnx.json"
+LANGUAGE = os.getenv("SHORTS_LANGUAGE", "en").strip().lower()
+PROFILE = language_profile(LANGUAGE)
+MODEL = ROOT / "models" / (PROFILE["piper_model"] + ".onnx")
+CONFIG = ROOT / "models" / (PROFILE["piper_model"] + ".onnx.json")
 NARRATION = RESEARCH / "narration.txt"
 VIDEO = OUT / "short.mp4"
 VOICE = OUT / "voiceover.wav"
@@ -50,7 +55,7 @@ def main() -> None:
 
     # Prefer Kokoro's more expressive neural voice when its verified model is
     # available; retain Piper as a deterministic, free fallback.
-    if KOKORO_MODEL.is_file() and KOKORO_VOICES.is_file():
+    if LANGUAGE == "en" and KOKORO_MODEL.is_file() and KOKORO_VOICES.is_file():
         from kokoro_onnx import Kokoro
 
         tts = Kokoro(str(KOKORO_MODEL), str(KOKORO_VOICES))
@@ -128,7 +133,7 @@ def main() -> None:
         if not chunks or sample_rate is None:
             raise RuntimeError("Piper returned empty narration audio.")
         sf.write(VOICE, np.concatenate(chunks), sample_rate, subtype="PCM_16")
-        voice_engine = "Piper Amy fallback"
+        voice_engine = "Piper " + PROFILE["name"] + " (" + PROFILE["piper_model"] + ")"
     video_seconds = probe_duration(VIDEO)
     voice_seconds = probe_duration(VOICE)
     # Scene durations are derived from narration length. Permit only a small
