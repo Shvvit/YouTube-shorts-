@@ -59,6 +59,12 @@ def validate_translation(original: dict, translated: dict) -> None:
             raise ValueError(f"Missing translated comparison label at scene {index}.")
         if source_label and _numeric_tokens(source_label) != _numeric_tokens(target_label):
             raise ValueError(f"Translation changed numeric tokens in comparison label at scene {index}.")
+    if original.get("title"):
+        title = translated.get("title")
+        if not isinstance(title, str) or not title.strip() or len(title) > 100:
+            raise ValueError("Missing or overlong localized video title.")
+        if _numeric_tokens(original["title"]) != _numeric_tokens(title):
+            raise ValueError("Translation changed numeric tokens in video title.")
     if original.get("footer"):
         footer = translated.get("footer")
         if not isinstance(footer, str) or not footer.strip():
@@ -85,15 +91,16 @@ def translate_short(short: dict, narration: str, language: str, *,
             for scene in short.get("scenes", [])
         ],
         "footer": short.get("footer", ""),
+        "title": short.get("title", ""),
         "narration": narration,
     }
     prompt = (
         "Translate this YouTube Shorts copy into " + profile["name"] + ". "
-        "Return JSON only with keys scenes and narration. Keep exactly the same scene count "
+        "Return JSON only with keys scenes, narration, and title when title is supplied. Keep exactly the same scene count "
         "and order. Translate only supplied text; do not add, remove, explain, or correct facts. "
         "Preserve every number, unit, named entity, and [PAUSE:...] marker exactly. "
         "Keep scene text concise and natural for a native speaker. For every item scene, keep the caption text to at most 5 words, preferably 2–4. " + (f"STRICT BREVITY RETRY {_short_caption_retry}: use a short natural label of 2–4 words for each item scene. Never put narration into a caption." if _short_caption_retry else "") + " "
-        "Translate the footer and any comparison_label too. Each scenes entry must contain the same text/title keys as its input entry, plus comparison_label when present. "
+        "Translate the video title, footer, and any comparison_label too. Keep the video title under 100 characters. Each scenes entry must contain the same text/title keys as its input entry, plus comparison_label when present. "
         "Input JSON: " + json.dumps(payload, ensure_ascii=False)
     )
     request_body = {
@@ -135,6 +142,8 @@ def translate_short(short: dict, narration: str, language: str, *,
             result["scenes"][index]["comparison"]["label"] = translated_scene.get("comparison_label")
     if result.get("footer"):
         result["footer"] = localized.get("footer")
+    if short.get("title"):
+        result["title"] = localized.get("title")
     translated_narration = localized.get("narration")
     if not isinstance(translated_narration, str) or not translated_narration.strip():
         raise ValueError("Translation returned empty narration.")
@@ -173,9 +182,13 @@ def scale_timeline_for_translation(original: dict, translated: dict, original_na
 def localize_outputs(short: dict, research: dict, narration: str, language: str):
     """Build a localized draft bundle; source report and citations remain unchanged."""
     profile = language_profile(language)
-    localized_short, localized_narration = translate_short(short, narration, language)
+    short_for_translation = deepcopy(short)
+    short_for_translation["title"] = research.get("topic", "")
+    localized_short, localized_narration = translate_short(short_for_translation, narration, language)
     localized_short = scale_timeline_for_translation(short, localized_short, narration, localized_narration)
     localized_research = deepcopy(research)
+    if localized_short.get("title"):
+        localized_research["topic"] = localized_short["title"]
     localized_research["language"] = language
     localized_research["language_name"] = profile["name"]
     localized_research["source_language"] = "en"
