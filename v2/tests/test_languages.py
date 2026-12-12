@@ -71,6 +71,7 @@ class LanguageTests(unittest.TestCase):
             "narration": "Видно пять планет. [PAUSE:500] Она находится в 150 миллионах км.",
         }
         response = Mock()
+        response.status_code = 200
         response.raise_for_status.return_value = None
         response.json.return_value = {"choices": [{"message": {"content": __import__("json").dumps(translated, ensure_ascii=False)}}]}
         session = Mock()
